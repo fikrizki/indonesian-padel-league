@@ -1,0 +1,467 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Activity,
+  Award,
+  Compass,
+  Globe,
+  LayoutDashboard,
+  Radio,
+  Scale,
+  Trophy,
+} from 'lucide-react';
+import type { CoachStudyBookmark, MatchRecord, UpcomingLeagueFixture } from './types/padel';
+import {
+  INITIAL_COACH_BOOKMARKS,
+  INITIAL_IPL_MATCHES,
+  IPL_TEAMS,
+} from './data/iplSeedData';
+import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
+import { DashboardView } from './components/DashboardView';
+import { MatchAnalyzerView } from './components/MatchAnalyzerView';
+import { LiveMatchRecorderView } from './components/LiveMatchRecorderView';
+import { TeamScoutingView } from './components/TeamScoutingView';
+import { LeagueStandingsView } from './components/LeagueStandingsView';
+import { PlayersDataCenterView } from './components/PlayersDataCenterView';
+import { FipRulesGuideView } from './components/FipRulesGuideView';
+
+type ActiveModule =
+  | 'DASHBOARD'
+  | 'MATCH_ANALYZER'
+  | 'LIVE_RECORDER'
+  | 'TEAM_SCOUTING'
+  | 'STANDINGS'
+  | 'PLAYERS_DATA'
+  | 'FIP_RULES';
+
+const STORAGE_KEY_MATCHES = 'ipl_2026_official_skorapp_v2';
+const STORAGE_KEY_BOOKMARKS = 'ipl_2026_bookmarks_v2';
+
+const AppShell: React.FC = () => {
+  const { lang, setLang, t } = useLanguage();
+
+  const [activeTab, setActiveTab] = useState<ActiveModule>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('match') ? 'MATCH_ANALYZER' : 'DASHBOARD';
+  });
+
+  const [matches, setMatches] = useState<MatchRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_MATCHES);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // Fallback
+    }
+    return INITIAL_IPL_MATCHES;
+  });
+
+  const [bookmarks, setBookmarks] = useState<CoachStudyBookmark[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_BOOKMARKS);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Fallback
+    }
+    return INITIAL_COACH_BOOKMARKS;
+  });
+
+  const [selectedMatchId, setSelectedMatchId] = useState<string>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('match') || INITIAL_IPL_MATCHES[0].id;
+  });
+
+  const [scoutingTeams, setScoutingTeams] = useState<{ my: string; opp: string }>({
+    my: 'belio',
+    opp: 'yasika',
+  });
+
+  const [prefilledFixture, setPrefilledFixture] = useState<UpcomingLeagueFixture | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_MATCHES, JSON.stringify(matches));
+    } catch {
+      // Ignore
+    }
+  }, [matches]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_BOOKMARKS, JSON.stringify(bookmarks));
+    } catch {
+      // Ignore
+    }
+  }, [bookmarks]);
+
+  const handleSaveOrUpdateMatch = (updated: MatchRecord) => {
+    setMatches((prev) => {
+      const idx = prev.findIndex((m) => m.id === updated.id);
+      if (idx === -1) return [updated, ...prev];
+      const copy = [...prev];
+      copy[idx] = updated;
+      return copy;
+    });
+  };
+
+  const handleUpdateMatchVideoUrl = (matchId: string, videoUrl: string | undefined) => {
+    setMatches((prev) =>
+      prev.map((m) => (m.id === matchId ? { ...m, videoUrl } : m))
+    );
+  };
+
+  const handleAddBookmark = (bm: Omit<CoachStudyBookmark, 'id' | 'createdAt'>) => {
+    const created: CoachStudyBookmark = {
+      ...bm,
+      id: `bm-${Date.now()}`,
+      createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    };
+    setBookmarks((prev) => [created, ...prev]);
+  };
+
+  const handleDeleteBookmark = (id: string) => {
+    setBookmarks((prev) => prev.filter((b) => b.id !== id));
+  };
+
+  const handleImportMatchesJson = (imported: MatchRecord[]) => {
+    setMatches((prev) => {
+      const map = new Map(prev.map((m) => [m.id, m]));
+      for (const im of imported) {
+        map.set(im.id, im);
+      }
+      return Array.from(map.values());
+    });
+  };
+
+  const handleResetSeedData = () => {
+    localStorage.removeItem(STORAGE_KEY_MATCHES);
+    localStorage.removeItem(STORAGE_KEY_BOOKMARKS);
+    setMatches(INITIAL_IPL_MATCHES);
+    setBookmarks(INITIAL_COACH_BOOKMARKS);
+    setSelectedMatchId(INITIAL_IPL_MATCHES[0].id);
+  };
+
+  const hasLiveMatch = matches.some((m) => m.status === 'LIVE');
+
+  const navItems: Array<{
+    key: ActiveModule;
+    label: string;
+    icon: React.ReactNode;
+    badge?: string;
+    isLiveDot?: boolean;
+  }> = [
+    {
+      key: 'DASHBOARD',
+      label: t('Beranda', 'Overview'),
+      icon: <LayoutDashboard className="w-3.5 h-3.5" />,
+    },
+    {
+      key: 'MATCH_ANALYZER',
+      label: t('Catatan Laga', 'Match Study'),
+      icon: <Activity className="w-3.5 h-3.5" />,
+    },
+    {
+      key: 'LIVE_RECORDER',
+      label: t('Input Skor', 'Scorer'),
+      icon: <Radio className="w-3.5 h-3.5" />,
+      isLiveDot: hasLiveMatch,
+    },
+    {
+      key: 'TEAM_SCOUTING',
+      label: t('Studi Tim', 'Team Study'),
+      icon: <Compass className="w-3.5 h-3.5" />,
+      badge: bookmarks.length > 0 ? String(bookmarks.length) : undefined,
+    },
+    {
+      key: 'STANDINGS',
+      label: t('Klasemen', 'Standings'),
+      icon: <Trophy className="w-3.5 h-3.5" />,
+    },
+    {
+      key: 'PLAYERS_DATA',
+      label: t('Pemain & Data', 'Players & Data'),
+      icon: <Award className="w-3.5 h-3.5" />,
+    },
+    {
+      key: 'FIP_RULES',
+      label: t('Panduan FIP', 'FIP Guide'),
+      icon: <Scale className="w-3.5 h-3.5" />,
+    },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#1E2420]">
+      {/* Warm Editorial Humanized Header */}
+      <header className="sticky top-0 z-40 bg-[#FCFBF8]/92 backdrop-blur-md border-b border-[#E8E2D8]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          {/* Top Row: Club Journal Brand + Language Switcher on mobile/tablet */}
+          <div className="flex items-center justify-between gap-4">
+            <div
+              onClick={() => setActiveTab('DASHBOARD')}
+              className="flex items-center gap-3 cursor-pointer group"
+            >
+              <div className="w-9 h-9 rounded-full bg-[#214232] text-[#FAF8F4] flex items-center justify-center font-serif-display font-semibold text-sm tracking-tight shadow-xs group-hover:bg-[#193326] transition-colors">
+                ipl
+              </div>
+              <div>
+                <div className="font-serif-display font-semibold text-base sm:text-lg text-[#1E2420] leading-tight flex items-center gap-2">
+                  <span>Indonesian Padel League</span>
+                  <span className="text-[11px] font-heading font-semibold px-2 py-0.5 rounded-full bg-[#EFEAE0] text-[#5B635D]">
+                    2026
+                  </span>
+                </div>
+                <div className="text-xs text-[#68706A]">
+                  {t(
+                    'Buku catatan pertandingan & ruang belajar taktik klub',
+                    'Match notebook & club tactical study room'
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile/Tablet Language Switcher */}
+            <div className="xl:hidden">
+              <div
+                role="group"
+                aria-label="Language selector"
+                className="inline-flex items-center bg-[#F2EDE4] p-0.5 rounded-full border border-[#E4DECFE0]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLang('id')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    lang === 'id'
+                      ? 'bg-white text-[#1E2420] shadow-xs'
+                      : 'text-[#68706A] hover:text-[#1E2420]'
+                  }`}
+                >
+                  ID
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    lang === 'en'
+                      ? 'bg-white text-[#1E2420] shadow-xs'
+                      : 'text-[#68706A] hover:text-[#1E2420]'
+                  }`}
+                >
+                  EN
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Navigation + Desktop Language Switcher */}
+          <div className="flex items-center justify-between gap-3">
+            <nav className="flex items-center gap-1 overflow-x-auto pb-0.5 xl:pb-0">
+              {navItems.map((item) => {
+                const active = activeTab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => {
+                      if (item.key !== 'LIVE_RECORDER') setPrefilledFixture(null);
+                      setActiveTab(item.key);
+                    }}
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#214232] text-[#FAF8F4] shadow-xs'
+                        : 'text-[#525A54] hover:bg-[#EFEAE0] hover:text-[#1E2420]'
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                    {item.isLiveDot && (
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          active ? 'bg-[#E59866]' : 'bg-[#C85A32]'
+                        }`}
+                        title={t('Sedang merekam pertandingan', 'Match recording in progress')}
+                      />
+                    )}
+                    {item.badge && (
+                      <span
+                        className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-[#E6E0D4] text-[#3E4640]'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Desktop Bilingual ID / EN Switcher */}
+            <div className="hidden xl:flex items-center gap-1.5 pl-2 border-l border-[#E8E2D8]">
+              <Globe className="w-3.5 h-3.5 text-[#68706A]" />
+              <div
+                role="group"
+                aria-label="Language selector"
+                className="inline-flex items-center bg-[#F2EDE4] p-0.5 rounded-full border border-[#E5DFD3]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLang('id')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    lang === 'id'
+                      ? 'bg-white text-[#1E2420] shadow-xs'
+                      : 'text-[#68706A] hover:text-[#1E2420]'
+                  }`}
+                >
+                  Indonesia
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    lang === 'en'
+                      ? 'bg-white text-[#1E2420] shadow-xs'
+                      : 'text-[#68706A] hover:text-[#1E2420]'
+                  }`}
+                >
+                  English
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Container */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-9">
+        {activeTab === 'DASHBOARD' && (
+          <DashboardView
+            teams={IPL_TEAMS}
+            matches={matches}
+            bookmarks={bookmarks}
+            onOpenMatchAnalysis={(mId) => {
+              setSelectedMatchId(mId);
+              setActiveTab('MATCH_ANALYZER');
+            }}
+            onStartLiveRecorder={() => setActiveTab('LIVE_RECORDER')}
+            onOpenTeamScouting={(myId, oppId) => {
+              setScoutingTeams({ my: myId, opp: oppId });
+              setActiveTab('TEAM_SCOUTING');
+            }}
+            onOpenStandings={() => setActiveTab('STANDINGS')}
+            onOpenPlayersData={() => setActiveTab('PLAYERS_DATA')}
+          />
+        )}
+
+        {activeTab === 'MATCH_ANALYZER' && (
+          <MatchAnalyzerView
+            matches={matches}
+            selectedMatchId={selectedMatchId}
+            onSelectMatchId={setSelectedMatchId}
+            teams={IPL_TEAMS}
+            bookmarks={bookmarks}
+            onAddBookmark={handleAddBookmark}
+            onUpdateMatchVideoUrl={handleUpdateMatchVideoUrl}
+            onJumpToTeamScouting={(homeId, awayId) => {
+              setScoutingTeams({ my: homeId, opp: awayId });
+              setActiveTab('TEAM_SCOUTING');
+            }}
+          />
+        )}
+
+        {activeTab === 'LIVE_RECORDER' && (
+          <LiveMatchRecorderView
+            key={prefilledFixture?.id || 'default-recorder'}
+            teams={IPL_TEAMS}
+            matches={matches}
+            prefilledFixture={prefilledFixture}
+            onSaveOrUpdateMatch={handleSaveOrUpdateMatch}
+            onOpenMatchAnalysis={(mId) => {
+              setSelectedMatchId(mId);
+              setActiveTab('MATCH_ANALYZER');
+            }}
+          />
+        )}
+
+        {activeTab === 'TEAM_SCOUTING' && (
+          <TeamScoutingView
+            teams={IPL_TEAMS}
+            matches={matches}
+            initialMyTeamId={scoutingTeams.my}
+            initialOpponentId={scoutingTeams.opp}
+            bookmarks={bookmarks}
+            onDeleteBookmark={handleDeleteBookmark}
+            onJumpToMatchPoint={(mId) => {
+              setSelectedMatchId(mId);
+              setActiveTab('MATCH_ANALYZER');
+            }}
+          />
+        )}
+
+        {activeTab === 'STANDINGS' && (
+          <LeagueStandingsView
+            teams={IPL_TEAMS}
+            matches={matches}
+            onOpenMatch={(mId) => {
+              setSelectedMatchId(mId);
+              setActiveTab('MATCH_ANALYZER');
+            }}
+            onOpenTeamStudy={(teamId) => {
+              const other = IPL_TEAMS.find((t) => t.id !== teamId)?.id || 'yasika';
+              setScoutingTeams({ my: teamId, opp: other });
+              setActiveTab('TEAM_SCOUTING');
+            }}
+            onRecordUpcomingFixture={(fx) => {
+              setPrefilledFixture(fx);
+              setActiveTab('LIVE_RECORDER');
+            }}
+          />
+        )}
+
+        {activeTab === 'PLAYERS_DATA' && (
+          <PlayersDataCenterView
+            matches={matches}
+            teams={IPL_TEAMS}
+            onImportMatchesJson={handleImportMatchesJson}
+            onResetSeedData={handleResetSeedData}
+          />
+        )}
+
+        {activeTab === 'FIP_RULES' && (
+          <FipRulesGuideView onGoToRecorder={() => setActiveTab('LIVE_RECORDER')} />
+        )}
+      </main>
+
+      {/* Humanized Editorial Footer */}
+      <footer className="border-t border-[#E8E2D8] bg-[#F5F2EB] py-6 px-4 sm:px-6 text-xs text-[#68706A]">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div>
+            <span className="font-serif-display font-semibold text-[#1E2420]">
+              Indonesian Padel League 2026
+            </span>{' '}
+            · {t('Diselenggarakan bersama balé by btn', 'Presented by balé by btn')}
+          </div>
+          <div>
+            {t(
+              'Catatan reli per poin, peta lapangan 20×10m & arsip belajar bersama antar klub',
+              'Point-by-point match logs, 20×10m court mapping & shared club tactical archive'
+            )}
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export const App: React.FC = () => (
+  <LanguageProvider>
+    <AppShell />
+  </LanguageProvider>
+);
+
+export default App;
