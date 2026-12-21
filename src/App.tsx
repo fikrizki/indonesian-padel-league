@@ -33,7 +33,7 @@ type ActiveModule =
   | 'PLAYERS_DATA'
   | 'FIP_RULES';
 
-const STORAGE_KEY_MATCHES = 'ipl_2026_official_skorapp_v2';
+const STORAGE_KEY_MATCHES = 'ipl_2026_official_skorapp_v3';
 const STORAGE_KEY_BOOKMARKS = 'ipl_2026_bookmarks_v2';
 
 const AppShell: React.FC = () => {
