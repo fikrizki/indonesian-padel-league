@@ -10,7 +10,7 @@ npm run build    # hasil di dist/
 npm run preview  # http://localhost:5181, termasuk mode offline
 ```
 
-Alamat: https://fikrizki.github.io/indonesian-padel-league/mobile/. Terbitkan web dan aplikasi ponsel sekaligus dengan `npm run deploy` dari folder utama repo.
+Alamat: https://fikrizki.github.io/midnight-stats/mobile/. Terbitkan web dan aplikasi ponsel sekaligus dengan `npm run deploy` dari folder utama repo.
 
 Data liga, tipe, terjemahan dan mesin statistik diimpor langsung dari `../src` milik aplikasi web, jadi folder ini harus tetap berada di dalam repo.
 

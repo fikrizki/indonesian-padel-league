@@ -11,7 +11,7 @@
     "db:seed": "node scripts/build-seed.mjs",
     "db:setup": "node scripts/db-setup.mjs",
     "test": "npm --prefix mobile test",
-    "deploy": "npm run build && npm run build:mobile && cd dist && git init -b gh-pages && git add -A && git commit -m 'Deploy production build to GitHub Pages' && git push -f https://github.com/fikrizki/indonesian-padel-league.git gh-pages && rm -rf .git"
+    "deploy": "npm run build && npm run build:mobile && cd dist && git init -b gh-pages && git add -A && git commit -m 'Deploy production build to GitHub Pages' && git push -f https://github.com/fikrizki/midnight-stats.git gh-pages && rm -rf .git"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",
