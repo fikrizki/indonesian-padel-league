@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && cd dist && git init -b gh-pages && git add -A && git commit -m 'Deploy production build to GitHub Pages' && git push -f https://github.com/fikrizki/indonesian-padel-league.git gh-pages && rm -rf .git"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

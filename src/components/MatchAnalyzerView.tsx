@@ -151,7 +151,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
   }, [match.points, statsPeriod]);
 
   const handleCopyMatchLink = () => {
-    const url = `${window.location.origin}/?match=${match.id}`;
+    const url = `${window.location.origin}${window.location.pathname}?match=${match.id}`;
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2800);
