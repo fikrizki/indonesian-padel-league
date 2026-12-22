@@ -42,6 +42,7 @@ import {
   parseYouTubeUrl,
 } from '../utils/youtubeUtils';
 import { useLanguage } from '../i18n/LanguageContext';
+import { CourtLinesPattern, TeamMonogram } from './Brand';
 
 interface MatchAnalyzerViewProps {
   matches: MatchRecord[];
@@ -69,6 +70,15 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
   const match = useMemo(
     () => matches.find((m) => m.id === selectedMatchId) || matches[0],
     [matches, selectedMatchId]
+  );
+
+  const homeClub = useMemo(
+    () => teams.find((tm) => tm.id === match.homeTeamId),
+    [teams, match.homeTeamId]
+  );
+  const awayClub = useMemo(
+    () => teams.find((tm) => tm.id === match.awayTeamId),
+    [teams, match.awayTeamId]
   );
 
   const [evolutionPeriod, setEvolutionPeriod] = useState<MatchPeriod>('ALL');
@@ -319,7 +329,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
           </button>
         </div>
 
-        <div className="flex gap-2.5 overflow-x-auto pb-1">
+        <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
           {matches.map((m) => {
             const active = m.id === match.id;
             const scoreStr = m.sets.map((s) => `${s.homeGames}–${s.awayGames}`).join(', ');
@@ -369,162 +379,189 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
         </div>
       </div>
 
-      {/* Match Header & Scoreboard */}
-      <section className="card-human rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
-          <div className="space-y-1.5">
-            <div className="text-xs font-medium text-[#68706A]">
-              {match.competition} · {match.round} · {match.fixture} · {match.matchLabel}
+      {/* Broadcast Match Header & Scoreboard */}
+      <section className="hero-stadium rounded-[28px] overflow-hidden border border-white/10">
+        <CourtLinesPattern className="pointer-events-none absolute -right-16 -top-10 w-[640px] text-white/[0.07]" />
+        <div className="relative p-6 sm:p-8">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
+            <div className="space-y-2">
+              <div className="eyebrow text-[#ECC27A] text-[10.5px]">
+                {match.competition} · {match.round} · {match.fixture} · {match.matchLabel}
+              </div>
+              <h1 className="font-serif-display text-2xl sm:text-[34px] font-semibold text-[#F6F3E9] leading-[1.1]">
+                {match.homeTeamName}{' '}
+                <span className="text-white/40 font-normal italic text-xl mx-1">vs</span>{' '}
+                {match.awayTeamName}
+              </h1>
+              <div className="text-xs sm:text-sm text-[#DCE4DA]/70 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-semibold text-[#ECC27A]">{match.category}</span>
+                <span className="text-white/30">·</span>
+                <span>{match.venue}</span>
+                <span className="text-white/30">·</span>
+                <span>{match.session}</span>
+                <span className="text-white/30">·</span>
+                <span>
+                  {t('Pencatat:', 'Scorer:')}{' '}
+                  <strong className="text-[#F6F3E9] font-semibold">{match.officialScorer}</strong>
+                </span>
+              </div>
             </div>
-            <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] leading-snug">
-              {match.homeTeamName}{' '}
-              <span className="text-[#88908A] font-normal text-xl mx-1">vs</span>{' '}
-              {match.awayTeamName}
-            </h1>
-            <div className="text-xs sm:text-sm text-[#525A54] flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-semibold text-[#214232]">{match.category}</span>
-              <span>·</span>
-              <span>{match.venue}</span>
-              <span>·</span>
-              <span>{match.session}</span>
-              <span>·</span>
-              <span className="text-[#68706A]">
-                {t('Pencatat:', 'Scorer:')} <strong>{match.officialScorer}</strong>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {parsedYouTube && (
+                <a
+                  href={parsedYouTube.canonicalWatchUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/10 text-[#F0A087] hover:bg-white/15 transition-colors"
+                >
+                  <Tv className="w-3.5 h-3.5" /> YouTube
+                </a>
+              )}
+
+              <span
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
+                  match.status === 'LIVE'
+                    ? 'bg-[#C2552F] text-white'
+                    : 'bg-white/10 text-white/70'
+                }`}
+              >
+                {match.status === 'LIVE'
+                  ? t('Sedang berlangsung', 'Live')
+                  : t('Selesai', 'Finished')}
+              </span>
+
+              <button
+                type="button"
+                onClick={handleCopyMatchLink}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                  copiedLink
+                    ? 'bg-[#DCE7DF] text-[#1D402E] border-[#B8D0C0]'
+                    : 'bg-white/10 text-[#F6F3E9] border-white/15 hover:bg-white/15'
+                }`}
+              >
+                {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+                {copiedLink ? t('Tautan disalin', 'Link copied') : t('Salin tautan', 'Copy link')}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportMatchCsv}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#ECC27A] text-[#17211B] hover:bg-[#F3D598] transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" /> CSV
+              </button>
+            </div>
+          </div>
+
+          {/* Broadcast Scoreboard */}
+          <div className="rounded-2xl border border-white/12 bg-black/10 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-white/10 text-white/60">
+                    <th className="py-3 px-3 sm:px-5 eyebrow text-[10px]">{t('Tim', 'Team')}</th>
+                    <th className="py-3 px-1 sm:px-4 text-center w-11 sm:w-20 eyebrow text-[9px] sm:text-[10px]">Set 1</th>
+                    <th className="py-3 px-1 sm:px-4 text-center w-11 sm:w-20 eyebrow text-[9px] sm:text-[10px]">Set 2</th>
+                    <th className="py-3 px-1 sm:px-4 text-center w-11 sm:w-20 eyebrow text-[9px] sm:text-[10px]">Set 3</th>
+                    <th className="py-3 px-2 sm:px-5 text-center w-14 sm:w-24 bg-[#ECC27A] text-[#17211B] eyebrow text-[9px] sm:text-[10px] font-bold">
+                      {t('Poin', 'Point')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/10 text-sm font-semibold">
+                  <tr className={matchWinnerSide === 'HOME' ? 'bg-white/[0.06]' : ''}>
+                    <td className="py-4 px-3 sm:px-5">
+                      <div className="flex items-center gap-2 sm:gap-3">
+                        <span
+                          className={`w-1.5 h-7 rounded-full shrink-0 ${
+                            servingPlayer.side === 'HOME' ? 'bg-[#ECC27A]' : 'bg-transparent'
+                          }`}
+                        />
+                        <span className="hidden sm:inline-flex">
+                          <TeamMonogram team={homeClub} size="sm" />
+                        </span>
+                        <span className="text-[#F6F3E9] text-xs sm:text-base leading-tight">{match.homeTeamName}</span>
+                        {matchWinnerSide === 'HOME' && (
+                          <span className="hidden sm:inline-flex eyebrow text-[9px] px-2 py-0.5 rounded-full bg-[#ECC27A]/20 text-[#ECC27A]">
+                            {t('Menang', 'Winner')}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    {[1, 2, 3].map((sNum) => {
+                      const s = match.sets.find((x) => x.setNumber === sNum);
+                      const wonSet = s && s.homeGames > s.awayGames;
+                      return (
+                        <td
+                          key={sNum}
+                          className={`py-4 px-1 sm:px-4 text-center font-serif-display text-base sm:text-xl ${
+                            wonSet ? 'text-[#ECC27A] font-semibold' : 'text-white/60'
+                          }`}
+                        >
+                          {s ? s.homeGames : '—'}
+                        </td>
+                      );
+                    })}
+                    <td className="py-4 px-2 sm:px-5 text-center font-mono-num text-base sm:text-xl bg-white/[0.08] text-[#F6F3E9]">
+                      {match.currentPointScore.home}
+                    </td>
+                  </tr>
+
+                  <tr className={matchWinnerSide === 'AWAY' ? 'bg-white/[0.06]' : ''}>
+                    <td className="py-4 px-3 sm:px-5">
+                      <div className="flex items-center gap-2 sm:gap-3">
+                        <span
+                          className={`w-1.5 h-7 rounded-full shrink-0 ${
+                            servingPlayer.side === 'AWAY' ? 'bg-[#ECC27A]' : 'bg-transparent'
+                          }`}
+                        />
+                        <span className="hidden sm:inline-flex">
+                          <TeamMonogram team={awayClub} size="sm" />
+                        </span>
+                        <span className="text-[#F6F3E9] text-xs sm:text-base leading-tight">{match.awayTeamName}</span>
+                        {matchWinnerSide === 'AWAY' && (
+                          <span className="hidden sm:inline-flex eyebrow text-[9px] px-2 py-0.5 rounded-full bg-[#ECC27A]/20 text-[#ECC27A]">
+                            {t('Menang', 'Winner')}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    {[1, 2, 3].map((sNum) => {
+                      const s = match.sets.find((x) => x.setNumber === sNum);
+                      const wonSet = s && s.awayGames > s.homeGames;
+                      return (
+                        <td
+                          key={sNum}
+                          className={`py-4 px-1 sm:px-4 text-center font-serif-display text-base sm:text-xl ${
+                            wonSet ? 'text-[#ECC27A] font-semibold' : 'text-white/60'
+                          }`}
+                        >
+                          {s ? s.awayGames : '—'}
+                        </td>
+                      );
+                    })}
+                    <td className="py-4 px-2 sm:px-5 text-center font-mono-num text-base sm:text-xl bg-white/[0.08] text-[#F6F3E9]">
+                      {match.currentPointScore.away}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="border-t border-white/10 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-white/65">
+              <span>
+                {t('Giliran servis:', 'Serving:')}{' '}
+                <strong className="text-[#F6F3E9]">
+                  {servingPlayer.name} ({servingPlayer.courtSideLabel})
+                </strong>
+              </span>
+              <span>
+                {match.points.length} {t('poin tercatat', 'points logged')} ·{' '}
+                {t('Rata-rata reli', 'Avg rally')}{' '}
+                <strong className="text-[#F6F3E9]">{teamStats.avgRallyLength}</strong>{' '}
+                {t('pukulan', 'shots')}
               </span>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {parsedYouTube && (
-              <a
-                href={parsedYouTube.canonicalWatchUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#FBEAE5] text-[#B84A32] hover:bg-[#F6DAD1] transition-colors"
-              >
-                <Tv className="w-3.5 h-3.5" /> YouTube
-              </a>
-            )}
-
-            <span
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
-                match.status === 'LIVE'
-                  ? 'bg-[#FBEAE5] text-[#B84A32]'
-                  : 'bg-[#F3EFE7] text-[#525A54]'
-              }`}
-            >
-              {match.status === 'LIVE'
-                ? t('Sedang berlangsung', 'Live')
-                : t('Selesai', 'Finished')}
-            </span>
-
-            <button
-              type="button"
-              onClick={handleCopyMatchLink}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                copiedLink
-                  ? 'bg-[#DCE7DF] text-[#1D402E] border-[#B8D0C0]'
-                  : 'bg-white text-[#1E2420] border-[#DCD5C7] hover:bg-[#FAF8F4]'
-              }`}
-            >
-              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
-              {copiedLink ? t('Tautan disalin', 'Link copied') : t('Salin tautan', 'Copy link')}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportMatchCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#214232] text-[#FAF8F4] hover:bg-[#183326] transition-colors cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" /> CSV
-            </button>
-          </div>
-        </div>
-
-        {/* Clean Humanized Set Scoreboard */}
-        <div className="overflow-x-auto rounded-2xl border border-[#E8E2D8]">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#FAF8F4] border-b border-[#E8E2D8] text-xs font-medium text-[#68706A]">
-                <th className="py-3 px-4 sm:px-5">{t('Tim', 'Team')}</th>
-                <th className="py-3 px-4 text-center w-20">Set 1</th>
-                <th className="py-3 px-4 text-center w-20">Set 2</th>
-                <th className="py-3 px-4 text-center w-20">Set 3</th>
-                <th className="py-3 px-5 text-center w-24 bg-[#214232] text-[#FAF8F4]">
-                  {t('Poin', 'Point')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F0EBE1] text-sm font-semibold">
-              <tr className={matchWinnerSide === 'HOME' ? 'bg-[#FCFBF8]' : 'bg-white'}>
-                <td className="py-3.5 px-4 sm:px-5 flex items-center gap-2.5">
-                  <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      servingPlayer.side === 'HOME' ? 'bg-[#216E4E]' : 'bg-transparent'
-                    }`}
-                  />
-                  <span className="text-[#1E2420]">{match.homeTeamName}</span>
-                </td>
-                {[1, 2, 3].map((sNum) => {
-                  const s = match.sets.find((x) => x.setNumber === sNum);
-                  const wonSet = s && s.homeGames > s.awayGames;
-                  return (
-                    <td
-                      key={sNum}
-                      className={`py-3.5 px-4 text-center font-serif-display text-lg ${
-                        wonSet ? 'text-[#214232] font-semibold' : 'text-[#88908A]'
-                      }`}
-                    >
-                      {s ? s.homeGames : '—'}
-                    </td>
-                  );
-                })}
-                <td className="py-3.5 px-5 text-center font-mono-num text-base bg-[#F3EFE7] text-[#1E2420]">
-                  {match.currentPointScore.home}
-                </td>
-              </tr>
-
-              <tr className={matchWinnerSide === 'AWAY' ? 'bg-[#FCFBF8]' : 'bg-white'}>
-                <td className="py-3.5 px-4 sm:px-5 flex items-center gap-2.5">
-                  <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      servingPlayer.side === 'AWAY' ? 'bg-[#216E4E]' : 'bg-transparent'
-                    }`}
-                  />
-                  <span className="text-[#1E2420]">{match.awayTeamName}</span>
-                </td>
-                {[1, 2, 3].map((sNum) => {
-                  const s = match.sets.find((x) => x.setNumber === sNum);
-                  const wonSet = s && s.awayGames > s.homeGames;
-                  return (
-                    <td
-                      key={sNum}
-                      className={`py-3.5 px-4 text-center font-serif-display text-lg ${
-                        wonSet ? 'text-[#214232] font-semibold' : 'text-[#88908A]'
-                      }`}
-                    >
-                      {s ? s.awayGames : '—'}
-                    </td>
-                  );
-                })}
-                <td className="py-3.5 px-5 text-center font-mono-num text-base bg-[#F3EFE7] text-[#1E2420]">
-                  {match.currentPointScore.away}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <div className="bg-[#FAF8F4] px-4 sm:px-5 py-2.5 border-t border-[#E8E2D8] flex flex-wrap items-center justify-between gap-2 text-xs text-[#68706A]">
-            <span>
-              {t('Giliran servis:', 'Serving:')}{' '}
-              <strong className="text-[#1E2420]">
-                {servingPlayer.name} ({servingPlayer.courtSideLabel})
-              </strong>
-            </span>
-            <span>
-              {match.points.length} {t('poin tercatat', 'points logged')} ·{' '}
-              {t('Rata-rata reli', 'Avg rally')} <strong>{teamStats.avgRallyLength}</strong>{' '}
-              {t('pukulan', 'shots')}
-            </span>
           </div>
         </div>
       </section>

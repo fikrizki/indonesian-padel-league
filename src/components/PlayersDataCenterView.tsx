@@ -3,6 +3,7 @@ import { Download, RotateCcw, Search, Star, Upload } from 'lucide-react';
 import type { ClubTeam, MatchRecord } from '../types/padel';
 import { computeLeaguePlayerLeaderboard } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
+import { CourtLinesPattern, TeamMonogram } from './Brand';
 
 interface PlayersDataCenterViewProps {
   matches: MatchRecord[];
@@ -25,6 +26,15 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
   const leaderboard = useMemo(
     () => computeLeaguePlayerLeaderboard(matches, teams),
     [matches, teams]
+  );
+
+  const totalMvps = useMemo(
+    () => leaderboard.reduce((acc, p) => acc + p.mvpCount, 0),
+    [leaderboard]
+  );
+  const topMvp = useMemo(
+    () => [...leaderboard].sort((a, b) => b.mvpCount - a.mvpCount)[0],
+    [leaderboard]
   );
 
   const filteredPlayers = useMemo(() => {
@@ -139,17 +149,82 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
 
   return (
     <div className="space-y-8">
+      {/* Stadium Directory Hero */}
+      <section className="hero-stadium rounded-[28px] p-6 sm:p-9">
+        <CourtLinesPattern className="pointer-events-none absolute -right-16 -top-6 w-[560px] text-white/[0.08]" />
+        <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-2xl space-y-3">
+            <div className="eyebrow text-[#ECC27A]">
+              {t('Pusat data individu · Musim 2026', 'Player data center · 2026 season')}
+            </div>
+            <h1 className="font-serif-display text-3xl sm:text-[42px] font-semibold leading-[1.06] text-[#F6F3E9]">
+              {t('Catatan individu pemain ', 'Individual player records ')}
+              <span className="italic text-[#ECC27A]">({leaderboard.length})</span>
+            </h1>
+            <p className="text-sm text-[#DCE4DA]/75 leading-relaxed max-w-xl">
+              {t(
+                'Ringkasan kontribusi pukulan winner, tingkat kesalahan sendiri, serta pukulan andalan tiap pemain dari laga yang telah direkam.',
+                'Individual winners, unforced error discipline, and signature strokes aggregated across recorded matches.'
+              )}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-white/12 bg-white/[0.07] backdrop-blur-md p-4 min-w-[260px] max-w-sm">
+            <div className="eyebrow text-[10px] text-[#ECC27A]">
+              {t('MVP terbanyak', 'Most MVP awards')}
+            </div>
+            <div className="mt-2.5 flex items-center gap-3">
+              <span className="w-9 h-9 rounded-xl bg-[#ECC27A] text-[#17211B] flex items-center justify-center shrink-0">
+                <Star className="w-4 h-4 fill-[#17211B]" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-semibold text-sm text-[#F6F3E9] truncate">
+                  {topMvp?.name || '—'}
+                </div>
+                <div className="text-[11px] text-white/65 truncate">
+                  {topMvp
+                    ? `${topMvp.clubName} · ${topMvp.mvpCount}× MVP`
+                    : t('Belum ada MVP tercatat', 'No MVPs recorded yet')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative mt-8 border-t border-white/12 grid grid-cols-1 sm:grid-cols-3 gap-y-4">
+          <div className="py-4 sm:pr-5 sm:border-r sm:border-white/10">
+            <div className="eyebrow text-[10.5px] text-white/60">{t('Pemain terdaftar', 'Players listed')}</div>
+            <div className="font-serif-display text-[26px] sm:text-[30px] font-semibold text-[#F6F3E9] leading-tight mt-1">
+              {leaderboard.length}
+            </div>
+          </div>
+          <div className="py-4 sm:px-5 sm:border-r sm:border-white/10">
+            <div className="eyebrow text-[10.5px] text-white/60">{t('Klub terwakili', 'Clubs represented')}</div>
+            <div className="font-serif-display text-[26px] sm:text-[30px] font-semibold text-[#F6F3E9] leading-tight mt-1">
+              {new Set(leaderboard.map((p) => p.clubId)).size}
+            </div>
+          </div>
+          <div className="py-4 sm:pl-5">
+            <div className="eyebrow text-[10.5px] text-white/60">{t('Total gelar MVP', 'Total MVP awards')}</div>
+            <div className="font-serif-display text-[26px] sm:text-[30px] font-semibold text-[#ECC27A] leading-tight mt-1">
+              {totalMvps}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Player Individual Notebook */}
       <section className="card-human rounded-3xl p-6 sm:p-7">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
-            <h1 className="font-serif-display text-2xl font-semibold text-[#1E2420]">
-              {t('Catatan individu pemain', 'Player performance directory')} ({leaderboard.length})
-            </h1>
+            <div className="eyebrow text-[#216E4E]">{t('Direktori pemain', 'Player directory')}</div>
+            <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-[#17211B] mt-1">
+              {t('Peringkat kontribusi pemain', 'Player contribution ranking')}
+            </h2>
             <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
               {t(
-                'Ringkasan kontribusi pukulan winner, tingkat kesalahan sendiri, serta pukulan andalan tiap pemain dari laga yang telah direkam.',
-                'Individual winners, unforced error discipline, and signature strokes aggregated across recorded matches.'
+                'Filter berdasarkan klub atau cari nama pemain untuk membandingkan kontribusi individu.',
+                'Filter by club or search a player to compare individual output.'
               )}
             </p>
           </div>
@@ -185,7 +260,7 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#E8E2D8] text-[#68706A] font-semibold">
+              <tr className="border-b border-[#E8E2D8] text-[#7C847E] font-semibold uppercase text-[10px] tracking-wider">
                 <th className="py-3 px-3 text-center w-10">#</th>
                 <th className="py-3 px-4">{t('Pemain & sisi lapangan', 'Player & court side')}</th>
                 <th className="py-3 px-3">{t('Klub', 'Club')}</th>
@@ -199,16 +274,37 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EBE1]">
-              {filteredPlayers.map((p, idx) => (
-                <tr key={`${p.name}-${p.clubId}`} className="hover:bg-[#FAF8F4]">
-                  <td className="py-3.5 px-3 text-center font-serif-display text-sm font-semibold">
-                    {idx + 1}
+              {filteredPlayers.map((p, idx) => {
+                const club = teams.find((tm) => tm.id === p.clubId);
+                return (
+                <tr
+                  key={`${p.name}-${p.clubId}`}
+                  className={`transition-colors ${idx < 3 ? 'bg-[#FBF8F2]/70 hover:bg-[#F8F4EB]' : 'hover:bg-[#FAF8F4]'}`}
+                >
+                  <td className="py-3.5 px-3 text-center">
+                    <span
+                      className={`inline-flex w-6 h-6 items-center justify-center rounded-full font-condensed text-xs font-bold ${
+                        idx === 0
+                          ? 'bg-[#1B4232] text-[#ECC27A]'
+                          : idx < 3
+                            ? 'bg-[#E9E1D3] text-[#17211B]'
+                            : 'text-[#8A928C]'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
                   </td>
                   <td className="py-3.5 px-4">
-                    <div className="font-semibold text-sm text-[#1E2420]">{p.name}</div>
+                    <div className="font-semibold text-sm text-[#17211B]">{p.name}</div>
                     <div className="text-xs text-[#68706A]">{p.role}</div>
                   </td>
-                  <td className="py-3.5 px-3 text-[#3E4640] font-medium">{p.clubName}</td>
+                  <td className="py-3.5 px-3 text-[#3E4640] font-medium">
+                    <span className="inline-flex items-center gap-2">
+                      <TeamMonogram team={club} size="xs" />
+                      <span className="hidden xl:inline">{p.clubName}</span>
+                      <span className="xl:hidden">{club?.shortCode || p.clubName}</span>
+                    </span>
+                  </td>
                   <td className="py-3.5 px-3 text-center font-mono-num">{p.matchesPlayed}</td>
                   <td className="py-3.5 px-3 text-center">
                     {p.mvpCount > 0 ? (
@@ -250,17 +346,24 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
                     </span>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
+        {filteredPlayers.length === 0 && (
+          <div className="py-10 text-center text-sm text-[#68706A]">
+            {t('Tidak ada pemain yang cocok dengan filter ini.', 'No players match these filters.')}
+          </div>
+        )}
       </section>
 
       {/* Open Data & Backup Shelf */}
       <section className="surface-warm rounded-3xl p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="max-w-xl">
-            <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">
+            <div className="eyebrow text-[#216E4E]">{t('Data terbuka', 'Open data')}</div>
+            <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-[#17211B] mt-1">
               {t('Berbagi & cadangkan data pertandingan', 'Share & back up match data')}
             </h2>
             <p className="text-xs sm:text-sm text-[#5B635D] mt-1 leading-relaxed">

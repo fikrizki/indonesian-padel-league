@@ -4,6 +4,7 @@ import type { ClubTeam, MatchRecord, UpcomingLeagueFixture } from '../types/pade
 import { UPCOMING_IPL_FIXTURES } from '../data/iplSeedData';
 import { computeLeagueStandings, computePeriodTeamComparison } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
+import { CourtLinesPattern, TeamMonogram } from './Brand';
 
 interface LeagueStandingsViewProps {
   teams: ClubTeam[];
@@ -60,56 +61,81 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* Season Summary Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="surface-warm rounded-3xl p-5">
-          <div className="text-xs text-[#5B635D]">
-            {t('Peserta resmi musim 2026', 'Official 2026 clubs')}
+      {/* Stadium Standings Hero */}
+      <section className="hero-stadium rounded-[28px] p-6 sm:p-9">
+        <CourtLinesPattern className="pointer-events-none absolute -right-16 -top-6 w-[580px] text-white/[0.08]" />
+        <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-2xl space-y-3">
+            <div className="eyebrow text-[#ECC27A]">
+              {t('Klasemen resmi · Musim 2026', 'Official standings · 2026 season')}
+            </div>
+            <h1 className="font-serif-display text-3xl sm:text-[42px] font-semibold leading-[1.06] text-[#F6F3E9]">
+              {t('Peta kekuatan klub ', 'The club power map ')}
+              <span className="italic text-[#ECC27A]">{t('musim ini.', 'this season.')}</span>
+            </h1>
+            <p className="text-sm text-[#DCE4DA]/75 leading-relaxed max-w-xl">
+              {t(
+                'Menggabungkan perolehan poin resmi SkorApp dengan data pukulan dari pertandingan yang telah direkam.',
+                'Combines official SkorApp standings with stroke telemetry from recorded matches.'
+              )}
+            </p>
           </div>
-          <div className="font-serif-display text-3xl font-semibold text-[#1E2420] mt-1">
-            {t('10 Klub', '10 Clubs')}
-          </div>
-          <div className="text-xs text-[#68706A] mt-1">
-            {t('20 skuad Putra & Putri', '20 Men & Women squads')}
-          </div>
+
+          {standings[0] && (
+            <div className="rounded-2xl border border-white/12 bg-white/[0.07] backdrop-blur-md p-4 min-w-[260px]">
+              <div className="eyebrow text-[10px] text-[#ECC27A]">
+                {division === 'MEN'
+                  ? t('Pimpinan divisi Putra', 'Men’s division leader')
+                  : t('Pimpinan divisi Putri', 'Women’s division leader')}
+              </div>
+              <div className="mt-2.5 flex items-center gap-3">
+                <TeamMonogram team={standings[0].team} size="md" />
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm text-[#F6F3E9] truncate">
+                    {standings[0].team.name}
+                  </div>
+                  <div className="text-[11px] text-[#ECC27A] font-mono-num mt-0.5">
+                    {standings[0].leaguePoints} {t('poin', 'pts')} · {standings[0].wins}W–{standings[0].losses}L
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="card-human rounded-3xl p-5">
-          <div className="text-xs text-[#68706A]">
-            {t('Jadwal & lokasi utama', 'Season window & venue')}
+        <div className="relative mt-8 border-t border-white/12 grid grid-cols-1 sm:grid-cols-3 gap-y-4">
+          <div className="py-4 sm:pr-5 sm:border-r sm:border-white/10">
+            <div className="eyebrow text-[10.5px] text-white/60">
+              {t('Peserta resmi musim 2026', 'Official 2026 clubs')}
+            </div>
+            <div className="font-serif-display text-[26px] sm:text-[30px] font-semibold text-[#F6F3E9] leading-tight mt-1">
+              {t('10 Klub', '10 Clubs')}
+            </div>
+            <div className="text-[11px] text-white/65 mt-0.5">
+              {t('20 skuad Putra & Putri', '20 Men & Women squads')}
+            </div>
           </div>
-          <div className="font-serif-display text-lg font-semibold text-[#1E2420] mt-1.5">
-            {t('Okt 2026 – Jan 2027', 'Oct 2026 – Jan 2027')}
+          <div className="py-4 sm:px-5 sm:border-r sm:border-white/10">
+            <div className="eyebrow text-[10.5px] text-white/60">
+              {t('Jadwal & lokasi utama', 'Season window & venue')}
+            </div>
+            <div className="font-serif-display text-[22px] sm:text-[26px] font-semibold text-[#F6F3E9] leading-tight mt-1">
+              {t('Okt 2026 – Jan 2027', 'Oct 2026 – Jan 2027')}
+            </div>
+            <div className="text-[11px] text-white/65 mt-0.5">
+              Bandeja Padel Arena &amp; Padelio Social Hub
+            </div>
           </div>
-          <div className="text-xs text-[#68706A] mt-1">
-            Bandeja Padel Arena &amp; Padelio Social Hub
-          </div>
-        </div>
-
-        <div className="card-human rounded-3xl p-5">
-          <div className="text-xs text-[#68706A]">
-            {t('Poin yang sudah dipetakan', 'Mapped rally points')}
-          </div>
-          <div className="font-serif-display text-3xl font-semibold text-[#1E2420] mt-1">
-            {totalPointsRecorded.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US')}
-          </div>
-          <div className="text-xs text-[#68706A] mt-1">
-            {t(`Dari ${matches.length} pertandingan penuh`, `Across ${matches.length} full matches`)}
-          </div>
-        </div>
-
-        <div className="card-human rounded-3xl p-5">
-          <div className="text-xs text-[#68706A]">
-            {division === 'MEN'
-              ? t('Pimpinan divisi Putra', 'Men’s division leader')
-              : t('Pimpinan divisi Putri', 'Women’s division leader')}
-          </div>
-          <div className="font-semibold text-sm text-[#1E2420] mt-1.5 truncate">
-            {standings[0]?.team.name}
-          </div>
-          <div className="text-xs text-[#216E4E] font-semibold mt-1">
-            {standings[0]?.leaguePoints} {t('poin', 'pts')} · {standings[0]?.wins}W–
-            {standings[0]?.losses}L
+          <div className="py-4 sm:pl-5">
+            <div className="eyebrow text-[10.5px] text-white/60">
+              {t('Poin yang sudah dipetakan', 'Mapped rally points')}
+            </div>
+            <div className="font-serif-display text-[26px] sm:text-[30px] font-semibold text-[#ECC27A] leading-tight mt-1">
+              {totalPointsRecorded.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US')}
+            </div>
+            <div className="text-[11px] text-white/65 mt-0.5">
+              {t(`Dari ${matches.length} pertandingan penuh`, `Across ${matches.length} full matches`)}
+            </div>
           </div>
         </div>
       </section>
@@ -118,10 +144,11 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
       <section className="card-human rounded-3xl p-6 sm:p-7">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
-            <h1 className="font-serif-display text-2xl font-semibold text-[#1E2420]">
+            <div className="eyebrow text-[#216E4E]">{t('Klasemen Squad Battle', 'Squad Battle standings')}</div>
+            <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#17211B] mt-1">
               {t('Klasemen Squad Battle Indonesian Padel League', 'Indonesian Padel League Squad Battle Standings')}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
+            </h2>
+            <p className="text-xs sm:text-sm text-[#68706A] mt-1">
               {t(
                 'Menggabungkan perolehan poin resmi SkorApp dengan data pukulan dari pertandingan yang telah direkam.',
                 'Combines official SkorApp standings with stroke telemetry from recorded matches.'
@@ -158,7 +185,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#E8E2D8] text-[#68706A] font-semibold">
+              <tr className="border-b border-[#E8E2D8] text-[#7C847E] font-semibold uppercase text-[10px] tracking-wider">
                 <th className="py-3 px-3 text-center w-10">#</th>
                 <th className="py-3 px-4">{t('Klub', 'Club')}</th>
                 <th className="py-3 px-3 text-center">{t('Main', 'Played')}</th>
@@ -167,7 +194,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                 <th className="py-3 px-3 text-center">{t('Selisih Set', 'Set Diff')}</th>
                 <th className="py-3 px-3 text-center">{t('Data Pukulan', 'Shot Log')}</th>
                 <th className="py-3 px-3 text-center">{t('Servis %', 'Serve %')}</th>
-                <th className="py-3 px-3 text-center font-bold text-[#1E2420]">
+                <th className="py-3 px-3 text-center font-bold text-[#17211B]">
                   {t('Poin', 'Points')}
                 </th>
                 <th className="py-3 px-4 text-right">{t('Taktik', 'Scouting')}</th>
@@ -175,20 +202,30 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
             </thead>
             <tbody className="divide-y divide-[#F0EBE1]">
               {standings.map((row, idx) => (
-                <tr key={row.team.id} className="hover:bg-[#FAF8F4] transition-colors">
-                  <td className="py-3.5 px-3 text-center font-serif-display text-sm font-semibold text-[#1E2420]">
-                    {idx + 1}
+                <tr
+                  key={row.team.id}
+                  className={`transition-colors ${
+                    idx < 3 ? 'bg-[#FBF8F2]/70 hover:bg-[#F8F4EB]' : 'hover:bg-[#FAF8F4]'
+                  }`}
+                >
+                  <td className="py-3.5 px-3 text-center">
+                    <span
+                      className={`inline-flex w-6 h-6 items-center justify-center rounded-full font-condensed text-xs font-bold ${
+                        idx === 0
+                          ? 'bg-[#1B4232] text-[#ECC27A]'
+                          : idx < 3
+                            ? 'bg-[#E9E1D3] text-[#17211B]'
+                            : 'text-[#8A928C]'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
                   </td>
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
-                      <span
-                        style={{ backgroundColor: row.team.primaryColor }}
-                        className="w-7 h-7 rounded-full text-white text-[10px] font-bold flex items-center justify-center shrink-0"
-                      >
-                        {row.team.monogram}
-                      </span>
+                      <TeamMonogram team={row.team} size="sm" />
                       <div>
-                        <div className="font-semibold text-sm text-[#1E2420]">{row.team.name}</div>
+                        <div className="font-semibold text-sm text-[#17211B]">{row.team.name}</div>
                         <div className="text-xs text-[#68706A]">
                           {row.team.menRoster.length} {t('Putra', 'Men')} ·{' '}
                           {row.team.womenRoster.length} {t('Putri', 'Women')}
@@ -241,8 +278,16 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                   <td className="py-3.5 px-3 text-center font-mono-num">
                     {row.avgServeWonPct > 0 ? `${row.avgServeWonPct}%` : '—'}
                   </td>
-                  <td className="py-3.5 px-3 text-center font-serif-display text-base font-semibold text-[#1E2420]">
-                    {row.leaguePoints}
+                  <td className="py-3.5 px-3 text-center">
+                    <span
+                      className={`inline-flex min-w-[34px] justify-center px-2.5 py-1 rounded-full font-mono-num text-xs font-semibold ${
+                        idx === 0
+                          ? 'bg-[#1B4232] text-[#F6F3E9]'
+                          : 'bg-[#F2EEE4] text-[#17211B]'
+                      }`}
+                    >
+                      {row.leaguePoints}
+                    </span>
                   </td>
                   <td className="py-3.5 px-4 text-right">
                     <button

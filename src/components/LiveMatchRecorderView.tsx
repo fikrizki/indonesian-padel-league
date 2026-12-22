@@ -40,6 +40,7 @@ import {
   parseYouTubeUrl,
 } from '../utils/youtubeUtils';
 import { useLanguage } from '../i18n/LanguageContext';
+import { CourtLinesPattern, TeamMonogram } from './Brand';
 
 interface LiveMatchRecorderViewProps {
   teams: ClubTeam[];
@@ -916,30 +917,63 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
     <div className="space-y-7">
       {!activeMatch ? (
         /* HUMANIZED MATCH SETUP CARD */
-        <section className="card-human rounded-3xl p-6 sm:p-9 space-y-7">
-          <div className="max-w-2xl space-y-2">
-            <div className="text-xs font-semibold text-[#214232]">
-              {t('Lembar pencatatan pertandingan baru', 'New match recording sheet')}
+        <section className="card-human rounded-3xl overflow-hidden p-6 sm:p-9 space-y-7">
+          <div className="hero-stadium -mx-6 -mt-6 sm:-mx-9 sm:-mt-9 px-6 sm:px-9 py-7 sm:py-8">
+            <CourtLinesPattern className="pointer-events-none absolute -right-16 -top-10 w-[560px] text-white/[0.08]" />
+            <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-2xl space-y-3">
+                <div className="eyebrow text-[#ECC27A]">
+                  {t('Lembar pencatatan pertandingan baru', 'New match recording sheet')}
+                </div>
+                <h1 className="font-serif-display text-3xl sm:text-[40px] font-semibold leading-[1.08] text-[#F6F3E9]">
+                  {t('Siapkan pasangan pemain ', 'Set up player pairs ')}
+                  <span className="italic text-[#ECC27A]">
+                    {t('dan aturan pertandingan', 'and match rules')}
+                  </span>
+                </h1>
+                <p className="text-sm text-[#DCE4DA]/75 leading-relaxed">
+                  {t(
+                    'Pilih kedua klub, tentukan siapa yang melakukan servis pertama (Serve 1), dan tempelkan link siaran YouTube bila pertandingan ini ditayangkan secara live.',
+                    'Choose both clubs, pick who serves first (Serve 1), and optionally paste the YouTube Live link if the match is being streamed.'
+                  )}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {[
+                  t('01 Klub dan pemain', '01 Clubs and players'),
+                  t('02 Aturan dan siaran', '02 Rules and stream'),
+                  t('03 Mulai mencatat', '03 Start logging'),
+                ].map((step, idx) => (
+                  <span
+                    key={step}
+                    className={`eyebrow px-3 py-1.5 rounded-full border text-[10px] ${
+                      idx === 0
+                        ? 'bg-[#ECC27A] text-[#17211B] border-[#ECC27A]'
+                        : 'border-white/15 text-white/60 bg-white/[0.05]'
+                    }`}
+                  >
+                    {step}
+                  </span>
+                ))}
+              </div>
             </div>
-            <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420]">
-              {t(
-                'Siapkan pasangan pemain & aturan pertandingan',
-                'Set up player pairs & match rules'
-              )}
-            </h1>
-            <p className="text-sm text-[#525A54] leading-relaxed">
-              {t(
-                'Pilih kedua klub, tentukan siapa yang melakukan servis pertama (Serve 1), dan tempelkan link siaran YouTube bila pertandingan ini ditayangkan secara live.',
-                'Choose both clubs, pick who serves first (Serve 1), and optionally paste the YouTube Live link if the match is being streamed.'
-              )}
-            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Home Pair */}
             <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-4">
-              <div className="text-xs font-semibold text-[#B84A32]">
-                {t('Pasangan tuan rumah (Home)', 'Home pair')}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <TeamMonogram team={homeClubObj} size="sm" />
+                  <div>
+                    <div className="eyebrow text-[10px] text-[#B84A32]">
+                      {t('Pasangan tuan rumah (Home)', 'Home pair')}
+                    </div>
+                    <div className="text-xs font-semibold text-[#17211B]">{homeClubObj.name}</div>
+                  </div>
+                </div>
+                <span className="eyebrow text-[10px] text-[#8A928C]">HOME</span>
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#525A54] mb-1">
@@ -998,8 +1032,17 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
 
             {/* Away Pair */}
             <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-4">
-              <div className="text-xs font-semibold text-[#216E4E]">
-                {t('Pasangan tamu (Away)', 'Away pair')}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <TeamMonogram team={awayClubObj} size="sm" />
+                  <div>
+                    <div className="eyebrow text-[10px] text-[#216E4E]">
+                      {t('Pasangan tamu (Away)', 'Away pair')}
+                    </div>
+                    <div className="text-xs font-semibold text-[#17211B]">{awayClubObj.name}</div>
+                  </div>
+                </div>
+                <span className="eyebrow text-[10px] text-[#8A928C]">AWAY</span>
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#525A54] mb-1">
@@ -1242,11 +1285,17 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
             </div>
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEAE0] pt-5">
+            <p className="text-xs text-[#68706A] max-w-md">
+              {t(
+                'Semua isian dapat diubah kembali kapan saja sebelum poin pertama dicatat.',
+                'Every setting can still be adjusted before the first point is logged.'
+              )}
+            </p>
             <button
               type="button"
               onClick={handleStartNewMatch}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#214232] text-[#FAF8F4] font-semibold text-sm hover:bg-[#183326] shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#1B4232] text-[#F6F3E9] font-semibold text-sm hover:bg-[#122E22] shadow-sm transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>
@@ -1321,27 +1370,28 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
               </div>
             )}
 
-            {/* Clean Editorial Live Scoreboard */}
-            <div className="rounded-2xl border border-[#E8E2D8] overflow-hidden">
-              <table className="w-full text-left border-collapse">
+            {/* Broadcast Live Scoreboard */}
+            <div className="hero-stadium rounded-2xl overflow-hidden border border-white/10">
+              <CourtLinesPattern className="pointer-events-none absolute -right-10 -top-16 w-[460px] text-white/[0.07]" />
+              <table className="relative w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#FAF8F4] border-b border-[#E8E2D8] text-xs font-medium text-[#68706A]">
-                    <th className="py-2.5 px-4">{t('Pasangan klub', 'Club pair')}</th>
-                    <th className="py-2.5 px-3 text-center w-16">Set 1</th>
-                    <th className="py-2.5 px-3 text-center w-16">Set 2</th>
-                    <th className="py-2.5 px-3 text-center w-16">Set 3</th>
-                    <th className="py-2.5 px-4 text-center w-24 bg-[#214232] text-[#FAF8F4] font-semibold">
+                  <tr className="border-b border-white/10 text-white/60">
+                    <th className="py-2.5 px-4 eyebrow text-[10px]">{t('Pasangan klub', 'Club pair')}</th>
+                    <th className="py-2.5 px-3 text-center w-16 eyebrow text-[10px]">Set 1</th>
+                    <th className="py-2.5 px-3 text-center w-16 eyebrow text-[10px]">Set 2</th>
+                    <th className="py-2.5 px-3 text-center w-16 eyebrow text-[10px]">Set 3</th>
+                    <th className="py-2.5 px-4 text-center w-24 bg-[#ECC27A] text-[#17211B] eyebrow text-[10px] font-bold">
                       {isCurrentGameTieBreak ? 'TB' : t('Skor', 'Game')}
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F0EBE1] font-semibold text-sm">
+                <tbody className="divide-y divide-white/10 font-semibold text-sm">
                   <tr>
-                    <td className="py-3 px-4 flex items-center gap-2.5">
+                    <td className="py-3 px-4 flex items-center gap-2.5 text-[#F6F3E9]">
                       <span
                         className={`w-2 h-2 rounded-full ${
                           activeMatch.currentServerSlot.startsWith('HOME')
-                            ? 'bg-[#216E4E]'
+                            ? 'bg-[#ECC27A]'
                             : 'bg-transparent'
                         }`}
                       />
@@ -1350,21 +1400,21 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                     {[1, 2, 3].map((sn) => {
                       const s = activeMatch.sets.find((x) => x.setNumber === sn);
                       return (
-                        <td key={sn} className="py-3 px-3 text-center font-serif-display text-lg">
+                        <td key={sn} className="py-3 px-3 text-center font-serif-display text-lg text-[#F6F3E9]">
                           {s ? s.homeGames : '—'}
                         </td>
                       );
                     })}
-                    <td className="py-3 px-4 text-center font-mono-num text-xl bg-[#F3EFE7] text-[#1E2420]">
+                    <td className="py-3 px-4 text-center font-mono-num text-xl bg-white/[0.08] text-[#ECC27A]">
                       {activeMatch.currentPointScore.home}
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-3 px-4 flex items-center gap-2.5">
+                    <td className="py-3 px-4 flex items-center gap-2.5 text-[#F6F3E9]">
                       <span
                         className={`w-2 h-2 rounded-full ${
                           activeMatch.currentServerSlot.startsWith('AWAY')
-                            ? 'bg-[#216E4E]'
+                            ? 'bg-[#ECC27A]'
                             : 'bg-transparent'
                         }`}
                       />
@@ -1373,12 +1423,12 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                     {[1, 2, 3].map((sn) => {
                       const s = activeMatch.sets.find((x) => x.setNumber === sn);
                       return (
-                        <td key={sn} className="py-3 px-3 text-center font-serif-display text-lg">
+                        <td key={sn} className="py-3 px-3 text-center font-serif-display text-lg text-[#F6F3E9]">
                           {s ? s.awayGames : '—'}
                         </td>
                       );
                     })}
-                    <td className="py-3 px-4 text-center font-mono-num text-xl bg-[#F3EFE7] text-[#1E2420]">
+                    <td className="py-3 px-4 text-center font-mono-num text-xl bg-white/[0.08] text-[#ECC27A]">
                       {activeMatch.currentPointScore.away}
                     </td>
                   </tr>

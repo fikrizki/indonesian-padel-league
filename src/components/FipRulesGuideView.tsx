@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, BookOpen, Check, RefreshCw, Scale, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
+import { CourtLinesPattern } from './Brand';
 
 interface FipRulesGuideViewProps {
   onGoToRecorder: () => void;
@@ -11,11 +12,12 @@ export const FipRulesGuideView: React.FC<FipRulesGuideViewProps> = ({ onGoToReco
 
   return (
     <div className="space-y-8">
-      {/* Editorial Intro */}
-      <section className="surface-warm rounded-3xl p-6 sm:p-9">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-3xl space-y-2.5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#214232]">
+      {/* Stadium Rules Handbook Hero */}
+      <section className="hero-stadium rounded-[28px] p-6 sm:p-9">
+        <CourtLinesPattern className="pointer-events-none absolute -right-16 -top-6 w-[560px] text-white/[0.08]" />
+        <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-3xl space-y-3">
+            <div className="inline-flex items-center gap-1.5 eyebrow text-[#ECC27A]">
               <Scale className="w-3.5 h-3.5" />
               <span>
                 {t(
@@ -24,13 +26,13 @@ export const FipRulesGuideView: React.FC<FipRulesGuideViewProps> = ({ onGoToReco
                 )}
               </span>
             </div>
-            <h1 className="font-serif-display text-2xl sm:text-4xl font-semibold text-[#1E2420] leading-snug">
-              {t(
-                'Memahami bagaimana setiap poin dimenangkan, hilang, dan dicatat.',
-                'Understanding how every point is won, lost, and recorded.'
-              )}
+            <h1 className="font-serif-display text-3xl sm:text-[42px] font-semibold text-[#F6F3E9] leading-[1.08]">
+              {t('Memahami bagaimana setiap poin ', 'Understanding how every point is ')}
+              <span className="italic text-[#ECC27A]">
+                {t('dimenangkan, hilang, dan dicatat.', 'won, lost, and recorded.')}
+              </span>
             </h1>
-            <p className="text-sm text-[#525A54] leading-relaxed">
+            <p className="text-sm text-[#DCE4DA]/75 leading-relaxed max-w-2xl">
               {t(
                 'Rujukan singkat bagi pencatat skor di tepi lapangan, wasit, maupun staf pelatih agar bahasa statistik yang digunakan seluruh klub peserta seragam dan akurat.',
                 'A practical reference for courtside scorers, referees, and coaching staff so every club reads match statistics through the same lens.'
@@ -41,7 +43,7 @@ export const FipRulesGuideView: React.FC<FipRulesGuideViewProps> = ({ onGoToReco
           <button
             type="button"
             onClick={onGoToRecorder}
-            className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#214232] text-[#FAF8F4] font-semibold text-xs hover:bg-[#183326] cursor-pointer"
+            className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#ECC27A] text-[#17211B] font-bold text-xs hover:bg-[#F3D598] transition-colors cursor-pointer"
           >
             <span>{t('Buka lembar input skor', 'Open match scorer')}</span>
             <ArrowRight className="w-4 h-4" />
@@ -52,10 +54,11 @@ export const FipRulesGuideView: React.FC<FipRulesGuideViewProps> = ({ onGoToReco
       {/* 4 Ways a Rally Ends */}
       <section className="card-human rounded-3xl p-6 sm:p-7 space-y-5">
         <div>
-          <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">
+          <div className="eyebrow text-[#216E4E]">{t('Dasar statistik', 'Statistics foundation')}</div>
+          <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-[#17211B] mt-1">
             {t('Empat cara berakhirnya sebuah reli padel', 'Four ways a padel rally ends')}
           </h2>
-          <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#68706A] mt-1">
             {t(
               'Membedakan error karena tekanan lawan dari salah sendiri membantu pelatih menilai pemain bertahan secara adil.',
               'Separating forced errors from unforced errors helps coaches evaluate defensive players fairly.'

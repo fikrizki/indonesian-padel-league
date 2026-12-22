@@ -12,6 +12,7 @@ import {
 } from '../types/padel';
 import { computeTeamTacticalDossier } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
+import { CourtLinesPattern, TeamMonogram } from './Brand';
 
 interface TeamScoutingViewProps {
   teams: ClubTeam[];
@@ -172,20 +173,21 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* Warm Editorial Team Pairing Header */}
-      <section className="surface-warm rounded-3xl p-6 sm:p-9">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-2">
-            <div className="text-xs font-semibold text-[#214232]">
+      {/* Stadium Team Pairing Header */}
+      <section className="hero-stadium rounded-[28px] p-6 sm:p-9">
+        <CourtLinesPattern className="pointer-events-none absolute -right-16 top-0 w-[620px] text-white/[0.08]" />
+        <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-7">
+          <div className="max-w-2xl space-y-3">
+            <div className="eyebrow text-[#ECC27A]">
               {t('Ruang persiapan taktik antar klub', 'Club tactical preparation room')}
             </div>
-            <h1 className="font-serif-display text-2xl sm:text-4xl font-semibold text-[#1E2420] leading-snug">
-              {t(
-                'Kenali kebiasaan tim sendiri, pelajari celah calon lawan.',
-                'Know your own habits, uncover your opponent’s patterns.'
-              )}
+            <h1 className="font-serif-display text-3xl sm:text-4xl lg:text-[44px] font-semibold leading-[1.08] text-[#F6F3E9]">
+              {t('Kenali kebiasaan tim sendiri, ', 'Know your own habits, ')}
+              <span className="italic text-[#ECC27A]">
+                {t('pelajari celah calon lawan.', 'uncover your opponent’s patterns.')}
+              </span>
             </h1>
-            <p className="text-sm text-[#525A54] leading-relaxed">
+            <p className="text-sm text-[#DCE4DA]/75 leading-relaxed">
               {t(
                 'Pilih klub Anda dan lawan berikutnya untuk membandingkan gaya bermain dari seluruh reli yang sudah direkam musim ini.',
                 'Choose your club and an upcoming opponent to compare playing styles across every rally recorded this season.'
@@ -193,16 +195,19 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-[300px] lg:min-w-[440px]">
-            <div className="bg-white border border-[#E5DFD3] rounded-2xl p-3.5">
-              <label className="block text-xs font-medium text-[#216E4E] mb-1">
-                {t('Klub Anda', 'Your club')}
-              </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-[300px] lg:min-w-[490px]">
+            <div className="rounded-2xl border border-white/12 bg-white/[0.07] backdrop-blur-md p-4">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <label className="eyebrow text-[10px] text-[#9FD0B4]">
+                  {t('Klub Anda', 'Your club')}
+                </label>
+                <TeamMonogram team={myTeam} size="xs" />
+              </div>
               <select
                 aria-label={t('Pilih klub Anda', 'Choose your club')}
                 value={myTeamId}
                 onChange={(e) => setMyTeamId(e.target.value)}
-                className="w-full bg-[#FAF8F4] text-[#1E2420] border border-[#DCD5C7] rounded-xl px-3 py-2 text-xs font-semibold"
+                className="w-full bg-[#F8F5EE] text-[#17211B] border border-white/20 rounded-xl px-2.5 py-2 text-[11px] font-semibold"
               >
                 {teams.map((tm) => (
                   <option key={tm.id} value={tm.id}>
@@ -210,20 +215,23 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
                   </option>
                 ))}
               </select>
-              <div className="text-[11px] text-[#68706A] mt-1.5">
+              <div className="text-[11px] text-white/65 mt-2">
                 {myDossier.matchesCount} {t('laga tercatat', 'matches logged')}
               </div>
             </div>
 
-            <div className="bg-white border border-[#E5DFD3] rounded-2xl p-3.5">
-              <label className="block text-xs font-medium text-[#B84A32] mb-1">
-                {t('Lawan yang dipelajari', 'Opponent to study')}
-              </label>
+            <div className="rounded-2xl border border-white/12 bg-white/[0.07] backdrop-blur-md p-4">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <label className="eyebrow text-[10px] text-[#F0A087]">
+                  {t('Lawan yang dipelajari', 'Opponent to study')}
+                </label>
+                <TeamMonogram team={oppTeam} size="xs" />
+              </div>
               <select
                 aria-label={t('Pilih lawan', 'Choose opponent')}
                 value={oppTeamId}
                 onChange={(e) => setOppTeamId(e.target.value)}
-                className="w-full bg-[#FAF8F4] text-[#1E2420] border border-[#DCD5C7] rounded-xl px-3 py-2 text-xs font-semibold"
+                className="w-full bg-[#F8F5EE] text-[#17211B] border border-white/20 rounded-xl px-2.5 py-2 text-[11px] font-semibold"
               >
                 {teams.map((tm) => (
                   <option key={tm.id} value={tm.id}>
@@ -231,7 +239,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
                   </option>
                 ))}
               </select>
-              <div className="text-[11px] text-[#68706A] mt-1.5">
+              <div className="text-[11px] text-white/65 mt-2">
                 {oppDossier.matchesCount} {t('laga tercatat', 'matches logged')}
               </div>
             </div>
@@ -243,10 +251,11 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <section className="lg:col-span-5 card-human rounded-3xl p-6 sm:p-7 flex flex-col justify-between">
           <div>
-            <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
+            <div className="eyebrow text-[#216E4E]">{t('Radar taktik', 'Tactical radar')}</div>
+            <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-[#17211B] mt-1">
               {t('Peta karakter permainan', 'Playing style shape')}
             </h2>
-            <p className="text-xs text-[#68706A] mt-0.5">
+            <p className="text-xs text-[#68706A] mt-1">
               {t(
                 'Perbandingan enam aspek permainan berdasarkan rekaman pertandingan.',
                 'Six-dimension comparison built from recorded match rallies.'
@@ -300,29 +309,29 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
 
               <polygon
                 points={buildPolygonPoints(oppDossier.radarAxes)}
-                fill="#C85A32"
-                fillOpacity="0.15"
-                stroke="#C85A32"
+                fill="#C2552F"
+                fillOpacity="0.14"
+                stroke="#C2552F"
                 strokeWidth="2"
               />
 
               <polygon
                 points={buildPolygonPoints(myDossier.radarAxes)}
-                fill="#214232"
-                fillOpacity="0.2"
-                stroke="#214232"
+                fill="#1B4232"
+                fillOpacity="0.22"
+                stroke="#1B4232"
                 strokeWidth="2.2"
               />
             </svg>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-semibold border-t border-[#EFEAE0] pt-3">
-            <span className="inline-flex items-center gap-2 text-[#214232]">
-              <span className="w-3 h-3 rounded-full bg-[#214232] inline-block" />
+            <span className="inline-flex items-center gap-2 text-[#1B4232]">
+              <TeamMonogram team={myTeam} size="xs" />
               {myTeam.name}
             </span>
-            <span className="inline-flex items-center gap-2 text-[#C85A32]">
-              <span className="w-3 h-3 rounded-full bg-[#C85A32] inline-block" />
+            <span className="inline-flex items-center gap-2 text-[#C2552F]">
+              <TeamMonogram team={oppTeam} size="xs" />
               {oppTeam.name}
             </span>
           </div>
@@ -330,10 +339,11 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
 
         <section className="lg:col-span-7 card-human rounded-3xl p-6 sm:p-7 space-y-6">
           <div>
-            <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
+            <div className="eyebrow text-[#B84A32]">{t('Perbandingan angka', 'Head-to-head numbers')}</div>
+            <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-[#17211B] mt-1">
               {t('Rata-rata angka per pertandingan', 'Per-match statistical averages')}
             </h2>
-            <p className="text-xs text-[#68706A] mt-0.5">
+            <p className="text-xs text-[#68706A] mt-1">
               {t(
                 'Hijau menunjukkan angka klub Anda, terakota menunjukkan angka lawan.',
                 'Forest green shows your club; terracotta shows the opponent.'
@@ -540,15 +550,20 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {tacticalBlueprint.map((item) => (
+          {tacticalBlueprint.map((item, idx) => (
             <div
               key={item.title}
-              className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-2"
+              className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-2 transition-colors hover:border-[#D4C9B6]"
             >
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E7EFEA] text-[#214232] text-[11px] font-semibold">
-                {item.badge}
-              </span>
-              <h3 className="font-serif-display font-semibold text-base text-[#1E2420]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E7EFEA] text-[#1B4232] text-[11px] font-semibold">
+                  {item.badge}
+                </span>
+                <span className="font-serif-display text-xl font-semibold text-[#D4C9B6] leading-none">
+                  0{idx + 1}
+                </span>
+              </div>
+              <h3 className="font-serif-display font-semibold text-base text-[#17211B]">
                 {item.title}
               </h3>
               <p className="text-xs sm:text-sm text-[#525A54] leading-relaxed">{item.detail}</p>

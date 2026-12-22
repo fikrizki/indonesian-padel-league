@@ -1,15 +1,38 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    --paper: #F7F4EC;
+    --paper-soft: #FCFAF5;
+    --paper-deep: #F1ECE2;
+    --line: #E7E0D4;
+    --line-strong: #D8D0C0;
+    --ink: #17211B;
+    --ink-soft: #55605A;
+    --ink-muted: #7C847E;
+    --forest: #1B4232;
+    --forest-deep: #122E22;
+    --forest-bright: #216E4E;
+    --clay: #C2552F;
+    --clay-deep: #B84A32;
+    --gold: #D9A441;
+    --gold-soft: #ECC27A;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: #FAF8F4;
-    color: #1E2420;
+    background-color: var(--paper);
+    color: var(--ink);
     line-height: 1.55;
   }
 
   .font-serif-display {
     font-family: 'Fraunces', Georgia, serif;
+    font-optical-sizing: auto;
     font-feature-settings: "lnum" 1, "tnum" 1;
   }
 
@@ -17,35 +40,125 @@
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
+  .font-condensed {
+    font-family: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
+  }
+
   .font-mono-num {
     font-family: 'JetBrains Mono', monospace;
     font-feature-settings: "tnum" 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--clay);
+    outline-offset: 2px;
+  }
+
+  select,
+  input,
+  button {
+    font-family: inherit;
   }
 }
 
 /* Soft tactile card elevation */
 .card-human {
-  background-color: #FFFFFF;
-  border: 1px solid #E8E2D8;
-  box-shadow: 0 1px 2px rgba(30, 36, 32, 0.03), 0 8px 24px rgba(30, 36, 32, 0.035);
+  background-color: #FFFDF9;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(23, 33, 27, 0.03), 0 10px 30px rgba(23, 33, 27, 0.045);
 }
 
 .surface-warm {
-  background-color: #F3EFE7;
-  border: 1px solid #E5DFD3;
+  background-color: #F2EEE4;
+  border: 1px solid #E5DED1;
+}
+
+/* Sports-club editorial helpers */
+.eyebrow {
+  font-family: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.hero-stadium {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 130% at 88% -10%, #2A6148 0%, #1B4232 42%, #112B20 100%);
+  color: #F6F3E9;
+}
+
+.hero-stadium::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(circle at 12% 105%, rgba(236, 194, 122, 0.16), transparent 38%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 14px);
+  pointer-events: none;
+}
+
+.hero-stadium select {
+  color-scheme: light;
+}
+
+/* Hide horizontal scrollbars on filter rails while keeping scrollability */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle entrance for module switches */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-rise {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
 
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #F3EFE7;
+  background: #F1ECE2;
 }
 ::-webkit-scrollbar-thumb {
   background: #CFC8B8;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #214232;
+  background: #1B4232;
 }
