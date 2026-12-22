@@ -30,7 +30,7 @@ export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: 
   const [tieNo, setTieNo] = useState(fixture?.division === 'IPL - Men' ? fixture.tieLabel : 'TIE 1');
   // Null until typed by hand: the venue then follows the home club.
   const [typedVenue, setTypedVenue] = useState<string | null>(null);
-  const venue = typedVenue ?? homeVenueOf(teams.HOME)?.name ?? '';
+  const venue = typedVenue ?? homeVenueOf(teams.HOME) ?? '';
 
   const women = category === 'IPL - Women';
   const rosterFor = (side: 'HOME' | 'AWAY') => {

@@ -75,7 +75,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
   const [category, setCategory] = useState<MatchRecord['category']>(initialDiv);
   // Null until typed by hand: the venue then follows the home club.
   const [typedVenue, setTypedVenue] = useState<string | null>(null);
-  const venue = typedVenue ?? homeVenueOf(homeTeamId)?.name ?? '';
+  const venue = typedVenue ?? homeVenueOf(homeTeamId) ?? '';
   const [maxSetsFormat, setMaxSetsFormat] = useState<3 | 5>(3);
   const [outOfCourtAllowed, setOutOfCourtAllowed] = useState<boolean>(true);
   const [initialFirstServer, setInitialFirstServer] = useState<CourtSlot>('HOME_LEFT');
