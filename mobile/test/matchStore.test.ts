@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { MatchRecord } from '../../src/types/padel';
 import { createMatchStore, RemoteError, type MatchRemote } from '../../src/data/matchStore.ts';
 
+const RETIRED = 'ab139ee9-da71-436d-8597-8f6bb97b278b';
 const player = { name: 'P' };
 const match = (id: string, venue = '') =>
   ({
@@ -33,7 +34,7 @@ function setup(saved: Record<string, string> = {}, limit = Infinity) {
     getItem: (k: string) => disk.get(k) ?? null,
     setItem: (k: string, v: string) => { if (v.length > limit) throw new Error('quota'); disk.set(k, v); },
   };
-  const open = () => createMatchStore({ key: 'k', official: [match('official')], remote, storage });
+  const open = () => createMatchStore({ key: 'k', remote, storage });
   return { server, open, disk, put: (m: MatchRecord) => rows.set(m.id, { data: m, at: `t${++server.clock}` }) };
 }
 const settle = () => new Promise((r) => setTimeout(r, 5));
@@ -80,7 +81,7 @@ test('downloads changes and removals, but never over unsent work', async () => {
   put(match('a', 'db')); put(match('b', 'db'));
   const s = open();
   await s.sync();
-  assert.deepEqual(ids(s), ['a', 'b', 'official']);
+  assert.deepEqual(ids(s), ['a', 'b']);
   server.badId = 'a';
   s.save(match('a', 'mine'));
   put(match('a', 'newer')); put(match('b', 'newer'));
@@ -90,7 +91,7 @@ test('downloads changes and removals, but never over unsent work', async () => {
   assert.equal(venue(s, 'b'), 'newer');
   server.rows.delete('b'); server.rows.delete('a');
   await s.sync();
-  assert.deepEqual(ids(s), ['a', 'official']);
+  assert.deepEqual(ids(s), ['a']);
 });
 
 test('unchanged matches are not downloaded again, also after a restart', async () => {
@@ -103,7 +104,7 @@ test('unchanged matches are not downloaded again, also after a restart', async (
 });
 
 test('recordings from before the database are kept and count as unsent', async () => {
-  const { server, open } = setup({ k: JSON.stringify([match('old'), match('official')]) });
+  const { server, open } = setup({ k: JSON.stringify([match('old'), match(RETIRED)]) });
   server.user = null;
   const s = open();
   await s.sync();
@@ -121,17 +122,17 @@ test('signing out leaves nothing from the database behind, but keeps unsent work
   const s = open();
   s.save(match('mine'));
   await settle();
-  assert.deepEqual(ids(s), ['a', 'mine', 'official']);
+  assert.deepEqual(ids(s), ['a', 'mine']);
   server.user = null;
   await s.sync();
-  assert.deepEqual(ids(s), ['mine', 'official']);
+  assert.deepEqual(ids(s), ['mine']);
   assert.equal(s.canEdit(), false);
-  assert.deepEqual(ids(open()), ['mine', 'official']);
+  assert.deepEqual(ids(open()), ['mine']);
   server.user = 'a@b.test';
   server.badId = '';
   await s.sync();
   assert.equal(s.canEdit(), true);
-  assert.deepEqual(ids(s), ['a', 'mine', 'official']);
+  assert.deepEqual(ids(s), ['a', 'mine']);
   assert.ok(server.rows.has('mine'));
 });
 
@@ -142,7 +143,7 @@ test('a guest asks the database for no matches', async () => {
   const s = open();
   await s.sync();
   assert.equal(server.fetched, 0);
-  assert.deepEqual(ids(s), ['official']);
+  assert.deepEqual(ids(s), []);
 });
 
 test('a delete made offline is carried out later and does not come back', async () => {
@@ -177,7 +178,7 @@ test('full storage keeps unsent matches and drops copies of the database', async
   await s.sync();
   s.save(match('mine'));
   assert.equal(s.getState().saveFailed, false);
-  assert.equal(s.getState().matches.length, 12);
+  assert.equal(s.getState().matches.length, 11);
   assert.deepEqual(JSON.parse(disk.get('k')!).map((m: MatchRecord) => m.id), ['mine']);
 });
 
@@ -212,5 +213,25 @@ test('Discard also removes the points sent during play, even when offline at fir
   server.fail = null;
   await open().sync();
   assert.ok(!server.rows.has('a'));
-  assert.deepEqual(ids(open()), ['official']);
+  assert.deepEqual(ids(open()), []);
+});
+
+test('the sample match from earlier versions leaves this device and the database', async () => {
+  const { server, open, put } = setup({
+    k: JSON.stringify([match(RETIRED), match('a')]),
+    k_sync: JSON.stringify({ dirty: [RETIRED], deleted: [], versions: { a: 't1' } }),
+  });
+  put(match('a')); put(match(RETIRED));
+  server.user = null;
+  const guest = open();
+  await guest.sync();
+  assert.deepEqual(ids(guest), []);
+  assert.equal(guest.getState().dirty.size, 0);
+  assert.ok(server.rows.has(RETIRED), 'a guest changes nothing in the database');
+  server.user = 'a@b.test';
+  const s = open();
+  await s.sync(); await s.sync();
+  assert.deepEqual(ids(s), ['a']);
+  assert.deepEqual([...server.rows.keys()], ['a']);
+  assert.equal(s.getState().status, 'synced');
 });

@@ -44,10 +44,14 @@ export interface MatchState {
 
 const SLOTS = ['HOME_LEFT', 'HOME_RIGHT', 'AWAY_LEFT', 'AWAY_RIGHT'] as const;
 
+/** A sample match that shipped with earlier versions, dropped wherever a copy of it turns up. */
+const RETIRED = new Set(['ab139ee9-da71-436d-8597-8f6bb97b278b']);
+
+/** Whether this is a complete match that the apps may show. */
 export function isMatchRecord(x: unknown): x is MatchRecord {
   const m = x as MatchRecord | null;
   return Boolean(
-    m && typeof m === 'object' && typeof m.id === 'string' && m.id &&
+    m && typeof m === 'object' && typeof m.id === 'string' && m.id && !RETIRED.has(m.id) &&
       typeof m.homeTeamName === 'string' && typeof m.awayTeamName === 'string' &&
       Array.isArray(m.points) && Array.isArray(m.sets) && m.sets.length > 0 &&
       m.points.every((p) => p && p.actingSlot && p.pointWinnerSide && p.outcome) &&
@@ -64,14 +68,12 @@ interface SyncMeta {
 const POLL_MS = 10_000;
 
 export function createMatchStore({
-  key, official, remote, storage,
+  key, remote, storage,
 }: {
   key: string;
-  official: MatchRecord[];
   remote: MatchRemote | null;
   storage: Pick<Storage, 'getItem' | 'setItem'>;
 }) {
-  const officialIds = new Set(official.map((m) => m.id));
   const metaKey = `${key}_sync`;
   const listeners = new Set<() => void>();
   let dirty = new Set<string>();
@@ -96,13 +98,10 @@ export function createMatchStore({
     const saved = Array.isArray(raw) ? raw.filter(isMatchRecord) : [];
     const meta = read(metaKey) as SyncMeta | null;
     // Recordings from before the database existed have never been sent.
-    dirty = new Set(
-      meta?.dirty ?? saved.filter((m) => !officialIds.has(m.id) || m.videoUrl).map((m) => m.id)
-    );
+    dirty = new Set((meta?.dirty ?? saved.map((m) => m.id)).filter((id) => !RETIRED.has(id)));
     deleted = new Set(meta?.deleted ?? []);
     versions = { ...meta?.versions };
-    const have = new Set(saved.map((m) => m.id));
-    return [...saved, ...official.filter((m) => !have.has(m.id))];
+    return saved;
   };
 
   /** Waits for the scorer to choose between saving and discarding. */
@@ -179,13 +178,13 @@ export function createMatchStore({
 
   const pull = async (db: MatchRemote) => {
     const rows = await db.versions();
+    // Removed from the database by the next push.
+    for (const r of rows) if (RETIRED.has(r.id)) deleted.add(r.id);
     const mine = (id: string) => dirty.has(id) || deleted.has(id);
     const stale = rows.filter((r) => versions[r.id] !== r.updated_at && !mine(r.id));
     const fresh = stale.length ? await db.fetch(stale.map((r) => r.id)) : [];
     const inDb = new Set(rows.map((r) => r.id));
-    let matches = state.matches.filter(
-      (m) => inDb.has(m.id) || mine(m.id) || officialIds.has(m.id)
-    );
+    let matches = state.matches.filter((m) => inDb.has(m.id) || mine(m.id));
     const gone = matches.length !== state.matches.length;
     let changed = false;
     // Oldest first, because put() places new matches at the top.
@@ -212,7 +211,7 @@ export function createMatchStore({
         again = false;
         if (!remote.user()) {
           // A guest keeps nothing from the database, only what was never sent from here.
-          const mine = state.matches.filter((m) => dirty.has(m.id) || officialIds.has(m.id));
+          const mine = state.matches.filter((m) => dirty.has(m.id));
           if (mine.length !== state.matches.length) {
             versions = {};
             update(mine);
@@ -277,7 +276,7 @@ export function createMatchStore({
       dirty.clear();
       deleted.clear();
       versions = {};
-      update(official);
+      update([]);
       void sync();
     },
     /** Keeps in step with the database and with other tabs until the returned function is called. */

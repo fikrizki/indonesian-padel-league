@@ -129,9 +129,9 @@ export interface MatchPointEvent {
   shotType: ShotType;
   errorDirection?: ErrorDirection;
   tacticalZone?: CourtTacticalZone;
-  /** Optional: only present if explicitly logged by inputter (not in PadlStats) */
+  /** Optional: only present if explicitly logged by inputter */
   rallyLength?: number;
-  /** Optional: only present if explicitly plotted by inputter (not in PadlStats) */
+  /** Optional: only present if explicitly plotted by inputter */
   coords?: CourtCoordinates;
 }
 
@@ -177,7 +177,7 @@ export interface ClubTeam {
 }
 
 /**
- * Real SkorApp completed match scorecards (set scores & pairs only — NO PadlStats shot data)
+ * Real SkorApp completed match scorecards (set scores & pairs only — no shot data)
  */
 export interface SkorAppMatchResult {
   id: string;

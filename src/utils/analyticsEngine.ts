@@ -747,7 +747,7 @@ export function computeLeaguePlayerLeaderboard(
 
 export interface TeamTacticalDossier {
   team: ClubTeam;
-  hasPadlStatsData: boolean;
+  hasPointLog: boolean;
   matchesCount: number;
   totalPointsPlayed: number;
   winnersPerMatch: number;
@@ -790,7 +790,7 @@ export function computeTeamTacticalDossier(
   if (teamMatches.length === 0) {
     return {
       team,
-      hasPadlStatsData: false,
+      hasPointLog: false,
       matchesCount: 0,
       totalPointsPlayed: 0,
       winnersPerMatch: 0,
@@ -923,7 +923,7 @@ export function computeTeamTacticalDossier(
 
   return {
     team,
-    hasPadlStatsData: true,
+    hasPointLog: true,
     matchesCount: mCount,
     totalPointsPlayed: totalPts,
     winnersPerMatch: Math.round((totalW / mCount) * 10) / 10,

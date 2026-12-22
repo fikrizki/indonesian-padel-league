@@ -12,7 +12,6 @@ import {
   Filter,
   Link2,
   Play,
-  Star,
   Tv,
   Upload,
 } from 'lucide-react';
@@ -35,6 +34,7 @@ import {
   filterPointsByPeriod,
 } from '../utils/analyticsEngine';
 import { PerformanceEvolutionChart } from './PerformanceEvolutionChart';
+import { PlayerBalance } from './PlayerBalance';
 import { ShareStats } from './ShareStats';
 import { PadelCourtVisualizer } from './PadelCourtVisualizer';
 import {
@@ -42,6 +42,7 @@ import {
   buildYouTubeTimestampWatchUrl,
   parseYouTubeUrl,
 } from '../utils/youtubeUtils';
+import { livePlayers } from '../utils/livePlayers';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface MatchAnalyzerViewProps {
@@ -114,11 +115,6 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
   const teamStats = useMemo(
     () => computePeriodTeamComparison(match, statsPeriod),
     [match, statsPeriod]
-  );
-
-  const anyForcedErrorsInMatch = useMemo(
-    () => match.points.some((p) => p.outcome === 'FORCED_ERROR'),
-    [match.points]
   );
 
   const setColumns = [1, 2, 3, 4, 5].slice(0, Math.max(3, match.sets.length));
@@ -580,84 +576,21 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {(['HOME_RIGHT', 'HOME_LEFT', 'AWAY_LEFT', 'AWAY_RIGHT'] as CourtSlot[]).map((slot) => {
-              const ps = playerStats[slot];
-              const isFiltered = selectedSlotFilter === slot;
-              return (
-                <div
-                  key={slot}
-                  onClick={() => setSelectedSlotFilter((prev) => (prev === slot ? 'ALL' : slot))}
-                  style={{ borderLeftColor: ps.color }}
-                  className={`card-human rounded-2xl border-l-4 p-5 transition-all cursor-pointer hover:-translate-y-0.5 ${
-                    isFiltered ? 'ring-2 ring-[#214232]' : ''
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
-                          style={{ backgroundColor: ps.color }}
-                        />
-                        <h3 className="font-semibold text-base text-[#1E2420]">{ps.name}</h3>
-                      </div>
-                      <div className="text-xs text-[#68706A] mt-0.5">
-                        {ps.courtSideLabel}
-                      </div>
-                    </div>
-
-                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#F3EFE7] text-[#525A54]">
-                      {t('Distribusi bola', 'Ball share')} {ps.involvementShare}%
-                    </span>
-                  </div>
-
-                  <div className="mt-3 mb-4 flex items-center gap-3">
-                    <span className="font-serif-display text-4xl leading-none font-semibold text-[#1E2420]">
-                      {ps.diff > 0 ? `+${ps.diff}` : ps.diff}
-                    </span>
-                    {ps.isMvp && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDF4E3] border border-[#E9D3A7] text-[#9A6B19] text-xs font-semibold">
-                        <Star className="w-3 h-3 fill-[#C98A2C] text-[#C98A2C]" /> MVP
-                      </span>
-                    )}
-                  </div>
-
-                  <div
-                    className={`grid ${
-                      anyForcedErrorsInMatch ? 'grid-cols-3' : 'grid-cols-2'
-                    } gap-2`}
-                  >
-                    <div>
-                      <div className="text-lg font-semibold text-[#216E4E] leading-tight">
-                        {ps.winners}
-                      </div>
-                      <div className="text-[11px] text-[#68706A]">
-                        {t('Winner', 'Winners')}
-                      </div>
-                    </div>
-                    {anyForcedErrorsInMatch && (
-                      <div>
-                        <div className="text-lg font-semibold text-[#2B6CB0] leading-tight">
-                          {ps.forcedErrorsInduced}
-                        </div>
-                        <div className="text-[11px] text-[#68706A]">
-                          {t('Tekanan lawan', 'Forced gen')}
-                        </div>
-                      </div>
-                    )}
-                    <div>
-                      <div className="text-lg font-semibold text-[#B84A32] leading-tight">
-                        {ps.unforcedErrors}
-                      </div>
-                      <div className="text-[11px] text-[#68706A]">
-                        {t('Salah sendiri', 'Unforced err')}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="card-human rounded-2xl p-4 sm:p-5">
+            <PlayerBalance
+              match={match}
+              players={livePlayers(match)}
+              ended={match.status === 'FINISHED'}
+              extra={(slot) => {
+                const { involvementShare, forcedErrorsInduced } = playerStats[slot];
+                return [
+                  t(`Mengakhiri ${involvementShare}% reli timnya`, `Ended ${involvementShare}% of the pair’s rallies`),
+                  forcedErrorsInduced > 0 && t(`memaksa ${forcedErrorsInduced} error lawan`, `forced ${forcedErrorsInduced} errors`),
+                ].filter(Boolean).join(', ');
+              }}
+              selected={selectedSlotFilter}
+              onSelect={(slot) => setSelectedSlotFilter((prev) => (prev === slot ? 'ALL' : slot))}
+            />
           </div>
         </div>
 

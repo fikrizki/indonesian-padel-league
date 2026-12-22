@@ -103,15 +103,15 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
 
         {!guest && <div className="card-human rounded-3xl p-5">
           <div className="text-xs text-[#68706A]">
-            {t('Poin tercatat (PadlStats)', 'Logged points (PadlStats)')}
+            {t('Poin tercatat', 'Logged points')}
           </div>
           <div className="font-serif-display text-3xl font-semibold text-[#1E2420] mt-1">
             {totalPointsRecorded.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US')}
           </div>
           <div className="text-xs text-[#68706A] mt-1">
             {t(
-              `Dari ${matches.length} rekaman laga PadlStats`,
-              `From ${matches.length} recorded PadlStats match(es)`
+              `Dari ${matches.length} laga yang dicatat`,
+              `From ${matches.length} recorded match(es)`
             )}
           </div>
         </div>}
@@ -148,8 +148,8 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                 'Standings figures come verbatim from event.skorapp.id/squad-battle?id=ipl.'
               )}{' '}
               {!guest && t(
-                'Kolom Data Pukulan hanya terisi untuk klub yang memiliki rekaman PadlStats. ',
-                'Shot Log shows values strictly for clubs with recorded PadlStats data. '
+                'Kolom Data Pukulan hanya terisi untuk klub yang laganya sudah dicatat. ',
+                'Shot Log shows values strictly for clubs with recorded matches. '
               )}
               {freshness(t, lang, checkedAt)}
             </p>
@@ -191,7 +191,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                 <th className="py-3 px-3 text-center">{t('Menang / Kalah', 'Win / Loss')}</th>
                 <th className="py-3 px-3 text-center">{t('Selisih Laga', 'Match Diff')}</th>
                 <th className="py-3 px-3 text-center">{t('Selisih Set', 'Set Diff')}</th>
-                {!guest && <th className="py-3 px-3 text-center">{t('Log PadlStats', 'PadlStats Log')}</th>}
+                {!guest && <th className="py-3 px-3 text-center">{t('Data Pukulan', 'Shot Log')}</th>}
                 {!guest && <th className="py-3 px-3 text-center">{t('Servis %', 'Serve %')}</th>}
                 <th className="py-3 px-3 text-center font-bold text-[#1E2420]">
                   {t('Poin', 'Points')}
@@ -354,14 +354,14 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
         </div>
       </section>
 
-      {/* Recorded PadlStats Match Archive + SkorApp Set Score Results */}
+      {/* Recorded Match Archive + SkorApp Set Score Results */}
       <section className="card-human rounded-3xl p-6 sm:p-7 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {!guest && <div>
             <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">
               {t(
-                `Arsip pertandingan dengan log poin PadlStats (${filteredMatches.length})`,
-                `Matches with PadlStats point-by-point logs (${filteredMatches.length})`
+                `Arsip pertandingan dengan rekaman poin (${filteredMatches.length})`,
+                `Matches with point-by-point logs (${filteredMatches.length})`
               )}
             </h2>
             <p className="text-xs text-[#68706A] mt-0.5">
@@ -397,8 +397,8 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
         {guest ? null : filteredMatches.length === 0 ? (
           <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 text-xs text-[#68706A]">
             {t(
-              'Belum ada pertandingan dengan rekaman poin PadlStats pada divisi ini.',
-              'No matches with PadlStats point-by-point logs in this division yet.'
+              'Belum ada pertandingan dengan rekaman poin pada divisi ini.',
+              'No matches with point-by-point logs in this division yet.'
             )}
           </div>
         ) : (

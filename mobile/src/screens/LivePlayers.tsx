@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import type { MatchRecord } from '../../../src/types/padel';
-import { livePlayers, signed } from '../../../src/utils/livePlayers';
+import { advice, livePlayers, longest, verdict } from '../../../src/utils/livePlayers';
 import { shortTeam } from '../store';
 import { Segments, Sheet } from '../ui';
 
-/** Winners and errors of the four players while the match is being scored. */
+/**
+ * Winners and errors of the four players while the match is being scored. Errors pull to the left
+ * and winners to the right, so the longer side shows how a player is doing.
+ */
 export function LivePlayers({ match, setNumber, onClose }: { match: MatchRecord; setNumber: number; onClose: () => void }) {
   const { t, formatErrorReason } = useLanguage();
   const [part, setPart] = useState<'all' | 'set'>('all');
   const players = livePlayers(match, part === 'set' ? setNumber : undefined);
+  const width = (n: number) => ({ width: `${(n / longest(players)) * 100}%` });
   return (
     <Sheet title={t('Statistik pemain', 'Player stats')} onClose={onClose}>
       {setNumber > 1 && (
@@ -20,36 +24,34 @@ export function LivePlayers({ match, setNumber, onClose }: { match: MatchRecord;
           onChange={setPart}
         />
       )}
-      <ul className="live-players">
-        {players.map((p) => (
-          <li key={p.slot} style={{ borderLeftColor: p.color }}>
-            <h3>{p.name}</h3>
-            <p>
-              {shortTeam(p.slot.startsWith('HOME') ? match.homeTeamName : match.awayTeamName)},{' '}
-              {p.slot.endsWith('LEFT') ? t('kiri', 'left') : t('kanan', 'right')}
-            </p>
-            <span className="live-players-diff">
-              <span className="diff">{signed(p.diff)}</span>
-              {p.leads && <mark>{t('Terbaik', 'Leading')}</mark>}
-            </span>
-            <dl>
-              <div><dd>{p.winners}</dd><dt>{t('Winner', 'Winners')}</dt></div>
-              <div><dd>{p.errors}</dd><dt>{t('Error sendiri', 'Unforced')}</dt></div>
-            </dl>
-            {p.bestShot && <p>{t('Andalan', 'Best shot')}: {p.bestShot[0]} {p.bestShot[1]}×</p>}
-            {(p.errorShot || p.errorWay) && (
-              <p>
-                {t('Sering salah', 'Often misses')}:{' '}
-                {[
-                  p.errorShot && `${p.errorShot[0]} ${p.errorShot[1]}×`,
-                  p.errorWay && `${formatErrorReason(p.errorWay[0])} ${p.errorWay[1]}×`,
-                ].filter(Boolean).join(', ')}
-              </p>
-            )}
-            {p.forced > 0 && <p>{t('Error dipaksa lawan', 'Forced by opponents')}: {p.forced}</p>}
-          </li>
+      <div className="balance">
+        <p className="balance-key" aria-hidden="true">
+          <span>{t('Error sendiri', 'Unforced errors')}</span>
+          <span>{t('Winner', 'Winners')}</span>
+        </p>
+        {(['HOME', 'AWAY'] as const).map((side) => (
+          <section key={side}>
+            <h3>{shortTeam(side === 'HOME' ? match.homeTeamName : match.awayTeamName)}</h3>
+            <ul>
+              {players.filter((p) => p.slot.startsWith(side)).map((p) => (
+                <li key={p.slot}>
+                  <p className="balance-who">
+                    <b>{p.name} <small>{p.slot.endsWith('LEFT') ? t('kiri', 'left') : t('kanan', 'right')}</small></b>
+                    <span className={p.leads ? 'balance-best' : ''}>{verdict(p, t, match.status === 'FINISHED')}</span>
+                  </p>
+                  <div className="balance-bar">
+                    <span><span className="sr">{t('Error sendiri', 'Unforced errors')} </span>{p.errors}</span>
+                    <i><i style={width(p.errors)} /></i>
+                    <i><i style={width(p.winners)} /></i>
+                    <span><span className="sr">{t('Winner', 'Winners')} </span>{p.winners}</span>
+                  </div>
+                  {advice(p, t, formatErrorReason).map((line) => <p key={line} className="balance-note">{line}</p>)}
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     </Sheet>
   );
 }

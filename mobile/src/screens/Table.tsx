@@ -87,7 +87,7 @@ export function Team({ teamId, matches, guest }: { teamId: string; matches: Matc
           )}
         </dl>
 
-        {d.hasPadlStatsData && (
+        {d.hasPointLog && (
           <section>
             <h2>{t('Cara mereka bermain', 'How they play')}</h2>
             <p className="hint">

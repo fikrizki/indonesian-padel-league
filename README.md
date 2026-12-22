@@ -4,9 +4,9 @@ Aplikasi web analitik pertandingan, perekam skor per poin (*Live Match Scorer*),
 
 ## Fitur Utama
 
-1. **Analisa Pertandingan Lengkap (PadlStats-Compatible + Tactical Court Lab)**
+1. **Analisa Pertandingan Lengkap (Statistik per Poin + Laboratorium Lapangan)**
    - Papan skor resmi per set (`SET 1`, `SET 2`, `SET 3`, `POINT`) beserta indikator pemegang servis.
-   - Kartu performa 4 pemain (`HOME RIGHT`, `HOME LEFT`, `AWAY LEFT`, `AWAY RIGHT`) dengan selisih bersih `DIFF` (`Winners - Unforced Errors`), lencana `★ MVP`, dan persentase beban bola (*Indeks Kulkas*).
+   - Perbandingan winner dan error sendiri keempat pemain dalam batang dua arah, lengkap dengan pukulan andalan, kesalahan tersering, dan porsi reli yang diakhiri.
    - Grafik stepped **Performance Evolution** interaktif dalam mode **Pair** maupun **Individual** lengkap dengan filter `Whole Match | Set 1 | Set 2 | Set 3` dan *crosshair tooltip*.
    - Tabel komparasi **Stats** dengan *winning pill* otomatis (`Points Won`, `Winners`, `Unforced Errors`, `DIFF`, `Points Won on Serve %`, `Service Games Won`, `Break Points`).
    - **Laboratorium Lapangan Padel 20×10m Interaktif**: Peta lintasan pukulan, *Heatmap* 8 zona lapangan, animasi *replay* reli 2D, dan pemutar sinkronisasi file video rekaman pertandingan (`.MP4`).

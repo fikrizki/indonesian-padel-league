@@ -7,7 +7,7 @@ import type { CourtSlot, MatchPeriod, MatchRecord, ShotType } from '../../../src
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import { signed } from '../../../src/utils/livePlayers';
 import type { Store } from '../App';
-import { isOfficial, shareMatches, shortTeam } from '../store';
+import { shareMatches, shortTeam } from '../store';
 import { Icon, Scoreline, Segments, Sheet, TopBar } from '../ui';
 import { DeleteSheet } from './Score';
 import { ShareStats } from './ShareStats';
@@ -172,11 +172,9 @@ export function MatchDetail({ match, store }: { match: MatchRecord; store: Store
             <button type="button" className="button" onClick={() => shareMatches([match], match.id)}>
               <Icon name="share" />{t('Bagikan file pertandingan', 'Share match file')}
             </button>
-            {!isOfficial(match.id) && (
-              <button type="button" className="button danger" onClick={() => setSheet('delete')}>
-                <Icon name="trash" />{t('Hapus pertandingan', 'Delete match')}
-              </button>
-            )}
+            <button type="button" className="button danger" onClick={() => setSheet('delete')}>
+              <Icon name="trash" />{t('Hapus pertandingan', 'Delete match')}
+            </button>
           </div>
         </Sheet>
       )}

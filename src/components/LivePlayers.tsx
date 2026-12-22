@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { Star } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { MatchRecord } from '../types/padel';
-import { livePlayers, signed } from '../utils/livePlayers';
-import { shortTeam } from '../utils/statCard';
+import { livePlayers } from '../utils/livePlayers';
+import { PlayerBalance } from './PlayerBalance';
 
 /** Winners and errors of the four players, updated with every point. */
 export function LivePlayers({ match, setNumber, ended }: { match: MatchRecord; setNumber: number; ended: boolean }) {
-  const { t, formatErrorReason } = useLanguage();
+  const { t } = useLanguage();
   const [thisSet, setThisSet] = useState(false);
   const several = setNumber > 1;
   const players = livePlayers(match, several && thisSet ? setNumber : undefined);
@@ -34,57 +33,7 @@ export function LivePlayers({ match, setNumber, ended }: { match: MatchRecord; s
           </div>
         )}
       </div>
-      <ul className="grid grid-cols-2 gap-2.5">
-        {players.map((p) => (
-          <li
-            key={p.slot}
-            className="min-w-0 rounded-2xl border border-[#E8E2D8] border-l-[5px] bg-white p-3"
-            style={{ borderLeftColor: p.color }}
-          >
-            <h3 className="text-sm font-semibold leading-tight text-[#1E2420] break-words">{p.name}</h3>
-            <p className="text-xs text-[#68706A]">
-              {shortTeam(p.slot.startsWith('HOME') ? match.homeTeamName : match.awayTeamName)},{' '}
-              {p.slot.endsWith('LEFT') ? t('kiri', 'left') : t('kanan', 'right')}
-            </p>
-            <div className="my-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-serif-display text-3xl leading-none font-semibold text-[#1E2420]">
-                {signed(p.diff)}
-              </span>
-              {p.leads && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FDF4E3] border border-[#E9D3A7] text-[#85590F] text-xs font-semibold">
-                  <Star className="w-3 h-3 fill-current" aria-hidden="true" />
-                  {ended ? 'MVP' : t('Terbaik', 'Leading')}
-                </span>
-              )}
-            </div>
-            <dl className="grid grid-cols-2 gap-2">
-              <div className="flex flex-col-reverse justify-end">
-                <dt className="text-xs text-[#68706A]">{t('Winner', 'Winners')}</dt>
-                <dd className="text-xl font-semibold leading-tight text-[#216E4E]">{p.winners}</dd>
-              </div>
-              <div className="flex flex-col-reverse justify-end">
-                <dt className="text-xs text-[#68706A]">{t('Error sendiri', 'Unforced')}</dt>
-                <dd className="text-xl font-semibold leading-tight text-[#B84A32]">{p.errors}</dd>
-              </div>
-            </dl>
-            {(p.bestShot || p.errorShot || p.errorWay || p.forced > 0) && (
-              <div className="mt-2 pt-2 border-t border-[#F0EBE1] space-y-0.5 text-xs text-[#525A54]">
-                {p.bestShot && <p>{t('Andalan', 'Best shot')}: {p.bestShot[0]} {p.bestShot[1]}×</p>}
-                {(p.errorShot || p.errorWay) && (
-                  <p>
-                    {t('Sering salah', 'Often misses')}:{' '}
-                    {[
-                      p.errorShot && `${p.errorShot[0]} ${p.errorShot[1]}×`,
-                      p.errorWay && `${formatErrorReason(p.errorWay[0])} ${p.errorWay[1]}×`,
-                    ].filter(Boolean).join(', ')}
-                  </p>
-                )}
-                {p.forced > 0 && <p>{t('Error dipaksa lawan', 'Forced by opponents')}: {p.forced}</p>}
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+      <PlayerBalance match={match} players={players} ended={ended} />
     </section>
   );
 }

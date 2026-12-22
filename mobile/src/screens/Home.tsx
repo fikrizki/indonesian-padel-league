@@ -102,6 +102,11 @@ export function Home({ matches, guest }: { matches: MatchRecord[]; guest: boolea
 
       {!guest && <section>
         <h2>{t('Dengan statistik per poin', 'With point-by-point stats')}</h2>
+        {!finished.length && (
+          <p className="hint">
+            {t('Belum ada. Laga yang Anda catat dan simpan muncul di sini.', 'None yet. Matches you score and save appear here.')}
+          </p>
+        )}
         <ul className="rows">
           {finished.map((m) => (
             <li key={m.id} className="match">

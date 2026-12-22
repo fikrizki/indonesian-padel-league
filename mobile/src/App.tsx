@@ -143,10 +143,10 @@ function Menu({ store, onClose }: { store: Store; onClose: () => void }) {
         <button
           type="button"
           className="button"
-          disabled={!store.own.length}
-          onClick={() => shareMatches(store.own, 'ipl-courtside')}
+          disabled={!store.matches.length}
+          onClick={() => shareMatches(store.matches, 'ipl-courtside')}
         >
-          {t(`Bagikan semua rekaman (${store.own.length})`, `Share all recordings (${store.own.length})`)}
+          {t(`Bagikan semua rekaman (${store.matches.length})`, `Share all recordings (${store.matches.length})`)}
         </button>
         <button type="button" className="button" onClick={() => file.current?.click()}>
           {t('Muat file JSON', 'Load a JSON file')}

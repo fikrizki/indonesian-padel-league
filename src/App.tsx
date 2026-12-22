@@ -10,10 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { CoachStudyBookmark, UpcomingLeagueFixture } from './types/padel';
-import {
-  INITIAL_COACH_BOOKMARKS,
-  INITIAL_IPL_MATCHES,
-} from './data/iplSeedData';
+import { INITIAL_COACH_BOOKMARKS } from './data/iplSeedData';
 import { hasDatabase, useLeague } from './data/db';
 import { openMatchStore, useMatchStore } from './data/useMatchStore';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
@@ -81,12 +78,12 @@ const AppShell: React.FC = () => {
 
   const [selectedMatchId, setSelectedMatchId] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
-    return params.get('match') || INITIAL_IPL_MATCHES[0].id;
+    return params.get('match') || '';
   });
 
   const [scoutingTeams, setScoutingTeams] = useState<{ my: string; opp: string }>({
-    my: 'belio',
-    opp: 'yasika',
+    my: teams[0].id,
+    opp: teams[1].id,
   });
 
   const [prefilledFixture, setPrefilledFixture] = useState<UpcomingLeagueFixture | null>(null);
@@ -142,7 +139,7 @@ const AppShell: React.FC = () => {
     matchStore.reset();
     localStorage.removeItem(STORAGE_KEY_BOOKMARKS);
     setBookmarks(INITIAL_COACH_BOOKMARKS);
-    setSelectedMatchId(INITIAL_IPL_MATCHES[0].id);
+    setSelectedMatchId('');
   };
 
   const hasLiveMatch = matches.some((m) => m.status === 'LIVE');
@@ -367,7 +364,28 @@ const AppShell: React.FC = () => {
           />
         )}
 
-        {activeTab === 'MATCH_ANALYZER' && (
+        {activeTab === 'MATCH_ANALYZER' && matches.length === 0 && (
+          <section className="card-human rounded-3xl p-6 sm:p-9 space-y-3">
+            <h1 className="font-serif-display text-2xl font-semibold">
+              {t('Belum ada laga yang dicatat', 'No matches recorded yet')}
+            </h1>
+            <p className="max-w-xl text-sm text-[#525A54] leading-relaxed">
+              {t(
+                'Statistik, grafik, dan daftar poin muncul di sini begitu Anda mencatat pertandingan.',
+                'Statistics, charts, and the point list appear here once you record a match.'
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('LIVE_RECORDER')}
+              className="px-4 py-2.5 rounded-2xl bg-[#214232] text-[#FAF8F4] hover:bg-[#183326] text-sm font-semibold cursor-pointer"
+            >
+              {t('Catat laga baru', 'Record new match')}
+            </button>
+          </section>
+        )}
+
+        {activeTab === 'MATCH_ANALYZER' && matches.length > 0 && (
           <MatchAnalyzerView
             matches={matches}
             selectedMatchId={selectedMatchId}
@@ -425,7 +443,7 @@ const AppShell: React.FC = () => {
               setActiveTab('MATCH_ANALYZER');
             }}
             onOpenTeamStudy={(teamId) => {
-              const other = teams.find((t) => t.id !== teamId)?.id || 'yasika';
+              const other = teams.find((t) => t.id !== teamId)?.id || teams[0].id;
               setScoutingTeams({ my: teamId, opp: other });
               setActiveTab('TEAM_SCOUTING');
             }}

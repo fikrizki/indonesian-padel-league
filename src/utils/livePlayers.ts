@@ -4,7 +4,6 @@ import { computePlayerMatchStats } from './analyticsEngine.ts';
 export interface LivePlayer {
   slot: CourtSlot;
   name: string;
-  color: string;
   winners: number;
   /** Unforced errors and faults; errors the opponents forced are counted apart. */
   errors: number;
@@ -38,7 +37,6 @@ export function livePlayers(match: MatchRecord, setNumber?: number): LivePlayer[
     return {
       slot,
       name: s.name,
-      color: s.color,
       winners: s.winners,
       errors: s.unforcedErrors,
       forced: s.forcedErrorsCommitted,
@@ -50,5 +48,35 @@ export function livePlayers(match: MatchRecord, setNumber?: number): LivePlayer[
     };
   });
 }
+
+type T = (id: string, en: string) => string;
+
+/** The balance in words, so nobody has to work out what a plus or minus stands for. */
+export function verdict(p: LivePlayer, t: T, ended: boolean): string {
+  if (p.leads) {
+    return ended
+      ? t(`Terbaik di laga ini, ${p.diff} lebih banyak winner`, `Best of the match, ${p.diff} more winners`)
+      : t(`Terbaik sejauh ini, ${p.diff} lebih banyak winner`, `Best so far, ${p.diff} more winners`);
+  }
+  if (p.diff > 0) return t(`${p.diff} lebih banyak winner`, `${p.diff} more winners`);
+  if (p.diff < 0) return t(`${-p.diff} lebih banyak error`, `${-p.diff} more errors`);
+  return p.winners ? t('Seimbang', 'Even') : '';
+}
+
+/** What to tell the player: best shot, usual mistake, errors the opponents forced. */
+export function advice(p: LivePlayer, t: T, errorName: (way: ErrorDirection) => string): string[] {
+  const misses = [
+    p.errorShot && `${p.errorShot[0]} ${p.errorShot[1]}×`,
+    p.errorWay && `${errorName(p.errorWay[0])} ${p.errorWay[1]}×`,
+  ].filter(Boolean).join(', ');
+  return [
+    p.bestShot && `${t('Andalan', 'Best shot')}: ${p.bestShot[0]} ${p.bestShot[1]}×`,
+    misses && `${t('Sering salah', 'Often misses')}: ${misses}`,
+    p.forced > 0 && `${t('Error dipaksa lawan', 'Forced by opponents')}: ${p.forced}`,
+  ].filter((x): x is string => Boolean(x));
+}
+
+/** Longest bar on the board; every bar is drawn against it. */
+export const longest = (players: LivePlayer[]) => Math.max(1, ...players.flatMap((p) => [p.winners, p.errors]));
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : String(n).replace('-', '−'));

@@ -14,12 +14,13 @@ import {
 import { useLeague } from '../data/db';
 import { computeTeamTacticalDossier } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
+import { shortTeam } from '../utils/statCard';
 
 interface TeamScoutingViewProps {
   teams: ClubTeam[];
   matches: MatchRecord[];
-  initialMyTeamId?: string;
-  initialOpponentId?: string;
+  initialMyTeamId: string;
+  initialOpponentId: string;
   bookmarks: CoachStudyBookmark[];
   onDeleteBookmark: (id: string) => void;
   onJumpToMatchPoint: (matchId: string) => void;
@@ -28,8 +29,8 @@ interface TeamScoutingViewProps {
 export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
   teams,
   matches,
-  initialMyTeamId = 'belio',
-  initialOpponentId = 'yasika',
+  initialMyTeamId,
+  initialOpponentId,
   bookmarks,
   onDeleteBookmark,
   onJumpToMatchPoint,
@@ -38,7 +39,9 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
   const { results } = useLeague();
   const [myTeamId, setMyTeamId] = useState(initialMyTeamId);
   const [oppTeamId, setOppTeamId] = useState(
-    initialOpponentId === initialMyTeamId ? 'yasika' : initialOpponentId
+    initialOpponentId === initialMyTeamId
+      ? (teams.find((tm) => tm.id !== initialMyTeamId) ?? teams[0]).id
+      : initialOpponentId
   );
 
   const myTeam = useMemo(
@@ -59,7 +62,12 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
     [oppTeam, matches]
   );
 
-  const bothHavePadlStats = myDossier.hasPadlStatsData && oppDossier.hasPadlStatsData;
+  const bothHavePointLog = myDossier.hasPointLog && oppDossier.hasPointLog;
+
+  /** The latest recorded match between two known clubs, offered when the chosen pair has none. */
+  const recorded = matches.find(
+    (m) => m.points.length > 0 && [m.homeTeamId, m.awayTeamId].every((id) => teams.some((tm) => tm.id === id))
+  );
 
   const h2hMatches = useMemo(
     () =>
@@ -119,7 +127,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
       .join(' ');
 
   const factualSummaryCards = useMemo(() => {
-    if (!oppDossier.hasPadlStatsData) return [];
+    if (!oppDossier.hasPointLog) return [];
 
     const oppLeftDiff = oppDossier.leftSideWinners - oppDossier.leftSideUE;
     const oppRightDiff = oppDossier.rightSideWinners - oppDossier.rightSideUE;
@@ -149,7 +157,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
         {
           badge: 'Recorded court-side split',
           title: `Lower net differential on ${oppTeam.name}'s ${lowerSideEn} side`,
-          detail: `From ${oppDossier.matchesCount} recorded PadlStats match(es), their ${lowerSideEn} court slot posted ${sideStatStr}, compared to their ${higherSideEn} slot.`,
+          detail: `From ${oppDossier.matchesCount} recorded match(es), their ${lowerSideEn} court slot posted ${sideStatStr}, compared to their ${higherSideEn} slot.`,
         },
         ...(topLeak
           ? [
@@ -172,7 +180,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
         {
           badge: 'Recorded service & break numbers',
           title: `Service points won: ${oppDossier.servePointsWonPct}% · Break conversion: ${oppDossier.breakPointConversionPct}%`,
-          detail: `${oppTeam.name} won ${oppDossier.servePointsWonPct}% of points on serve (${oppDossier.serviceGamesHoldPct}% service games held)${myDossier.hasPadlStatsData ? `, compared with ${myTeam.name} at ${myDossier.servePointsWonPct}% on serve and ${myDossier.breakPointConversionPct}% break conversion.` : '.'}`,
+          detail: `${oppTeam.name} won ${oppDossier.servePointsWonPct}% of points on serve (${oppDossier.serviceGamesHoldPct}% service games held)${myDossier.hasPointLog ? `, compared with ${myTeam.name} at ${myDossier.servePointsWonPct}% on serve and ${myDossier.breakPointConversionPct}% break conversion.` : '.'}`,
         },
       ];
     }
@@ -181,7 +189,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
       {
         badge: 'Perbandingan sisi lapangan tercatat',
         title: `Selisih bersih lebih rendah di sisi ${lowerSideId} ${oppTeam.name}`,
-        detail: `Dari ${oppDossier.matchesCount} rekaman laga PadlStats, slot sisi ${lowerSideId} mencatat selisih ${sideStatStr} dibanding sisi ${higherSideId}.`,
+        detail: `Dari ${oppDossier.matchesCount} laga yang dicatat, slot sisi ${lowerSideId} mencatat selisih ${sideStatStr} dibanding sisi ${higherSideId}.`,
       },
       ...(topLeak
         ? [
@@ -204,7 +212,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
       {
         badge: 'Angka servis & break tercatat',
         title: `Poin servis menang: ${oppDossier.servePointsWonPct}% · Konversi break: ${oppDossier.breakPointConversionPct}%`,
-        detail: `${oppTeam.name} memenangkan ${oppDossier.servePointsWonPct}% poin saat servis (hold ${oppDossier.serviceGamesHoldPct}%)${myDossier.hasPadlStatsData ? `, dibanding ${myTeam.name} sebesar ${myDossier.servePointsWonPct}% saat servis dan konversi break ${myDossier.breakPointConversionPct}%.` : '.'}`,
+        detail: `${oppTeam.name} memenangkan ${oppDossier.servePointsWonPct}% poin saat servis (hold ${oppDossier.serviceGamesHoldPct}%)${myDossier.hasPointLog ? `, dibanding ${myTeam.name} sebesar ${myDossier.servePointsWonPct}% saat servis dan konversi break ${myDossier.breakPointConversionPct}%.` : '.'}`,
       },
     ];
   }, [oppDossier, myDossier, oppTeam.name, myTeam.name, lang, formatErrorReason]);
@@ -220,14 +228,14 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
             </div>
             <h1 className="font-serif-display text-2xl sm:text-4xl font-semibold text-[#1E2420] leading-snug">
               {t(
-                'Bandingkan rekor resmi SkorApp & rekaman pukulan PadlStats.',
-                'Compare official SkorApp records & verbatim PadlStats strokes.'
+                'Bandingkan rekor resmi SkorApp & statistik pukulan.',
+                'Compare official SkorApp records & stroke statistics.'
               )}
             </h1>
             <p className="text-sm text-[#525A54] leading-relaxed">
               {t(
-                'Tidak ada angka estimasi atau asumsi: analisa pukulan per poin hanya ditampilkan bagi klub yang memiliki rekaman pertandingan PadlStats.',
-                'Zero estimated or assumed figures: stroke-level analytics appear strictly for clubs with recorded PadlStats match data.'
+                'Tidak ada angka estimasi atau asumsi: analisa pukulan per poin hanya ditampilkan bagi klub yang laganya sudah dicatat.',
+                'Zero estimated or assumed figures: stroke-level analytics appear strictly for clubs with recorded matches.'
               )}
             </p>
           </div>
@@ -251,7 +259,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
               </select>
               <div className="text-[11px] text-[#68706A] mt-1.5">
                 {myDossier.matchesCount}{' '}
-                {t('laga PadlStats tercatat', 'PadlStats matches logged')}
+                {t('laga tercatat', 'matches recorded')}
               </div>
             </div>
 
@@ -273,42 +281,44 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
               </select>
               <div className="text-[11px] text-[#68706A] mt-1.5">
                 {oppDossier.matchesCount}{' '}
-                {t('laga PadlStats tercatat', 'PadlStats matches logged')}
+                {t('laga tercatat', 'matches recorded')}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Honest Notice when one or both clubs have 0 PadlStats matches */}
-      {!bothHavePadlStats && (
+      {/* Honest Notice when one or both clubs have no recorded matches */}
+      {!bothHavePointLog && (
         <section className="bg-[#FDFBF6] border border-[#E5DEC9] rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <Info className="w-5 h-5 text-[#8C7A4B] shrink-0 mt-0.5" />
             <div className="text-xs sm:text-sm text-[#4A463B] leading-relaxed">
               <strong className="text-[#1E2420] block mb-0.5">
                 {t(
-                  'Data pukulan per poin PadlStats belum tersedia untuk kedua klub ini sekaligus',
-                  'Point-by-point PadlStats stroke data is not yet available for both selected clubs'
+                  'Statistik pukulan belum tersedia untuk kedua klub ini sekaligus',
+                  'Stroke statistics are not yet available for both selected clubs'
                 )}
               </strong>
               {t(
-                `Rekaman poin PadlStats yang tersedia saat ini adalah BELIO MIDNIGHT BORNEO vs YASIKA PADEL CLUB (189 poin). Di bawah ini ditampilkan perbandingan rekor resmi SkorApp untuk ${myTeam.name} dan ${oppTeam.name} tanpa mengarang statistik pukulan.`,
-                `The available PadlStats point-by-point dataset covers BELIO MIDNIGHT BORNEO vs YASIKA PADEL CLUB (189 points). Below is the official SkorApp comparison for ${myTeam.name} and ${oppTeam.name} with zero fabricated stroke stats.`
+                `Statistik terisi setelah laga keduanya dicatat lewat Input Skor. Di bawah ini ditampilkan perbandingan rekor resmi SkorApp untuk ${myTeam.name} dan ${oppTeam.name} tanpa mengarang statistik pukulan.`,
+                `They fill in once matches of both clubs are recorded in the Scorer. Below is the official SkorApp comparison for ${myTeam.name} and ${oppTeam.name} with zero fabricated stroke stats.`
               )}
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setMyTeamId('belio');
-              setOppTeamId('yasika');
-            }}
-            className="shrink-0 px-4 py-2.5 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold hover:bg-[#183326] cursor-pointer"
-          >
-            {t('Bandingkan Belio vs Yasika (PadlStats)', 'Compare Belio vs Yasika (PadlStats)')}
-          </button>
+          {recorded && (
+            <button
+              type="button"
+              onClick={() => {
+                setMyTeamId(recorded.homeTeamId);
+                setOppTeamId(recorded.awayTeamId);
+              }}
+              className="shrink-0 px-4 py-2.5 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold hover:bg-[#183326] cursor-pointer"
+            >
+              {t('Bandingkan', 'Compare')} {shortTeam(recorded.homeTeamName)} vs {shortTeam(recorded.awayTeamName)}
+            </button>
+          )}
         </section>
       )}
 
@@ -443,13 +453,13 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
         )}
       </section>
 
-      {/* PadlStats Radar & Per-Match Numbers — ONLY when both clubs have real PadlStats data */}
-      {bothHavePadlStats && (
+      {/* Radar & Per-Match Numbers — ONLY when both clubs have recorded matches */}
+      {bothHavePointLog && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <section className="lg:col-span-5 card-human rounded-3xl p-6 sm:p-7 flex flex-col justify-between">
             <div>
               <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-                {t('Proporsi metrik rekaman PadlStats', 'Recorded PadlStats metric ratios')}
+                {t('Proporsi metrik laga tercatat', 'Recorded metric ratios')}
               </h2>
               <p className="text-xs text-[#68706A] mt-0.5">
                 {t(
@@ -536,7 +546,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
           <section className="lg:col-span-7 card-human rounded-3xl p-6 sm:p-7 space-y-6">
             <div>
               <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-                {t('Angka rekaman pertandingan (PadlStats)', 'Recorded match figures (PadlStats)')}
+                {t('Angka rekaman pertandingan', 'Recorded match figures')}
               </h2>
               <p className="text-xs text-[#68706A] mt-0.5">
                 {t(
@@ -661,8 +671,8 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
         </div>
       )}
 
-      {/* Opponent Weapons vs Error Habits — ONLY when opponent has real PadlStats data */}
-      {oppDossier.hasPadlStatsData && (
+      {/* Opponent Weapons vs Error Habits — ONLY when opponent has recorded matches */}
+      {oppDossier.hasPointLog && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <section className="card-human rounded-3xl p-6 sm:p-7">
             <h3 className="font-serif-display text-lg font-semibold text-[#1E2420] mb-4">
@@ -739,12 +749,12 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
         </div>
       )}
 
-      {/* Factual Observations Summary — ONLY when opponent has real PadlStats data */}
-      {oppDossier.hasPadlStatsData && factualSummaryCards.length > 0 && (
+      {/* Factual Observations Summary — ONLY when opponent has recorded matches */}
+      {oppDossier.hasPointLog && factualSummaryCards.length > 0 && (
         <section className="card-human rounded-3xl p-6 sm:p-7">
           <div className="mb-5">
             <div className="text-xs font-semibold text-[#214232] mb-1">
-              {t('Temuan faktual dari rekaman PadlStats', 'Factual findings from PadlStats record')}
+              {t('Temuan faktual dari laga tercatat', 'Factual findings from recorded matches')}
             </div>
             <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-[#1E2420]">
               {t(

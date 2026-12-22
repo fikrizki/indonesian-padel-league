@@ -1,28 +1,34 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { INITIAL_IPL_MATCHES } from '../../src/data/iplSeedData.ts';
-import type { CourtSlot, MatchRecord, PointOutcome, ShotType } from '../../src/types/padel';
-import { livePlayers } from '../../src/utils/livePlayers.ts';
-import { addPoint, undoPoint } from '../../src/utils/padelScoring.ts';
+import type { CourtSlot, MatchRecord } from '../../src/types/padel';
+import { advice, livePlayers, verdict } from '../../src/utils/livePlayers.ts';
+import { undoPoint } from '../../src/utils/padelScoring.ts';
+import { finishedMatch, newMatch, point } from './sampleMatch.ts';
 
-const official = INITIAL_IPL_MATCHES[0];
-const start = {
-  ...official, id: 'live-1', status: 'LIVE', points: [], bestOf: 3,
-  sets: [{ setNumber: 1, homeGames: 0, awayGames: 0 }],
-  serviceOrder: ['HOME_LEFT', 'AWAY_LEFT', 'HOME_RIGHT', 'AWAY_RIGHT'], currentServerSlot: 'HOME_LEFT',
-} as MatchRecord;
-const point = (m: MatchRecord, slot: CourtSlot, outcome: PointOutcome, shot: ShotType = 'Smash', error?: 'Net') =>
-  addPoint(m, { slot, outcome, shot, error, serveAttempt: 1, elapsed: 0 });
+const finished = finishedMatch();
+const id = (text: string) => text;
+const start = newMatch();
 const of = (m: MatchRecord, slot: CourtSlot, set?: number) => livePlayers(m, set).find((p) => p.slot === slot)!;
 
-test('a finished match gives the numbers from the official player cards', () => {
-  const got = livePlayers(official).map((p) => [p.slot, p.diff, p.winners, p.errors, p.leads]);
+test('a finished match gives every player their own winners and errors', () => {
+  assert.equal(finished.status, 'FINISHED');
+  const got = livePlayers(finished).map((p) => [p.slot, p.diff, p.winners, p.errors, p.leads]);
   assert.deepEqual(got, [
-    ['HOME_LEFT', 0, 27, 27, false],
-    ['HOME_RIGHT', -10, 16, 26, false],
-    ['AWAY_LEFT', 6, 28, 22, true],
-    ['AWAY_RIGHT', 5, 24, 19, false],
+    ['HOME_LEFT', 24, 24, 0, true],
+    ['HOME_RIGHT', 6, 12, 6, false],
+    ['AWAY_LEFT', 12, 12, 0, false],
+    ['AWAY_RIGHT', -6, 6, 12, false],
   ]);
+});
+
+test('the balance and the advice are put into words', () => {
+  const [best, , , worst] = livePlayers(finished);
+  assert.equal(verdict(best, id, true), 'Terbaik di laga ini, 24 lebih banyak winner');
+  assert.equal(verdict(best, id, false), 'Terbaik sejauh ini, 24 lebih banyak winner');
+  assert.equal(verdict(worst, id, true), '6 lebih banyak error');
+  assert.equal(verdict(livePlayers(start)[0], id, false), '');
+  assert.deepEqual(advice(worst, id, id), ['Andalan: Smash 6×', 'Sering salah: Bandeja 12×, Net 12×']);
+  assert.deepEqual(advice(livePlayers(start)[0], id, id), []);
 });
 
 test('every point and every undo moves the numbers at once', () => {
@@ -40,9 +46,9 @@ test('every point and every undo moves the numbers at once', () => {
 });
 
 test('counting one set leaves the other sets out, and the sets add up', () => {
-  for (const slot of ['HOME_LEFT', 'AWAY_RIGHT'] as const) {
-    const sets = [1, 2, 3].map((n) => of(official, slot, n).winners);
-    assert.ok(sets.every((n) => n < of(official, slot).winners));
-    assert.equal(sets.reduce((a, b) => a + b), of(official, slot).winners);
+  for (const slot of ['HOME_LEFT', 'HOME_RIGHT'] as const) {
+    const sets = [1, 2, 3].map((n) => of(finished, slot, n).winners);
+    assert.ok(sets.every((n) => n < of(finished, slot).winners));
+    assert.equal(sets.reduce((a, b) => a + b), of(finished, slot).winners);
   }
 });

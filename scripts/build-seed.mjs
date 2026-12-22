@@ -1,6 +1,6 @@
 // Writes supabase/seed.sql from the data bundled with the app: npm run db:seed
 import { writeFileSync } from 'node:fs';
-import { INITIAL_IPL_MATCHES, IPL_TEAMS } from '../src/data/iplSeedData.ts';
+import { IPL_TEAMS } from '../src/data/iplSeedData.ts';
 
 const text = (v) => `'${String(v).replaceAll("'", "''")}'`;
 const json = (v) => `${text(JSON.stringify(v))}::jsonb`;
@@ -18,7 +18,6 @@ const sql = [
       list(t.womenRoster), json(t.officialMen), json(t.officialWomen), i,
     ])
   ),
-  insert('matches', 'id, data', INITIAL_IPL_MATCHES.map((m) => [text(m.id), json(m)])),
   `-- Shown when everything above worked.
 select
   (select count(*) from public.teams) as teams,

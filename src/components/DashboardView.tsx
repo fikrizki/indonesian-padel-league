@@ -177,6 +177,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return playerLeaderboard.filter((p) => p.clubId === selectedClubView);
   }, [playerLeaderboard, selectedClubView]);
 
+  const rivalOf = (clubId: string) => (teams.find((tm) => tm.id !== clubId) ?? teams[0]).id;
+
   const clubStandingRow = useMemo(
     () =>
       selectedClubView === 'ALL'
@@ -198,8 +200,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     `Official SkorApp data · Rank #${activeClub.officialMen.rank} Men & #${activeClub.officialWomen.rank} Women`
                   )
                 : t(
-                    'Sumber data resmi: SkorApp (10 klub peserta) & PadlStats',
-                    'Official data sources: SkorApp (10 clubs) & PadlStats'
+                    'Klasemen dan hasil resmi dari SkorApp, statistik dari laga yang dicatat di sini',
+                    'Official standings and results from SkorApp, statistics from matches recorded here'
                   )}
             </div>
 
@@ -216,16 +218,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {activeClub
                 ? telemetry.hasPointData
                   ? t(
-                      `Menampilkan data poin per poin PadlStats serta rekor resmi SkorApp milik ${activeClub.name}.`,
-                      `Showing verbatim PadlStats point-by-point data and official SkorApp standings for ${activeClub.name}.`
+                      `Menampilkan rekaman poin per poin serta rekor resmi SkorApp milik ${activeClub.name}.`,
+                      `Showing recorded point-by-point data and official SkorApp standings for ${activeClub.name}.`
                     )
                   : t(
-                      `Saat ini ${activeClub.name} memiliki data klasemen, daftar skuad, dan hasil skor set resmi dari SkorApp, namun belum memiliki rekaman poin per reli dari PadlStats.`,
-                      `${activeClub.name} currently has official SkorApp standings, rosters, and set-score results, with no PadlStats point-by-point match recorded yet.`
+                      `Saat ini ${activeClub.name} memiliki data klasemen, daftar skuad, dan hasil skor set resmi dari SkorApp, namun belum ada laganya yang dicatat poin per poin.`,
+                      `${activeClub.name} currently has official SkorApp standings, rosters, and set-score results, with no match recorded point by point yet.`
                     )
                 : t(
-                    'Memuat klasemen & hasil pertandingan resmi 10 klub dari SkorApp, beserta rekaman statistik pukulan per poin yang tersedia dari PadlStats.',
-                    'Displays official SkorApp standings & match results for all 10 clubs alongside available verbatim point-by-point PadlStats match data.'
+                    'Memuat klasemen & hasil pertandingan resmi 10 klub dari SkorApp, beserta statistik pukulan dari laga yang dicatat poin per poin.',
+                    'Displays official SkorApp standings & match results for all 10 clubs alongside stroke statistics from matches recorded point by point.'
                   )}
             </p>
           </div>
@@ -265,11 +267,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <button
                 type="button"
+                disabled={matches.length === 0}
                 onClick={() => {
                   const targetMatch = scopedMatches[0] || matches[0];
                   if (targetMatch) onOpenMatchAnalysis(targetMatch.id);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white border border-[#DCD5C7] hover:bg-[#FAF8F4] text-[#1E2420] text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white border border-[#DCD5C7] hover:bg-[#FAF8F4] text-[#1E2420] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default"
               >
                 <Activity className="w-3.5 h-3.5 text-[#214232]" />
                 <span>{t('Buka catatan laga', 'Open match study')}</span>
@@ -285,7 +288,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="text-xs text-[#68706A]">
             {activeClub
               ? t('Rekor Putra (SkorApp)', 'Men’s record (SkorApp)')
-              : t('Laga poin PadlStats', 'PadlStats matches')}
+              : t('Laga tercatat', 'Recorded matches')}
           </div>
           <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] mt-1">
             {clubStandingRow
@@ -308,8 +311,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div className="text-xs text-[#68706A] mt-1">
             {telemetry.hasPointData
-              ? t('Rekaman asli PadlStats', 'Verbatim PadlStats log')
-              : t('Belum ada log PadlStats', 'No PadlStats log yet')}
+              ? t('Dari laga yang dicatat', 'From recorded matches')
+              : t('Belum ada laga dicatat', 'No match recorded yet')}
           </div>
         </div>
 
@@ -376,7 +379,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      {/* PadlStats Point-by-Point Match Notebooks */}
+      {/* Point-by-Point Match Notebooks */}
       <section className="card-human rounded-3xl p-6 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
           <div>
@@ -388,8 +391,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </h2>
             <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
               {t(
-                'Hanya menampilkan pertandingan yang benar-benar memiliki rekaman poin per poin dari PadlStats atau yang Anda catat sendiri.',
-                'Shows strictly matches with actual point-by-point PadlStats data or matches recorded directly by you.'
+                'Hanya menampilkan pertandingan yang dicatat poin per poin lewat Input Skor.',
+                'Shows only matches recorded point by point in the Scorer.'
               )}
             </p>
           </div>
@@ -398,13 +401,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                const opp =
-                  activeClub.id === 'belio'
-                    ? 'yasika'
-                    : activeClub.id === 'yasika'
-                      ? 'belio'
-                      : 'yasika';
-                onOpenTeamScouting(activeClub.id, opp);
+                onOpenTeamScouting(activeClub.id, rivalOf(activeClub.id));
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold hover:bg-[#193326] cursor-pointer"
             >
@@ -420,41 +417,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <Info className="w-4 h-4 text-[#8C7A4B] shrink-0 mt-0.5" />
               <div className="text-xs text-[#525A54] leading-relaxed">
                 <strong className="text-[#1E2420] block mb-0.5">
-                  {t(
-                    `Belum ada rekaman poin PadlStats untuk ${activeClub?.name}`,
-                    `No PadlStats point-by-point log available yet for ${activeClub?.name}`
-                  )}
+                  {activeClub
+                    ? t(`Belum ada laga ${activeClub.name} yang dicatat`, `No ${activeClub.name} match recorded yet`)
+                    : t('Belum ada laga yang dicatat', 'No matches recorded yet')}
                 </strong>
                 {t(
-                  'Data PadlStats yang tersedia saat ini adalah pertandingan BELIO MIDNIGHT BORNEO vs YASIKA PADEL CLUB (189 poin). Anda dapat mencatat laga baru melalui lembar Input Skor.',
-                  'The currently available PadlStats dataset is BELIO MIDNIGHT BORNEO vs YASIKA PADEL CLUB (189 points). You can record a new match anytime via the Scorer.'
+                  'Catat laga lewat Input Skor, lalu statistiknya muncul di sini.',
+                  'Record a match in the Scorer and its statistics appear here.'
                 )}
               </div>
             </div>
             <button
               type="button"
-              onClick={() => {
-                if (matches[0]) onOpenMatchAnalysis(matches[0].id);
-              }}
+              onClick={onStartLiveRecorder}
               className="shrink-0 px-4 py-2 rounded-full bg-white border border-[#DCD5C7] text-xs font-semibold text-[#1E2420] hover:bg-[#F3EFE7] cursor-pointer"
             >
-              {t('Lihat laga Belio vs Yasika', 'View Belio vs Yasika match')}
+              {t('Catat laga baru', 'Record new match')}
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {scopedMatches.map((m) => {
               const comp = computePeriodTeamComparison(m, 'ALL');
-              const isReferenceMatch = m.id === 'ab139ee9-da71-436d-8597-8f6bb97b278b';
               return (
                 <div
                   key={m.id}
                   onClick={() => onOpenMatchAnalysis(m.id)}
-                  className={`rounded-2xl border p-5 transition-all cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-0.5 ${
-                    isReferenceMatch
-                      ? 'bg-[#F8F4EC] border-[#C9BFA9]'
-                      : 'bg-[#FCFBF9] border-[#E8E2D8] hover:bg-[#F5F1E8]'
-                  }`}
+                  className="rounded-2xl border p-5 transition-all cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-0.5 bg-[#FCFBF9] border-[#E8E2D8] hover:bg-[#F5F1E8]"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs text-[#68706A]">
@@ -513,8 +502,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div className="text-xs font-semibold text-[#525A54]">
                 {t(
-                  'Hasil resmi terbaru dari SkorApp (hanya skor set & pasangan pemain, tanpa log poin PadlStats)',
-                  'Latest official results from SkorApp (set scores & pairs only, without PadlStats point logs)'
+                  'Hasil resmi terbaru dari SkorApp (hanya skor set & pasangan pemain, tanpa rekaman poin)',
+                  'Latest official results from SkorApp (set scores & pairs only, without point logs)'
                 )}
               </div>
               <button
@@ -561,7 +550,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <section className="card-human rounded-3xl p-6 sm:p-7">
             <div className="mb-5">
               <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-                {t('Pukulan yang menghasilkan poin (PadlStats)', 'Winning strokes (PadlStats)')}
+                {t('Pukulan yang menghasilkan poin', 'Winning strokes')}
               </h2>
               <p className="text-xs text-[#68706A] mt-0.5">
                 {activeClub
@@ -570,8 +559,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       `Counted strictly from ${activeClub.name}'s logged points.`
                     )
                   : t(
-                      'Dihitung murni dari pertandingan yang memiliki rekaman poin PadlStats.',
-                      'Counted strictly from matches with recorded PadlStats point logs.'
+                      'Dihitung murni dari laga yang dicatat poin per poin.',
+                      'Counted strictly from matches recorded point by point.'
                     )}
               </p>
             </div>
@@ -604,7 +593,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <section className="card-human rounded-3xl p-6 sm:p-7 space-y-5">
             <div>
               <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-                {t('Rincian kesalahan sendiri (PadlStats)', 'Unforced error breakdown (PadlStats)')}
+                {t('Rincian kesalahan sendiri', 'Unforced error breakdown')}
               </h2>
               <p className="text-xs text-[#68706A] mt-0.5">
                 {t(
@@ -675,8 +664,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </h2>
               <p className="text-xs text-[#68706A] mt-0.5">
                 {t(
-                  'Klasemen resmi Squad Battle Divisi Putra beserta status ketersediaan rekaman PadlStats.',
-                  'Official Men’s Squad Battle standings with PadlStats point-log availability.'
+                  'Klasemen resmi Squad Battle Divisi Putra beserta jumlah laga yang sudah dicatat.',
+                  'Official Men’s Squad Battle standings with the number of recorded matches.'
                 )}
               </p>
             </div>
@@ -708,7 +697,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       {row.recordedMatchesCount > 0 ? (
                         <span className="text-[#216E4E] font-medium">
                           {row.recordedMatchesCount}{' '}
-                          {t('laga PadlStats', 'PadlStats match')} ({t('Servis', 'Serve')}{' '}
+                          {t('laga tercatat', 'recorded')} ({t('Servis', 'Serve')}{' '}
                           {row.avgServeWonPct}%)
                         </span>
                       ) : (
@@ -725,13 +714,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      const opp =
-                        row.team.id === 'belio'
-                          ? 'yasika'
-                          : row.team.id === 'yasika'
-                            ? 'belio'
-                            : 'yasika';
-                      onOpenTeamScouting(row.team.id, opp);
+                      onOpenTeamScouting(row.team.id, rivalOf(row.team.id));
                     }}
                     className="px-3 py-1.5 rounded-full border border-[#DCD5C7] hover:bg-[#214232] hover:text-white hover:border-[#214232] font-semibold transition-colors cursor-pointer"
                   >
@@ -750,7 +733,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
                 {activeClub
                   ? t(`Pemain ${activeClub.name}`, `${activeClub.name} players`)
-                  : t('Statistik pemain tercatat (PadlStats)', 'Recorded player stats (PadlStats)')}
+                  : t('Statistik pemain tercatat', 'Recorded player stats')}
               </h2>
               <button
                 type="button"
@@ -802,12 +785,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 ))}
               </div>
             ) : (
-              activeClub && (
+              activeClub ? (
                 <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-4 space-y-3 text-xs">
                   <div className="text-[#525A54]">
                     {t(
-                      'Belum ada statistik pukulan PadlStats untuk pemain klub ini. Berikut daftar skuad resmi di SkorApp:',
-                      'No PadlStats stroke stats recorded for this club yet. Official SkorApp squad roster:'
+                      'Belum ada statistik pukulan untuk pemain klub ini. Berikut daftar skuad resmi di SkorApp:',
+                      'No stroke stats recorded for this club yet. Official SkorApp squad roster:'
                     )}
                   </div>
                   <div>
@@ -841,6 +824,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                   </div>
                 </div>
+              ) : (
+                <p className="text-sm text-[#68706A]">
+                  {t('Terisi setelah laga pertama dicatat.', 'Fills in once the first match is recorded.')}
+                </p>
               )
             )}
           </div>
@@ -862,10 +849,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() =>
-                onOpenTeamScouting(
-                  activeClub?.id || 'belio',
-                  activeClub?.id === 'yasika' ? 'belio' : 'yasika'
-                )
+                onOpenTeamScouting(activeClub?.id ?? teams[0].id, rivalOf(activeClub?.id ?? teams[0].id))
               }
               className="px-3.5 py-1.5 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold cursor-pointer shrink-0"
             >

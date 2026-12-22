@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Download, Info, RotateCcw, Search, Star, Upload } from 'lucide-react';
 import type { ClubTeam, MatchRecord } from '../types/padel';
 import { computeLeaguePlayerLeaderboard } from '../utils/analyticsEngine';
+import { isMatchRecord } from '../data/matchStore';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface PlayersDataCenterViewProps {
@@ -118,7 +119,7 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
       try {
         const parsed = JSON.parse(String(reader.result));
         const arr = Array.isArray(parsed) ? parsed : [parsed];
-        const valid = arr.filter((x) => x && x.id && Array.isArray(x.points) && x.players);
+        const valid = arr.filter(isMatchRecord);
         if (valid.length === 0) {
           setImportFeedback(
             t(
@@ -156,8 +157,8 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
             </h1>
             <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
               {t(
-                'Hanya memuat pemain dari pertandingan yang memiliki rekaman poin PadlStats (tanpa estimasi untuk pemain yang belum direkam).',
-                'Includes strictly players from matches with recorded PadlStats point logs (zero estimated stats for unrecorded players).'
+                'Hanya memuat pemain dari laga yang dicatat poin per poin (tanpa estimasi untuk pemain yang belum direkam).',
+                'Only players from matches scored point by point (no estimates for unrecorded players).'
               )}
             </p>
           </div>
@@ -197,13 +198,13 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
               <div>
                 <strong className="text-[#1E2420] block mb-0.5">
                   {t(
-                    'Belum ada statistik pukulan PadlStats untuk filter ini',
-                    'No PadlStats stroke statistics recorded for this filter yet'
+                    'Belum ada statistik pukulan untuk filter ini',
+                    'No stroke statistics recorded for this filter yet'
                   )}
                 </strong>
                 {t(
-                  'Rekaman poin PadlStats saat ini baru mencakup pemain dari laga BELIO MIDNIGHT BORNEO vs YASIKA PADEL CLUB.',
-                  'Recorded PadlStats point logs currently cover players from BELIO MIDNIGHT BORNEO vs YASIKA PADEL CLUB.'
+                  'Statistik pemain terisi setelah laganya dicatat lewat Input Skor.',
+                  'Player statistics fill in once their match is recorded in the Scorer.'
                 )}
               </div>
             </div>
@@ -369,7 +370,7 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-[#68706A] hover:text-[#1E2420] text-xs font-medium cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>{t('Kembalikan data resmi awal', 'Reset to official data')}</span>
+              <span>{t('Kosongkan data di perangkat ini', 'Clear data on this device')}</span>
             </button>
           </div>
         </div>

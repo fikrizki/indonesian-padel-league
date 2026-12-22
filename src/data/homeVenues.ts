@@ -17,13 +17,11 @@ const HOME_VENUES: Record<string, HomeVenue> = {
   yasika: { name: 'The Sphere, Bali', confirmed: true },
   // "Blacksteel Home Venue, PadelBox": news.detik.com/berita/d-8720779, 23 Oct 2026 (no city given)
   blacksteel: { name: 'PadelBox', confirmed: true },
-  // PadlStats lists Belio as the home side there in Round 1, Fixture 43
-  belio: { name: 'Padelio Social Hub, Jakarta', confirmed: false },
   // The club's own courts, host of FIP Bronze Banten in July 2026: padelfip.com
   dewa: { name: 'Dewa United Padel Club, Tangerang', confirmed: false },
   // Padel courts of the same name in the club's home province: metronews.co
   aubry: { name: 'Aubry Arena, Samarinda', confirmed: false },
-  // No source found for: rosiade, aas (based in Makassar), asc, exodia
+  // No source found for: belio, rosiade, aas (based in Makassar), asc, exodia
 };
 
 export const homeVenueOf = (teamId: string): HomeVenue | undefined => HOME_VENUES[teamId];

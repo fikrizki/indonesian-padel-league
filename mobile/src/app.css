@@ -194,15 +194,23 @@ legend { margin-bottom: 8px; font-size: 1.1rem; font-weight: 700; }
 .finished > h2 { font-size: 2.4rem; font-weight: 800; font-stretch: 78%; line-height: 1; }
 
 /* Player numbers during scoring */
-.live-players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.live-players li { min-width: 0; padding: 12px; border: 1px solid var(--line); border-left-width: 5px; border-radius: 10px; background: var(--white); }
-.live-players h3 { font-size: .95rem; font-weight: 700; line-height: 1.2; color: var(--ink); overflow-wrap: break-word; }
-.live-players p { font-size: .82rem; line-height: 1.35; color: var(--soft); }
-.live-players-diff { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
-.live-players dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
-.live-players dd { font-size: 1.35rem; font-weight: 760; font-stretch: 85%; line-height: 1.1; font-variant-numeric: tabular-nums; color: #1d6e4b; }
-.live-players div + div dd { color: var(--rust); }
-.live-players dt { font-size: .8rem; line-height: 1.2; color: var(--soft); }
+.balance { display: grid; gap: 14px; }
+.balance-key { display: flex; justify-content: space-between; font-size: .85rem; font-weight: 700; color: #1d6e4b; }
+.balance-key span:first-child { color: var(--rust); }
+.balance h3 { padding-bottom: 4px; border-bottom: 1.5px solid var(--line); }
+.balance li { padding: 10px 0; }
+.balance li + li { border-top: 1px solid var(--line); }
+.balance-who { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; font-size: .85rem; color: var(--soft); }
+.balance-who b { font-size: 1rem; font-weight: 700; color: var(--ink); }
+.balance-who small { font-size: .85rem; font-weight: 500; color: var(--soft); }
+.balance-best { font-weight: 700; color: #1d6e4b; }
+.balance-bar { display: grid; grid-template-columns: 30px 1fr 1fr 30px; align-items: center; margin: 5px 0; font-size: 1.15rem; font-weight: 760; font-variant-numeric: tabular-nums; color: var(--rust); }
+.balance-bar > i { display: flex; height: 14px; border-radius: 0 7px 7px 0; background: #dfe8f2; }
+.balance-bar > i:nth-child(2) { justify-content: flex-end; border-right: 2px solid var(--ink); border-radius: 7px 0 0 7px; }
+.balance-bar i i { border-radius: inherit; background: #1d6e4b; transition: width .2s; }
+.balance-bar > i:nth-child(2) i { background: var(--rust); }
+.balance-bar > span:last-child { text-align: right; color: #1d6e4b; }
+.balance-note { font-size: .85rem; line-height: 1.35; color: var(--soft); }
 
 /* Sheets */
 .sheet { width: 100%; max-width: 560px; max-height: 88dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 16px 16px 0 0; background: var(--sky); color: inherit; overflow: auto; overscroll-behavior: contain; }

@@ -51,8 +51,8 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
     if (activeId) localStorage.setItem(SCORING_HERE, activeId);
   }, [activeId]);
 
-  const initialHomeId = prefilledFixture?.homeTeamId || 'yasika';
-  const initialAwayId = prefilledFixture?.awayTeamId || 'aubry';
+  const initialHomeId = prefilledFixture?.homeTeamId || teams[0].id;
+  const initialAwayId = prefilledFixture?.awayTeamId || teams[1].id;
   const initialDiv = prefilledFixture?.division || 'IPL - Men';
   const initHomeTeam = teams.find((tm) => tm.id === initialHomeId) || teams[0];
   const initAwayTeam = teams.find((tm) => tm.id === initialAwayId) || teams[1];
@@ -63,12 +63,10 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
 
   const [homeTeamId, setHomeTeamId] = useState(initialHomeId);
   const [awayTeamId, setAwayTeamId] = useState(initialAwayId);
-  const [homeLeftName, setHomeLeftName] = useState(
-    initHomePool[0] || 'Made Eskar Bholenath Revilla'
-  );
-  const [homeRightName, setHomeRightName] = useState(initHomePool[1] || 'Irfandi Hendrawan');
-  const [awayLeftName, setAwayLeftName] = useState(initAwayPool[0] || 'Miguel Melero Bernal');
-  const [awayRightName, setAwayRightName] = useState(initAwayPool[1] || 'Mario Harley Alibasa');
+  const [homeLeftName, setHomeLeftName] = useState(initHomePool[0] ?? '');
+  const [homeRightName, setHomeRightName] = useState(initHomePool[1] ?? '');
+  const [awayLeftName, setAwayLeftName] = useState(initAwayPool[0] ?? '');
+  const [awayRightName, setAwayRightName] = useState(initAwayPool[1] ?? '');
   const [roundLabel, setRoundLabel] = useState(prefilledFixture?.round || 'ROUND 67');
   const [fixtureLabel, setFixtureLabel] = useState(
     prefilledFixture?.tieLabel.split(' · ')[0] || 'TIE 1'

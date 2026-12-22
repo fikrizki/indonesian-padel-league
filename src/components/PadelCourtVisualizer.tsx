@@ -541,8 +541,8 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
           <Info className="w-4 h-4 text-[#8C7A4B] shrink-0 mt-0.5" />
           <span>
             {t(
-              'Sumber data PadlStats pertandingan ini tidak memuat koordinat X/Y titik jatuh bola. Diagram menampilkan posisi keempat pemain di lapangan (lintasan bola hanya tampil bila diplot saat Input Skor).',
-              'This PadlStats match source does not include X/Y ball landing coordinates. The diagram shows the four player court slots (trajectories appear only when plotted in the Scorer).'
+              'Laga ini dicatat tanpa titik jatuh bola. Diagram menampilkan posisi keempat pemain di lapangan (lintasan bola hanya tampil bila diplot saat Input Skor).',
+              'This match was recorded without ball landing spots. The diagram shows the four player court slots (trajectories appear only when plotted in the Scorer).'
             )}
           </span>
         </div>
