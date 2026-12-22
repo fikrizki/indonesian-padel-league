@@ -88,7 +88,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
     () => teams.find((tm) => tm.id === awayTeamId) || teams[1],
     [teams, awayTeamId]
   );
-  const isWomenCategory = category === 'IPL - Women' || category === "Women's Open";
+  const isWomenCategory = category === 'IPL - Women';
   const homeRosterOptions = isWomenCategory ? homeClubObj.womenRoster : homeClubObj.menRoster;
   const awayRosterOptions = isWomenCategory ? awayClubObj.womenRoster : awayClubObj.menRoster;
 
@@ -99,7 +99,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
   ) => {
     const hc = teams.find((tm) => tm.id === nextHomeId) || teams[0];
     const ac = teams.find((tm) => tm.id === nextAwayId) || teams[1];
-    const women = nextCat === 'IPL - Women' || nextCat === "Women's Open";
+    const women = nextCat === 'IPL - Women';
     const hp = women ? hc.womenRoster : hc.menRoster;
     const ap = women ? ac.womenRoster : ac.menRoster;
     if (hp[0]) setHomeLeftName(hp[0]);
@@ -460,8 +460,6 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
               >
                 <option value="IPL - Men">IPL - Men</option>
                 <option value="IPL - Women">IPL - Women</option>
-                <option value="Men's Local">Men&apos;s Local</option>
-                <option value="Men's Pro">Men&apos;s Pro</option>
               </select>
             </div>
           </div>

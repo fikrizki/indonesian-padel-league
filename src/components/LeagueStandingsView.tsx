@@ -42,20 +42,9 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
 
   const filteredMatches = useMemo(() => {
     if (categoryFilter === 'ALL') return matches;
-    if (categoryFilter === 'IPL - Men') {
-      return matches.filter(
-        (m) =>
-          m.category === 'IPL - Men' ||
-          m.category === "Men's Local" ||
-          m.category === "Men's Pro"
-      );
-    }
-    if (categoryFilter === 'IPL - Women') {
-      return matches.filter(
-        (m) => m.category === 'IPL - Women' || m.category === "Women's Open"
-      );
-    }
-    return matches.filter((m) => m.category === categoryFilter);
+    // Everything that is not women's counts as men's, the same rule computeLeagueStandings uses.
+    const women = categoryFilter === 'IPL - Women';
+    return matches.filter((m) => (m.category === 'IPL - Women') === women);
   }, [matches, categoryFilter]);
 
   const filteredSkorAppResults = useMemo(() => {

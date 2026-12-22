@@ -589,7 +589,7 @@ export function computeLeagueStandings(
 
   for (const m of matches) {
     if (m.status !== 'FINISHED' || m.undecided) continue;
-    const isWomenMatch = m.category === 'IPL - Women' || m.category === "Women's Open";
+    const isWomenMatch = m.category === 'IPL - Women';
     const homeRow = map.get(m.homeTeamId);
     const awayRow = map.get(m.awayTeamId);
     if (!homeRow || !awayRow) continue;

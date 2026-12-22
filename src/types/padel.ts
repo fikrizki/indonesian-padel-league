@@ -67,12 +67,7 @@ export type CourtTacticalZone = 'NET_ZONE' | 'TRANSITION_ZONE' | 'BACK_DEFENSE' 
 
 export type MatchPeriod = 'ALL' | 'SET_1' | 'SET_2' | 'SET_3';
 
-export type MatchCategory =
-  | 'IPL - Men'
-  | 'IPL - Women'
-  | "Men's Local"
-  | "Men's Pro"
-  | "Women's Open";
+export type MatchCategory = 'IPL - Men' | 'IPL - Women';
 
 export interface CourtCoordinates {
   fromX: number;
