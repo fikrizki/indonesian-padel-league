@@ -2,20 +2,11 @@ export type CourtSlot = 'HOME_LEFT' | 'HOME_RIGHT' | 'AWAY_LEFT' | 'AWAY_RIGHT';
 
 export type TeamSide = 'HOME' | 'AWAY';
 
-/**
- * 4 Complete FIP & Pro Padel Point Outcomes:
- * - WINNER: Clean untouched winner / Ace / x3 / x4 / Traída / Dormilona / Out-of-Court winner
- * - FORCED_ERROR: Opponent touched the ball but missed due to extreme pace/spin/depth pressure
- * - UNFORCED_ERROR: Technical/tactical miss on a playable ball (Net, Out Glass, Out Mesh, Own Mesh)
- * - RULE_FAULT: Official FIP Rule fault/penalty (Double Fault, Net Touch, Body Hit, Double Bounce, Double Hit, Code Violation)
- */
 export type PointOutcome = 'WINNER' | 'FORCED_ERROR' | 'UNFORCED_ERROR' | 'RULE_FAULT';
 
 export type ShotType =
-  // Serve & Return
   | 'Ace (Saque Directo)'
   | 'Service Return'
-  // Overheads & Smashes
   | 'Smash'
   | 'Smash for 3'
   | 'Smash for 4'
@@ -26,20 +17,17 @@ export type ShotType =
   | 'Vibora'
   | 'Rulo'
   | 'Gancho'
-  // Net & Volleys
   | 'Forehand Volley'
   | 'Backhand Volley'
   | 'Block Volley'
   | 'Drop Shot (Dejada)'
   | 'Dormilona'
-  // Glass, Transition & Out-of-Court (FIP Rule 16)
   | 'Bajada'
   | 'Chikita'
   | 'Lob'
   | 'Doble Pared'
   | 'Contrapared'
   | 'Out-of-Court Return'
-  // Groundstrokes & Fault Trigger
   | 'Forehand'
   | 'Backhand'
   | 'Serve Fault / Technical';
@@ -51,24 +39,18 @@ export type ShotCategory =
   | 'TRANSITION'
   | 'GROUND_RETURN';
 
-/**
- * Complete FIP Rule 7, 9, 13, 16 Error & Fault Classifications
- */
 export type ErrorDirection =
-  // Standard Directional Outs (FIP Rule 13)
   | 'Net'
   | 'Out Back'
   | 'Out Left'
   | 'Out Right'
   | 'Own Mesh (Kawat Sendiri)'
   | 'Out Direct Over Fence'
-  // FIP Rule 7 Service Double Fault Reasons
   | 'Double Fault: Net'
   | 'Double Fault: Out Box'
   | 'Double Fault: Hit Mesh (Rule 7e)'
   | 'Double Fault: Foot Fault (Rule 7a)'
   | 'Double Fault: Above Waist (Rule 7b)'
-  // FIP Rule 13 & 16 Technical Faults & Disciplinary Penalties
   | 'Double Bounce (Pantul 2x)'
   | 'Body / Partner Hit (Rule 13f)'
   | 'Net / Post Touch (Rule 13c)'
@@ -93,8 +75,8 @@ export type MatchCategory =
   | "Women's Open";
 
 export interface CourtCoordinates {
-  fromX: number; // 0..100 (left to right across 10m width)
-  fromY: number; // 0..100 (0 = Home back glass, 50 = Net, 100 = Away back glass across 20m length)
+  fromX: number;
+  fromY: number;
   toX: number;
   toY: number;
 }
@@ -126,29 +108,31 @@ export interface MatchPointEvent {
   isTieBreak?: boolean;
   homeGamesBefore: number;
   awayGamesBefore: number;
-  homePointScoreBefore: string;
-  awayPointScoreBefore: string;
-  serverSlot: CourtSlot;
+  homePointScoreBefore?: string;
+  awayPointScoreBefore?: string;
+  serverSlot?: CourtSlot;
   servingSide: TeamSide;
   serveBoxSide?: 'RIGHT_DEUCE' | 'LEFT_AD';
-  serveAttempt?: 1 | 2; // 1st Serve vs 2nd Serve
-  letCount?: number; // FIP Rule 9 service lets replayed
+  serveAttempt?: 1 | 2;
+  letCount?: number;
   serveTarget?: ServeTarget;
   serveFormation?: ServeFormation;
   goldenPointReceiverChoice?: 'LEFT_REVES' | 'RIGHT_DRIVE';
   isBreakPoint: boolean;
   isGameWinningPoint: boolean;
-  isGoldenPoint: boolean;
+  isGoldenPoint?: boolean;
   actingSlot: CourtSlot;
   actingSide: TeamSide;
-  forcedBySlot?: CourtSlot; // When outcome === 'FORCED_ERROR', which opponent forced the error
+  forcedBySlot?: CourtSlot;
   outcome: PointOutcome;
   pointWinnerSide: TeamSide;
   shotType: ShotType;
   errorDirection?: ErrorDirection;
   tacticalZone?: CourtTacticalZone;
-  rallyLength: number;
-  coords: CourtCoordinates;
+  /** Optional: only present if explicitly logged by inputter (not in PadlStats) */
+  rallyLength?: number;
+  /** Optional: only present if explicitly plotted by inputter (not in PadlStats) */
+  coords?: CourtCoordinates;
 }
 
 export interface MatchSlotPlayer {
@@ -158,7 +142,6 @@ export interface MatchSlotPlayer {
   slot: CourtSlot;
   side: TeamSide;
   courtSideLabel: string;
-  tacticalRole: 'Revés (Left)' | 'Drive (Right)';
   color: string;
 }
 
@@ -179,22 +162,36 @@ export interface OfficialDivisionStanding {
   setDiff: number;
 }
 
+/**
+ * Strictly real club fields extracted from https://event.skorapp.id/matches?id=ipl
+ */
 export interface ClubTeam {
   id: string;
   name: string;
-  shortCode: string;
   monogram: string;
-  city: string;
-  homeVenue: string;
-  coachName: string;
   primaryColor: string;
-  secondaryColor: string;
-  foundedYear: number;
-  motto: string;
   menRoster: string[];
   womenRoster: string[];
   officialMen: OfficialDivisionStanding;
   officialWomen: OfficialDivisionStanding;
+}
+
+/**
+ * Real SkorApp completed match scorecards (set scores & pairs only — NO PadlStats shot data)
+ */
+export interface SkorAppMatchResult {
+  id: string;
+  round: string;
+  division: 'IPL - Men' | 'IPL - Women';
+  tieLabel: string;
+  homeTeamId: string;
+  homeTeamName: string;
+  homePair: string;
+  awayTeamId: string;
+  awayTeamName: string;
+  awayPair: string;
+  setsScoreLabel: string;
+  winnerSide: TeamSide;
 }
 
 export interface UpcomingLeagueFixture {
@@ -204,8 +201,6 @@ export interface UpcomingLeagueFixture {
   tieLabel: string;
   homeTeamId: string;
   awayTeamId: string;
-  venue: string;
-  windowLabel: string;
 }
 
 export interface MatchRecord {
@@ -216,17 +211,12 @@ export interface MatchRecord {
   matchLabel: string;
   category: MatchCategory;
   venue: string;
-  city: string;
-  session: string;
-  date: string;
+  session?: string;
+  date?: string;
   officialScorer: string;
   status: 'FINISHED' | 'LIVE';
   scoringRule: 'GOLDEN_POINT' | 'ADVANTAGE' | 'STAR_POINT';
-  outOfCourtAllowed?: boolean; // FIP Rule 16 exterior play authorization
-  /**
-   * Manual 4-server sequence [Serve 1, Serve 2, Serve 3, Serve 4].
-   * Games 1..4 let the inputter pick each slot manually; from Game 5+ it cycles from Serve 1 automatically!
-   */
+  outOfCourtAllowed?: boolean;
   serviceOrder?: Array<CourtSlot | null>;
   homeTeamId: string;
   awayTeamId: string;

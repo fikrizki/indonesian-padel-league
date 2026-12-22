@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowUpRight,
   BookOpen,
+  Info,
   Plus,
   Star,
   Tv,
@@ -16,6 +17,7 @@ import {
   type MatchRecord,
   type ShotType,
 } from '../types/padel';
+import { SKORAPP_VERIFIED_RESULTS } from '../data/iplSeedData';
 import {
   computeLeaguePlayerLeaderboard,
   computeLeagueStandings,
@@ -60,8 +62,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     );
   }, [matches, selectedClubView]);
 
+  const scopedSkorAppResults = useMemo(() => {
+    if (selectedClubView === 'ALL') return SKORAPP_VERIFIED_RESULTS.slice(0, 6);
+    return SKORAPP_VERIFIED_RESULTS.filter(
+      (r) => r.homeTeamId === selectedClubView || r.awayTeamId === selectedClubView
+    );
+  }, [selectedClubView]);
+
   const activeClub = useMemo(
-    () => teams.find((t) => t.id === selectedClubView) || null,
+    () => teams.find((tm) => tm.id === selectedClubView) || null,
     [teams, selectedClubView]
   );
 
@@ -135,10 +144,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
 
     const topWinnerShots = SHOT_TYPES.map((shot) => ({ shot, count: winnerShots[shot] }))
+      .filter((x) => x.count > 0)
       .sort((a, b) => b.count - a.count)
       .slice(0, 6);
 
     const topErrorShots = SHOT_TYPES.map((shot) => ({ shot, count: errorShots[shot] }))
+      .filter((x) => x.count > 0)
       .sort((a, b) => b.count - a.count)
       .slice(0, 4);
 
@@ -146,6 +157,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const bpPct = breakChances > 0 ? Math.round((breakConverted / breakChances) * 100) : 0;
 
     return {
+      hasPointData: totalPoints > 0,
       totalPoints,
       winners,
       unforcedErrors,
@@ -180,10 +192,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="max-w-2xl space-y-2.5">
             <div className="text-xs font-semibold text-[#5B635D]">
               {activeClub
-                ? t(`Catatan khusus klub · ${activeClub.homeVenue}`, `Club notebook · ${activeClub.homeVenue}`)
+                ? t(
+                    `Data resmi SkorApp · Peringkat #${activeClub.officialMen.rank} Putra & #${activeClub.officialWomen.rank} Putri`,
+                    `Official SkorApp data · Rank #${activeClub.officialMen.rank} Men & #${activeClub.officialWomen.rank} Women`
+                  )
                 : t(
-                    'Musim 2026 · Okt 2026 – Jan 2027 · Jakarta & Samarinda',
-                    '2026 Season · Oct 2026 – Jan 2027 · Jakarta & Samarinda'
+                    'Sumber data resmi: SkorApp (10 klub peserta) & PadlStats',
+                    'Official data sources: SkorApp (10 clubs) & PadlStats'
                   )}
             </div>
 
@@ -191,20 +206,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {activeClub
                 ? activeClub.name
                 : t(
-                    'Setiap reli direkam, agar setiap tim bisa belajar lebih tajam.',
-                    'Every rally recorded, so every team can study with clarity.'
+                    'Setiap reli direkam apa adanya, tanpa angka asumsi.',
+                    'Every rally recorded verbatim, with zero assumed numbers.'
                   )}
             </h1>
 
             <p className="text-sm text-[#525A54] leading-relaxed">
               {activeClub
-                ? t(
-                    `Melihat rangkuman permainan ${activeClub.name}. Pilih salah satu laga di bawah untuk mempelajari arah bola, pola servis, hingga catatan evaluasi pelatih.`,
-                    `Viewing ${activeClub.name}'s match archive. Pick any fixture below to study ball placement, service patterns, and coaching notes.`
-                  )
+                ? telemetry.hasPointData
+                  ? t(
+                      `Menampilkan data poin per poin PadlStats serta rekor resmi SkorApp milik ${activeClub.name}.`,
+                      `Showing verbatim PadlStats point-by-point data and official SkorApp standings for ${activeClub.name}.`
+                    )
+                  : t(
+                      `Saat ini ${activeClub.name} memiliki data klasemen, daftar skuad, dan hasil skor set resmi dari SkorApp, namun belum memiliki rekaman poin per reli dari PadlStats.`,
+                      `${activeClub.name} currently has official SkorApp standings, rosters, and set-score results, with no PadlStats point-by-point match recorded yet.`
+                    )
                 : t(
-                    'Pilih sudut pandang seluruh liga atau fokus pada satu klub peserta untuk meninjau kebiasaan pukulan, kecenderungan salah sendiri, dan rekaman video pertandingan.',
-                    'Browse the full league or focus on a single club to explore winning strokes, unforced error habits, and synced match videos.'
+                    'Memuat klasemen & hasil pertandingan resmi 10 klub dari SkorApp, beserta rekaman statistik pukulan per poin yang tersedia dari PadlStats.',
+                    'Displays official SkorApp standings & match results for all 10 clubs alongside available verbatim point-by-point PadlStats match data.'
                   )}
             </p>
           </div>
@@ -222,7 +242,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 className="w-full bg-white text-[#1E2420] border border-[#DCD5C7] rounded-2xl px-3.5 py-2.5 text-sm font-semibold shadow-2xs"
               >
                 <option value="ALL">
-                  {t('Seluruh liga (10 klub resmi IPL)', 'All league clubs (10 official clubs)')}
+                  {t('Seluruh liga (10 klub resmi SkorApp)', 'All league clubs (10 official clubs)')}
                 </option>
                 {teams.map((team) => (
                   <option key={team.id} value={team.id}>
@@ -262,7 +282,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
         <div className="card-human rounded-2xl p-4">
           <div className="text-xs text-[#68706A]">
-            {activeClub ? t('Rekor musim ini', 'Season record') : t('Laga tercatat', 'Matches logged')}
+            {activeClub
+              ? t('Rekor Putra (SkorApp)', 'Men’s record (SkorApp)')
+              : t('Laga poin PadlStats', 'PadlStats matches')}
           </div>
           <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] mt-1">
             {clubStandingRow
@@ -272,78 +294,101 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="text-xs text-[#68706A] mt-1">
             {clubStandingRow
               ? `${clubStandingRow.leaguePoints} ${t('poin liga', 'league pts')}`
-              : t('Dari 10 klub peserta', 'Across 10 official clubs')}
+              : t('10 klub resmi di SkorApp', '10 official SkorApp clubs')}
           </div>
         </div>
 
         <div className="card-human rounded-2xl p-4">
-          <div className="text-xs text-[#68706A]">{t('Reli dipelajari', 'Rallies studied')}</div>
+          <div className="text-xs text-[#68706A]">{t('Poin tercatat', 'Logged points')}</div>
           <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] mt-1">
-            {telemetry.totalPoints.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US')}
+            {telemetry.hasPointData
+              ? telemetry.totalPoints.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US')
+              : '—'}
           </div>
           <div className="text-xs text-[#68706A] mt-1">
-            {t('Lengkap arah & waktu', 'With placement & time')}
+            {telemetry.hasPointData
+              ? t('Rekaman asli PadlStats', 'Verbatim PadlStats log')
+              : t('Belum ada log PadlStats', 'No PadlStats log yet')}
           </div>
         </div>
 
         <div className="card-human rounded-2xl p-4">
           <div className="text-xs text-[#68706A]">{t('Pukulan winner', 'Clean winners')}</div>
           <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#216E4E] mt-1">
-            {telemetry.winners}
+            {telemetry.hasPointData ? telemetry.winners : '—'}
           </div>
           <div className="text-xs text-[#68706A] mt-1 truncate">
-            {t('Terbanyak:', 'Top:')}{' '}
-            <span className="font-medium text-[#1E2420]">
-              {telemetry.topWinnerShots[0]?.shot || 'Smash'}
-            </span>
+            {telemetry.topWinnerShots[0] ? (
+              <>
+                {t('Terbanyak:', 'Top:')}{' '}
+                <span className="font-medium text-[#1E2420]">
+                  {telemetry.topWinnerShots[0].shot}
+                </span>
+              </>
+            ) : (
+              t('Belum ada data pukulan', 'No stroke data yet')
+            )}
           </div>
         </div>
 
         <div className="card-human rounded-2xl p-4">
           <div className="text-xs text-[#68706A]">{t('Kesalahan sendiri', 'Unforced errors')}</div>
           <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#B84A32] mt-1">
-            {telemetry.unforcedErrors}
+            {telemetry.hasPointData ? telemetry.unforcedErrors : '—'}
           </div>
           <div className="text-xs text-[#68706A] mt-1">
-            {t('Selisih bersih', 'Net diff')}{' '}
-            <strong className="text-[#1E2420]">
-              {telemetry.diff > 0 ? `+${telemetry.diff}` : telemetry.diff}
-            </strong>
+            {telemetry.hasPointData ? (
+              <>
+                {t('Selisih bersih', 'Net diff')}{' '}
+                <strong className="text-[#1E2420]">
+                  {telemetry.diff > 0 ? `+${telemetry.diff}` : telemetry.diff}
+                </strong>
+              </>
+            ) : (
+              t('Belum ada data error', 'No error data yet')
+            )}
           </div>
         </div>
 
         <div className="card-human rounded-2xl p-4">
           <div className="text-xs text-[#68706A]">{t('Menang saat servis', 'Won on serve')}</div>
           <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] mt-1">
-            {telemetry.serveWinPct}%
+            {telemetry.hasPointData ? `${telemetry.serveWinPct}%` : '—'}
           </div>
           <div className="text-xs text-[#68706A] mt-1">
-            {t('Penguasaan servis', 'Service control')}
+            {telemetry.hasPointData
+              ? t('Dari rekaman poin servis', 'From logged service points')
+              : t('Belum tersedia', 'Not recorded yet')}
           </div>
         </div>
 
         <div className="card-human rounded-2xl p-4">
           <div className="text-xs text-[#68706A]">{t('Peluang break', 'Break conversion')}</div>
           <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] mt-1">
-            {telemetry.bpPct}%
+            {telemetry.hasPointData ? `${telemetry.bpPct}%` : '—'}
           </div>
           <div className="text-xs text-[#68706A] mt-1">
-            {telemetry.breakLabel} {t('terkonversi', 'converted')}
+            {telemetry.hasPointData
+              ? `${telemetry.breakLabel} ${t('terkonversi', 'converted')}`
+              : t('Belum tersedia', 'Not recorded yet')}
           </div>
         </div>
       </section>
 
-      {/* Match Notebooks Grid */}
+      {/* PadlStats Point-by-Point Match Notebooks */}
       <section className="card-human rounded-3xl p-6 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
           <div>
             <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">
-              {t('Catatan pertandingan terbaru', 'Recent match notebooks')}
+              {t(
+                `Pertandingan dengan data poin lengkap (${scopedMatches.length})`,
+                `Matches with point-by-point data (${scopedMatches.length})`
+              )}
             </h2>
             <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
               {t(
-                'Pilih salah satu pertandingan untuk melihat grafik momentum per poin, peta pukulan 20×10m, dan rekaman videonya.',
-                'Open any match to inspect point-by-point momentum, 20×10m court trajectories, and video playback.'
+                'Hanya menampilkan pertandingan yang benar-benar memiliki rekaman poin per poin dari PadlStats atau yang Anda catat sendiri.',
+                'Shows strictly matches with actual point-by-point PadlStats data or matches recorded directly by you.'
               )}
             </p>
           </div>
@@ -352,186 +397,271 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                const opp = teams.find((tm) => tm.id !== activeClub.id)?.id || 'yasika';
+                const opp =
+                  activeClub.id === 'belio'
+                    ? 'yasika'
+                    : activeClub.id === 'yasika'
+                      ? 'belio'
+                      : 'yasika';
                 onOpenTeamScouting(activeClub.id, opp);
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold hover:bg-[#193326] cursor-pointer"
             >
-              <span>
-                {t(`Pelajari lawan untuk ${activeClub.shortCode}`, `Scout opponents for ${activeClub.shortCode}`)}
-              </span>
+              <span>{t('Buka ruang studi klub', 'Open club study room')}</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {scopedMatches.slice(0, 6).map((m) => {
-            const comp = computePeriodTeamComparison(m, 'ALL');
-            const isReferenceMatch = m.id === 'ab139ee9-da71-436d-8597-8f6bb97b278b';
-            return (
-              <div
-                key={m.id}
-                onClick={() => onOpenMatchAnalysis(m.id)}
-                className={`rounded-2xl border p-5 transition-all cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-0.5 ${
-                  isReferenceMatch
-                    ? 'bg-[#F8F4EC] border-[#C9BFA9]'
-                    : 'bg-[#FCFBF9] border-[#E8E2D8] hover:bg-[#F5F1E8]'
-                }`}
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#68706A]">
-                    <span className="flex items-center gap-2 font-medium">
-                      <span>
-                        {m.round} · {m.fixture}
-                      </span>
-                      {m.videoUrl && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBEAE5] text-[#B84A32] text-[10px] font-semibold">
-                          <Tv className="w-2.5 h-2.5" /> YouTube
-                        </span>
-                      )}
-                    </span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                        m.status === 'LIVE'
-                          ? 'bg-[#FBEAE5] text-[#B84A32]'
-                          : 'bg-[#EFEAE0] text-[#4A524C]'
-                      }`}
-                    >
-                      {m.status === 'LIVE'
-                        ? t('Sedang berlangsung', 'Live')
-                        : `${m.points.length} ${t('poin', 'pts')}`}
-                    </span>
-                  </div>
-
-                  <div className="font-heading font-bold text-sm sm:text-base text-[#1E2420] leading-snug pt-0.5">
-                    {m.homeTeamName}{' '}
-                    <span className="text-[#88908A] font-normal text-xs mx-0.5">vs</span>{' '}
-                    {m.awayTeamName}
-                  </div>
-                  <div className="text-xs text-[#68706A]">
-                    {m.category} · {m.venue}
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-[#EAE4D9] flex items-center justify-between text-xs">
-                  <span className="font-mono-num font-semibold text-[#1E2420]">
-                    {m.sets.map((s) => `${s.homeGames}–${s.awayGames}`).join(', ')}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#214232]">
-                    {t('Baca analisa', 'Read study')} ({comp.pointsWon.home}–{comp.pointsWon.away})
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </span>
-                </div>
+        {scopedMatches.length === 0 ? (
+          <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <Info className="w-4 h-4 text-[#8C7A4B] shrink-0 mt-0.5" />
+              <div className="text-xs text-[#525A54] leading-relaxed">
+                <strong className="text-[#1E2420] block mb-0.5">
+                  {t(
+                    `Belum ada rekaman poin PadlStats untuk ${activeClub?.name}`,
+                    `No PadlStats point-by-point log available yet for ${activeClub?.name}`
+                  )}
+                </strong>
+                {t(
+                  'Data PadlStats yang tersedia saat ini adalah pertandingan BELIO MIDNIGHT BORNEO vs YASIKA PADEL CLUB (189 poin). Anda dapat mencatat laga baru melalui lembar Input Skor.',
+                  'The currently available PadlStats dataset is BELIO MIDNIGHT BORNEO vs YASIKA PADEL CLUB (189 points). You can record a new match anytime via the Scorer.'
+                )}
               </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Winning Strokes & Error Habits Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Winning Shots */}
-        <section className="card-human rounded-3xl p-6 sm:p-7">
-          <div className="mb-5">
-            <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-              {t('Pukulan yang paling sering menghasilkan poin', 'Most productive winning strokes')}
-            </h2>
-            <p className="text-xs text-[#68706A] mt-0.5">
-              {activeClub
-                ? t(`Senjata andalan ${activeClub.name} sepanjang rekaman laga.`, `Primary point finishers for ${activeClub.name}.`)
-                : t('Teknik pukulan penutup reli terbanyak di seluruh pertandingan liga.', 'Top rally-finishing shots across all recorded league matches.')}
-            </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (matches[0]) onOpenMatchAnalysis(matches[0].id);
+              }}
+              className="shrink-0 px-4 py-2 rounded-full bg-white border border-[#DCD5C7] text-xs font-semibold text-[#1E2420] hover:bg-[#F3EFE7] cursor-pointer"
+            >
+              {t('Lihat laga Belio vs Yasika', 'View Belio vs Yasika match')}
+            </button>
           </div>
-
-          <div className="space-y-3.5">
-            {telemetry.topWinnerShots.map((item) => {
-              const max = Math.max(1, telemetry.topWinnerShots[0]?.count || 1);
-              const share = Math.round((item.count / Math.max(1, telemetry.winners)) * 100);
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {scopedMatches.map((m) => {
+              const comp = computePeriodTeamComparison(m, 'ALL');
+              const isReferenceMatch = m.id === 'ab139ee9-da71-436d-8597-8f6bb97b278b';
               return (
-                <div key={item.shot}>
-                  <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="font-semibold text-[#1E2420]">{item.shot}</span>
-                    <span className="text-[#525A54]">
-                      <strong className="text-[#216E4E] font-mono-num">{item.count}</strong> · {share}%
-                    </span>
+                <div
+                  key={m.id}
+                  onClick={() => onOpenMatchAnalysis(m.id)}
+                  className={`rounded-2xl border p-5 transition-all cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-0.5 ${
+                    isReferenceMatch
+                      ? 'bg-[#F8F4EC] border-[#C9BFA9]'
+                      : 'bg-[#FCFBF9] border-[#E8E2D8] hover:bg-[#F5F1E8]'
+                  }`}
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#68706A]">
+                      <span className="flex items-center gap-2 font-medium">
+                        <span>
+                          {m.round} · {m.fixture}
+                        </span>
+                        {m.videoUrl && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBEAE5] text-[#B84A32] text-[10px] font-semibold">
+                            <Tv className="w-2.5 h-2.5" /> YouTube
+                          </span>
+                        )}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                          m.status === 'LIVE'
+                            ? 'bg-[#FBEAE5] text-[#B84A32]'
+                            : 'bg-[#EFEAE0] text-[#4A524C]'
+                        }`}
+                      >
+                        {m.status === 'LIVE'
+                          ? t('Sedang berlangsung', 'Live')
+                          : `${m.points.length} ${t('poin', 'pts')}`}
+                      </span>
+                    </div>
+
+                    <div className="font-heading font-bold text-sm sm:text-base text-[#1E2420] leading-snug pt-0.5">
+                      {m.homeTeamName}{' '}
+                      <span className="text-[#88908A] font-normal text-xs mx-0.5">vs</span>{' '}
+                      {m.awayTeamName}
+                    </div>
+                    <div className="text-xs text-[#68706A]">
+                      {m.category}
+                      {m.venue ? ` · ${m.venue}` : ''}
+                    </div>
                   </div>
-                  <div className="h-2 bg-[#EFEAE0] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#214232] rounded-full transition-all"
-                      style={{ width: `${(item.count / max) * 100}%` }}
-                    />
+
+                  <div className="pt-3 border-t border-[#EAE4D9] flex items-center justify-between text-xs">
+                    <span className="font-mono-num font-semibold text-[#1E2420]">
+                      {m.sets.map((s) => `${s.homeGames}–${s.awayGames}`).join(', ')}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#214232]">
+                      {t('Baca analisa', 'Read study')} ({comp.pointsWon.home}–{comp.pointsWon.away})
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </span>
                   </div>
                 </div>
               );
             })}
           </div>
-        </section>
+        )}
 
-        {/* Error Patterns */}
-        <section className="card-human rounded-3xl p-6 sm:p-7 space-y-5">
-          <div>
-            <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-              {t('Kemana poin biasanya hilang?', 'Where are points usually lost?')}
-            </h2>
-            <p className="text-xs text-[#68706A] mt-0.5">
-              {t(
-                ' Pola arah bola mati dan pukulan yang paling rawan menghasilkan kesalahan sendiri.',
-                'Ball-out tendencies and strokes most prone to unforced errors.'
-              )}
-            </p>
+        {/* SkorApp Set-Score Results Strip */}
+        {scopedSkorAppResults.length > 0 && (
+          <div className="mt-6 pt-5 border-t border-[#EFEAE0]">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="text-xs font-semibold text-[#525A54]">
+                {t(
+                  'Hasil pertandingan resmi dari SkorApp (hanya skor set & pasangan pemain, tanpa log poin PadlStats)',
+                  'Verified match scorecards from SkorApp (set scores & pairs only, without PadlStats point logs)'
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onOpenStandings}
+                className="text-xs font-semibold text-[#214232] hover:underline cursor-pointer"
+              >
+                {t('Lihat semua di Klasemen →', 'See all in Standings →')}
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {scopedSkorAppResults.map((res) => (
+                <div
+                  key={res.id}
+                  className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-3.5 text-xs space-y-1.5"
+                >
+                  <div className="flex items-center justify-between text-[11px] text-[#68706A]">
+                    <span>
+                      {res.round} · {res.tieLabel} · {res.division}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white border border-[#E5DFD3] text-[10px] font-semibold text-[#525A54]">
+                      SkorApp
+                    </span>
+                  </div>
+                  <div className="font-semibold text-[#1E2420]">
+                    {res.homeTeamName} vs {res.awayTeamName}
+                  </div>
+                  <div className="text-[11px] text-[#68706A]">
+                    {res.homePair} vs {res.awayPair}
+                  </div>
+                  <div className="pt-1 font-mono-num font-semibold text-[#214232]">
+                    {t('Skor set:', 'Sets:')} {res.setsScoreLabel}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
+        )}
+      </section>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {ERROR_DIRECTIONS.filter(
-              (dir, idx) => idx < 4 || (telemetry.errorDirs[dir] || 0) > 0
-            )
-              .slice(0, 4)
-              .map((dir) => {
-                const count = telemetry.errorDirs[dir] || 0;
-                const pct = Math.round(
-                  (count / Math.max(1, telemetry.unforcedErrors)) * 100
-                );
+      {/* Winning Strokes & Error Habits Row — ONLY rendered when actual point data exists */}
+      {telemetry.hasPointData && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <section className="card-human rounded-3xl p-6 sm:p-7">
+            <div className="mb-5">
+              <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
+                {t('Pukulan yang menghasilkan poin (PadlStats)', 'Winning strokes (PadlStats)')}
+              </h2>
+              <p className="text-xs text-[#68706A] mt-0.5">
+                {activeClub
+                  ? t(
+                      `Dihitung murni dari rekaman poin ${activeClub.name}.`,
+                      `Counted strictly from ${activeClub.name}'s logged points.`
+                    )
+                  : t(
+                      'Dihitung murni dari pertandingan yang memiliki rekaman poin PadlStats.',
+                      'Counted strictly from matches with recorded PadlStats point logs.'
+                    )}
+              </p>
+            </div>
+
+            <div className="space-y-3.5">
+              {telemetry.topWinnerShots.map((item) => {
+                const max = Math.max(1, telemetry.topWinnerShots[0]?.count || 1);
+                const share = Math.round((item.count / Math.max(1, telemetry.winners)) * 100);
                 return (
-                  <div
-                    key={dir}
-                    className="bg-[#FAF5F2] border border-[#EEDAD2] rounded-2xl p-3.5"
-                  >
-                    <div className="text-[11px] font-medium text-[#8C3B28] truncate">
-                      {formatErrorReason(dir)}
+                  <div key={item.shot}>
+                    <div className="flex items-center justify-between text-xs mb-1.5">
+                      <span className="font-semibold text-[#1E2420]">{item.shot}</span>
+                      <span className="text-[#525A54]">
+                        <strong className="text-[#216E4E] font-mono-num">{item.count}</strong> ·{' '}
+                        {share}%
+                      </span>
                     </div>
-                    <div className="font-serif-display text-2xl font-semibold text-[#B84A32] mt-1">
-                      {count}
+                    <div className="h-2 bg-[#EFEAE0] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#214232] rounded-full transition-all"
+                        style={{ width: `${(item.count / max) * 100}%` }}
+                      />
                     </div>
-                    <div className="text-[11px] text-[#9E5B4B]">{pct}%</div>
                   </div>
                 );
               })}
-          </div>
+            </div>
+          </section>
 
-          <div className="space-y-2.5 pt-1">
-            {telemetry.topErrorShots.map((item) => {
-              const max = Math.max(1, telemetry.topErrorShots[0]?.count || 1);
-              return (
-                <div key={item.shot}>
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="font-medium text-[#3E4640]">{item.shot}</span>
-                    <span className="font-mono-num font-semibold text-[#B84A32]">
-                      {item.count} {t('error', 'errors')}
-                    </span>
-                  </div>
-                  <div className="h-1.5 bg-[#EFEAE0] rounded-full overflow-hidden">
+          <section className="card-human rounded-3xl p-6 sm:p-7 space-y-5">
+            <div>
+              <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
+                {t('Rincian kesalahan sendiri (PadlStats)', 'Unforced error breakdown (PadlStats)')}
+              </h2>
+              <p className="text-xs text-[#68706A] mt-0.5">
+                {t(
+                  'Arah bola mati dan jenis pukulan error sesuai catatan asli pertandingan.',
+                  'Verbatim miss directions and error strokes from recorded match points.'
+                )}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {ERROR_DIRECTIONS.filter(
+                (dir, idx) => idx < 4 || (telemetry.errorDirs[dir] || 0) > 0
+              )
+                .slice(0, 4)
+                .map((dir) => {
+                  const count = telemetry.errorDirs[dir] || 0;
+                  const pct = Math.round((count / Math.max(1, telemetry.unforcedErrors)) * 100);
+                  return (
                     <div
-                      className="h-full bg-[#C85A32] rounded-full"
-                      style={{ width: `${(item.count / max) * 100}%` }}
-                    />
+                      key={dir}
+                      className="bg-[#FAF5F2] border border-[#EEDAD2] rounded-2xl p-3.5"
+                    >
+                      <div className="text-[11px] font-medium text-[#8C3B28] truncate">
+                        {formatErrorReason(dir)}
+                      </div>
+                      <div className="font-serif-display text-2xl font-semibold text-[#B84A32] mt-1">
+                        {count}
+                      </div>
+                      <div className="text-[11px] text-[#9E5B4B]">{pct}%</div>
+                    </div>
+                  );
+                })}
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              {telemetry.topErrorShots.map((item) => {
+                const max = Math.max(1, telemetry.topErrorShots[0]?.count || 1);
+                return (
+                  <div key={item.shot}>
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="font-medium text-[#3E4640]">{item.shot}</span>
+                      <span className="font-mono-num font-semibold text-[#B84A32]">
+                        {item.count} {t('error', 'errors')}
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-[#EFEAE0] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#C85A32] rounded-full"
+                        style={{ width: `${(item.count / max) * 100}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* 10 Clubs Directory + Standout Players */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -540,12 +670,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-                {t('Klub peserta musim ini', 'Participating clubs this season')}
+                {t('10 klub resmi peserta IPL (SkorApp)', '10 official IPL clubs (SkorApp)')}
               </h2>
               <p className="text-xs text-[#68706A] mt-0.5">
                 {t(
-                  'Urutan poin Squad Battle divisi Putra beserta akses langsung ke ruang studi lawan.',
-                  'Men’s Squad Battle standings with direct access to opponent scouting.'
+                  'Klasemen resmi Squad Battle Divisi Putra beserta status ketersediaan rekaman PadlStats.',
+                  'Official Men’s Squad Battle standings with PadlStats point-log availability.'
                 )}
               </p>
             </div>
@@ -574,9 +704,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                     <div className="text-xs text-[#68706A]">
                       {row.wins}W–{row.losses}L ·{' '}
-                      {row.avgServeWonPct > 0
-                        ? `${t('Servis', 'Serve')} ${row.avgServeWonPct}%`
-                        : row.team.city}
+                      {row.recordedMatchesCount > 0 ? (
+                        <span className="text-[#216E4E] font-medium">
+                          {row.recordedMatchesCount}{' '}
+                          {t('laga PadlStats', 'PadlStats match')} ({t('Servis', 'Serve')}{' '}
+                          {row.avgServeWonPct}%)
+                        </span>
+                      ) : (
+                        <span>{t('Hanya data SkorApp', 'SkorApp data only')}</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -589,7 +725,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     type="button"
                     onClick={() => {
                       const opp =
-                        standings.find((s) => s.team.id !== row.team.id)?.team.id || 'yasika';
+                        row.team.id === 'belio'
+                          ? 'yasika'
+                          : row.team.id === 'yasika'
+                            ? 'belio'
+                            : 'yasika';
                       onOpenTeamScouting(row.team.id, opp);
                     }}
                     className="px-3 py-1.5 rounded-full border border-[#DCD5C7] hover:bg-[#214232] hover:text-white hover:border-[#214232] font-semibold transition-colors cursor-pointer"
@@ -602,14 +742,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </section>
 
-        {/* Top Players + Coach Notes */}
+        {/* Recorded Players + Coach Notes */}
         <section className="lg:col-span-5 card-human rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-5">
           <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
                 {activeClub
-                  ? t(`Pemain ${activeClub.shortCode}`, `${activeClub.shortCode} players`)
-                  : t('Pemain paling konsisten', 'Most consistent players')}
+                  ? t(`Pemain ${activeClub.name}`, `${activeClub.name} players`)
+                  : t('Statistik pemain tercatat (PadlStats)', 'Recorded player stats (PadlStats)')}
               </h2>
               <button
                 type="button"
@@ -620,44 +760,88 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </button>
             </div>
 
-            <div className="space-y-2.5">
-              {scopedPlayers.map((p, idx) => (
-                <div
-                  key={`${p.name}-${p.clubId}`}
-                  className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-3.5 flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono-num text-xs text-[#68706A]">{idx + 1}.</span>
-                      <span className="font-semibold text-xs sm:text-sm text-[#1E2420] truncate">
-                        {p.name}
-                      </span>
-                      {p.mvpCount > 0 && (
-                        <Star className="w-3.5 h-3.5 fill-[#C98A2C] text-[#C98A2C] shrink-0" />
-                      )}
+            {scopedPlayers.length > 0 ? (
+              <div className="space-y-2.5">
+                {scopedPlayers.map((p, idx) => (
+                  <div
+                    key={`${p.name}-${p.clubId}`}
+                    className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-3.5 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono-num text-xs text-[#68706A]">{idx + 1}.</span>
+                        <span className="font-semibold text-xs sm:text-sm text-[#1E2420] truncate">
+                          {p.name}
+                        </span>
+                        {p.mvpCount > 0 && (
+                          <Star className="w-3.5 h-3.5 fill-[#C98A2C] text-[#C98A2C] shrink-0" />
+                        )}
+                      </div>
+                      <div className="text-xs text-[#68706A] truncate mt-0.5">
+                        {p.clubName}
+                        {p.signatureShot ? ` · ${p.signatureShot}` : ''}
+                      </div>
                     </div>
-                    <div className="text-xs text-[#68706A] truncate mt-0.5">
-                      {p.clubName} · {p.signatureShot}
+
+                    <div className="text-right shrink-0">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-mono-num font-semibold ${
+                          p.diff >= 0
+                            ? 'bg-[#DCE7DF] text-[#1D402E]'
+                            : 'bg-[#FBEAE5] text-[#B84A32]'
+                        }`}
+                      >
+                        {p.diff > 0 ? `+${p.diff}` : p.diff}
+                      </span>
+                      <div className="text-[11px] font-mono-num text-[#68706A] mt-0.5">
+                        {p.winners}W · {p.unforcedErrors}UE
+                      </div>
                     </div>
                   </div>
-
-                  <div className="text-right shrink-0">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-mono-num font-semibold ${
-                        p.diff >= 0
-                          ? 'bg-[#DCE7DF] text-[#1D402E]'
-                          : 'bg-[#FBEAE5] text-[#B84A32]'
-                      }`}
-                    >
-                      {p.diff > 0 ? `+${p.diff}` : p.diff}
-                    </span>
-                    <div className="text-[11px] font-mono-num text-[#68706A] mt-0.5">
-                      {p.winners}W · {p.unforcedErrors}UE
+                ))}
+              </div>
+            ) : (
+              activeClub && (
+                <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-4 space-y-3 text-xs">
+                  <div className="text-[#525A54]">
+                    {t(
+                      'Belum ada statistik pukulan PadlStats untuk pemain klub ini. Berikut daftar skuad resmi di SkorApp:',
+                      'No PadlStats stroke stats recorded for this club yet. Official SkorApp squad roster:'
+                    )}
+                  </div>
+                  <div>
+                    <div className="font-semibold text-[#214232] mb-1.5">
+                      {t('Putra', 'Men')} ({activeClub.menRoster.length})
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeClub.menRoster.map((pl) => (
+                        <span
+                          key={pl}
+                          className="px-2.5 py-1 rounded-full bg-white border border-[#E5DFD3] text-[11px] text-[#1E2420]"
+                        >
+                          {pl}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-[#9E532F] mb-1.5">
+                      {t('Putri', 'Women')} ({activeClub.womenRoster.length})
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeClub.womenRoster.map((pl) => (
+                        <span
+                          key={pl}
+                          className="px-2.5 py-1 rounded-full bg-white border border-[#E5DFD3] text-[11px] text-[#1E2420]"
+                        >
+                          {pl}
+                        </span>
+                      ))}
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
+              )
+            )}
           </div>
 
           {/* Coach Notes Summary */}
@@ -670,7 +854,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   {t('catatan reli disimpan pelatih', 'rally notes bookmarked by coaches')}
                 </div>
                 <div className="text-xs text-[#68706A]">
-                  {t('Siap dibuka untuk diskusi ruang ganti', 'Ready for locker-room video review')}
+                  {t('Tandai poin dari halaman Catatan Laga', 'Bookmark points from Match Study')}
                 </div>
               </div>
             </div>
@@ -679,7 +863,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={() =>
                 onOpenTeamScouting(
                   activeClub?.id || 'belio',
-                  activeClub?.id === 'yasika' ? 'aubry' : 'yasika'
+                  activeClub?.id === 'yasika' ? 'belio' : 'yasika'
                 )
               }
               className="px-3.5 py-1.5 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold cursor-pointer shrink-0"

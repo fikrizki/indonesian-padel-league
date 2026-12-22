@@ -33,8 +33,16 @@ type ActiveModule =
   | 'PLAYERS_DATA'
   | 'FIP_RULES';
 
-const STORAGE_KEY_MATCHES = 'ipl_2026_official_skorapp_v3';
-const STORAGE_KEY_BOOKMARKS = 'ipl_2026_bookmarks_v2';
+const STORAGE_KEY_MATCHES = 'ipl_2026_strict_verbatim_v4';
+const STORAGE_KEY_BOOKMARKS = 'ipl_2026_strict_verbatim_bm_v4';
+
+const LEGACY_STORAGE_KEYS = [
+  'ipl_2026_official_skorapp_v3',
+  'ipl_2026_bookmarks_v2',
+  'ipl_2026_matches_v1',
+  'ipl_2026_matches_v2',
+  'ipl_2026_bookmarks_v1',
+];
 
 const AppShell: React.FC = () => {
   const { lang, setLang, t } = useLanguage();
@@ -81,6 +89,16 @@ const AppShell: React.FC = () => {
   });
 
   const [prefilledFixture, setPrefilledFixture] = useState<UpcomingLeagueFixture | null>(null);
+
+  useEffect(() => {
+    try {
+      for (const oldKey of LEGACY_STORAGE_KEYS) {
+        localStorage.removeItem(oldKey);
+      }
+    } catch {
+      // Ignore
+    }
+  }, []);
 
   useEffect(() => {
     try {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Play, RotateCcw, Target } from 'lucide-react';
+import { Info, Play, RotateCcw, Target } from 'lucide-react';
 import type {
   CourtCoordinates,
   CourtSlot,
@@ -14,7 +14,7 @@ interface PadelCourtVisualizerProps {
   selectedPoint?: MatchPointEvent | null;
   onSelectPoint?: (pt: MatchPointEvent) => void;
   mode: 'SHOT_MAP' | 'HEATMAP' | 'REPLAY' | 'RECORDER';
-  recorderCoords?: CourtCoordinates;
+  recorderCoords?: CourtCoordinates | null;
   onRecorderClick?: (coords: CourtCoordinates) => void;
 }
 
@@ -32,7 +32,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
   const [recorderClickStage, setRecorderClickStage] = useState<'FROM' | 'TO'>('FROM');
 
   useEffect(() => {
-    if (mode !== 'REPLAY' || !selectedPoint) return;
+    if (mode !== 'REPLAY' || !selectedPoint?.coords) return;
     setReplayStep('ORIGIN');
     const t1 = setTimeout(() => setReplayStep('FLIGHT'), 220);
     const t2 = setTimeout(() => setReplayStep('IMPACT'), 900);
@@ -54,6 +54,16 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
   const mapX = (normX: number) => courtLeft + (normX / 100) * courtW;
   const mapY = (normY: number) => courtTop + (normY / 100) * courtH;
 
+  const pointsWithCoords = useMemo(
+    () =>
+      points.filter(
+        (p): p is MatchPointEvent & { coords: CourtCoordinates } => p.coords !== undefined
+      ),
+    [points]
+  );
+
+  const hasPlottedCoordinates = pointsWithCoords.length > 0;
+
   const zoneStats = useMemo(() => {
     const cells = [
       { id: 'H_BACK_L', x: courtLeft, y: courtTop, w: 100, h: 61, count: 0, winners: 0, errors: 0 },
@@ -66,7 +76,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
       { id: 'A_BACK_L', x: centerX, y: awayServiceY, w: 100, h: 61, count: 0, winners: 0, errors: 0 },
     ];
 
-    for (const pt of points) {
+    for (const pt of pointsWithCoords) {
       const px = mapX(pt.coords.toX);
       const py = mapY(pt.coords.toY);
       const target = cells.find(
@@ -81,7 +91,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
 
     const maxCount = Math.max(1, ...cells.map((c) => c.count));
     return { cells, maxCount };
-  }, [points]);
+  }, [pointsWithCoords, homeServiceY, awayServiceY, centerX, netY]);
 
   const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (mode !== 'RECORDER' || !onRecorderClick) return;
@@ -91,8 +101,8 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
     const normX = Math.max(1, Math.min(99, Math.round(((vx - courtLeft) / courtW) * 1000) / 10));
     const normY = Math.max(1, Math.min(99, Math.round(((vy - courtTop) / courtH) * 1000) / 10));
 
-    const cur = recorderCoords || { fromX: 30, fromY: 35, toX: 72, toY: 82 };
-    if (recorderClickStage === 'FROM') {
+    const cur = recorderCoords || { fromX: normX, fromY: normY, toX: normX, toY: normY };
+    if (recorderClickStage === 'FROM' || !recorderCoords) {
       onRecorderClick({ ...cur, fromX: normX, fromY: normY });
       setRecorderClickStage('TO');
     } else {
@@ -101,7 +111,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
     }
   };
 
-  const displayedPoints = useMemo(() => points.slice(-75), [points]);
+  const displayedPoints = useMemo(() => pointsWithCoords.slice(-75), [pointsWithCoords]);
 
   const playerBadgePositions: Record<CourtSlot, { x: number; y: number }> = {
     HOME_LEFT: { x: courtLeft + 50, y: courtTop + 95 },
@@ -267,8 +277,9 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
           <circle cx={courtLeft - 7} cy={netY} r="3" fill="#E5DFD3" />
           <circle cx={courtLeft + courtW + 7} cy={netY} r="3" fill="#E5DFD3" />
 
-          {/* Heatmap Mode */}
+          {/* Heatmap Mode ONLY when real coordinates exist */}
           {mode === 'HEATMAP' &&
+            hasPlottedCoordinates &&
             zoneStats.cells.map((cell) => {
               const intensity = cell.count / zoneStats.maxCount;
               const winShare = cell.count > 0 ? Math.round((cell.winners / cell.count) * 100) : 0;
@@ -305,18 +316,29 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
               );
             })}
 
-          {/* Player Monograms */}
+          {/* Player Monograms & Court Slots */}
           {(['HOME_LEFT', 'HOME_RIGHT', 'AWAY_LEFT', 'AWAY_RIGHT'] as CourtSlot[]).map((slot) => {
             const pos = playerBadgePositions[slot];
             const pl = match.players[slot];
+            const isHighlightedActor = selectedPoint?.actingSlot === slot;
             return (
-              <g key={slot} opacity={mode === 'HEATMAP' ? 0.35 : 0.88}>
+              <g key={slot} opacity={mode === 'HEATMAP' && hasPlottedCoordinates ? 0.35 : 0.92}>
+                {isHighlightedActor && mode !== 'RECORDER' && (
+                  <circle
+                    cx={pos.x}
+                    cy={pos.y}
+                    r="16"
+                    fill="none"
+                    stroke="#FDE68A"
+                    strokeWidth="2"
+                  />
+                )}
                 <circle
                   cx={pos.x}
                   cy={pos.y}
-                  r="11"
+                  r="11.5"
                   fill={pl.color}
-                  fillOpacity="0.88"
+                  fillOpacity="0.92"
                   stroke="#FFFFFF"
                   strokeWidth="1.5"
                 />
@@ -332,11 +354,19 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                     .join('')
                     .slice(0, 2)}
                 </text>
+                <text
+                  x={pos.x}
+                  y={pos.y + 22}
+                  textAnchor="middle"
+                  className="fill-[#E2F1E8] text-[7.5px] font-medium"
+                >
+                  {pl.shortName}
+                </text>
               </g>
             );
           })}
 
-          {/* Shot Map Trajectories */}
+          {/* Shot Map Trajectories ONLY when real coordinates exist */}
           {mode === 'SHOT_MAP' &&
             displayedPoints.map((pt) => {
               const isSelected = selectedPoint?.id === pt.id;
@@ -378,8 +408,8 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
               );
             })}
 
-          {/* Replay Single Point */}
-          {mode === 'REPLAY' && selectedPoint && (
+          {/* Replay Single Point ONLY when selectedPoint has real coordinates */}
+          {mode === 'REPLAY' && selectedPoint?.coords && (
             <g>
               <circle
                 cx={mapX(selectedPoint.coords.fromX)}
@@ -466,17 +496,21 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
               <span className="w-2.5 h-2.5 rounded-full bg-[#93C5FD] inline-block" />{' '}
               {t('Kaca 4m', '4m Glass')}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#4ADE80] inline-block" />{' '}
-              {t('Winner', 'Winner')}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#E87A5D] inline-block" />{' '}
-              {t('Error', 'Error')}
-            </span>
+            {hasPlottedCoordinates && (
+              <>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#4ADE80] inline-block" />{' '}
+                  {t('Winner', 'Winner')}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#E87A5D] inline-block" />{' '}
+                  {t('Error', 'Error')}
+                </span>
+              </>
+            )}
           </div>
 
-          {mode === 'REPLAY' && selectedPoint && (
+          {mode === 'REPLAY' && selectedPoint?.coords && (
             <button
               type="button"
               onClick={() => {
@@ -493,13 +527,26 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
           {mode === 'RECORDER' && (
             <span className="inline-flex items-center gap-1 font-semibold text-[#214232]">
               <Target className="w-3.5 h-3.5" />
-              {recorderClickStage === 'FROM'
-                ? t('1. Klik posisi memukul', '1. Click hit position')
+              {recorderClickStage === 'FROM' || !recorderCoords
+                ? t('1. Klik posisi memukul (opsional)', '1. Click hit position (optional)')
                 : t('2. Klik titik jatuh bola', '2. Click landing spot')}
             </span>
           )}
         </div>
       </div>
+
+      {/* Honest Data Availability Notice when source has no X/Y coordinates */}
+      {mode !== 'RECORDER' && !hasPlottedCoordinates && (
+        <div className="mt-3 w-full bg-[#FDFBF6] border border-[#E5DEC9] rounded-2xl p-3 text-[11.5px] text-[#5C5749] flex items-start gap-2 leading-relaxed">
+          <Info className="w-4 h-4 text-[#8C7A4B] shrink-0 mt-0.5" />
+          <span>
+            {t(
+              'Sumber data PadlStats pertandingan ini tidak memuat koordinat X/Y titik jatuh bola. Diagram menampilkan posisi keempat pemain di lapangan (lintasan bola hanya tampil bila diplot saat Input Skor).',
+              'This PadlStats match source does not include X/Y ball landing coordinates. The diagram shows the four player court slots (trajectories appear only when plotted in the Scorer).'
+            )}
+          </span>
+        </div>
+      )}
 
       {/* Selected Point Context */}
       {selectedPoint && mode !== 'RECORDER' && (
@@ -507,8 +554,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
           <div className="flex items-center justify-between gap-2 mb-1">
             <span className="font-semibold text-[#1E2420] flex items-center gap-1.5">
               <Play className="w-3.5 h-3.5 text-[#214232]" />
-              {t('Poin', 'Point')} #{selectedPoint.pointIndex} (#{selectedPoint.displayNumber}) ·{' '}
-              {selectedPoint.timestamp}
+              #{selectedPoint.displayNumber} · {selectedPoint.timestamp}
             </span>
             <span
               className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
@@ -528,8 +574,11 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             {selectedPoint.errorDirection
               ? ` · ${formatErrorReason(selectedPoint.errorDirection)}`
               : ''}{' '}
-            · Set {selectedPoint.setNumber}, Game {selectedPoint.gameNumber} (
-            {selectedPoint.rallyLength} {t('pukulan', 'shots')})
+            · {selectedPoint.actingSide} → {selectedPoint.pointWinnerSide} · Set{' '}
+            {selectedPoint.setNumber} · Game {selectedPoint.gameNumber}
+            {selectedPoint.rallyLength !== undefined
+              ? ` (${selectedPoint.rallyLength} ${t('pukulan', 'shots')})`
+              : ''}
           </div>
         </div>
       )}

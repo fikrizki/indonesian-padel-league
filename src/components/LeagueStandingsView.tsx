@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, Calendar, Plus, Users } from 'lucide-react';
+import { ArrowUpRight, Calendar, CheckCircle2, Plus, Users } from 'lucide-react';
 import type { ClubTeam, MatchRecord, UpcomingLeagueFixture } from '../types/padel';
-import { UPCOMING_IPL_FIXTURES } from '../data/iplSeedData';
+import { SKORAPP_VERIFIED_RESULTS, UPCOMING_IPL_FIXTURES } from '../data/iplSeedData';
 import { computeLeagueStandings, computePeriodTeamComparison } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -53,6 +53,11 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
     return matches.filter((m) => m.category === categoryFilter);
   }, [matches, categoryFilter]);
 
+  const filteredSkorAppResults = useMemo(() => {
+    if (categoryFilter === 'ALL') return SKORAPP_VERIFIED_RESULTS;
+    return SKORAPP_VERIFIED_RESULTS.filter((r) => r.division === categoryFilter);
+  }, [categoryFilter]);
+
   const rosterClub = useMemo(
     () => teams.find((tm) => tm.id === selectedRosterClubId) || teams[0],
     [teams, selectedRosterClubId]
@@ -64,45 +69,48 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="surface-warm rounded-3xl p-5">
           <div className="text-xs text-[#5B635D]">
-            {t('Peserta resmi musim 2026', 'Official 2026 clubs')}
+            {t('Peserta resmi (SkorApp)', 'Official clubs (SkorApp)')}
           </div>
           <div className="font-serif-display text-3xl font-semibold text-[#1E2420] mt-1">
             {t('10 Klub', '10 Clubs')}
           </div>
           <div className="text-xs text-[#68706A] mt-1">
-            {t('20 skuad Putra & Putri', '20 Men & Women squads')}
+            {t('20 skuad Putra & Putri (158 pemain)', '20 Men & Women squads (158 players)')}
           </div>
         </div>
 
         <div className="card-human rounded-3xl p-5">
           <div className="text-xs text-[#68706A]">
-            {t('Jadwal & lokasi utama', 'Season window & venue')}
+            {t('Keterangan jadwal SkorApp', 'SkorApp event header')}
           </div>
           <div className="font-serif-display text-lg font-semibold text-[#1E2420] mt-1.5">
             {t('Okt 2026 – Jan 2027', 'Oct 2026 – Jan 2027')}
           </div>
           <div className="text-xs text-[#68706A] mt-1">
-            Bandeja Padel Arena &amp; Padelio Social Hub
+            Bandeja Padel Arena, Jakarta
           </div>
         </div>
 
         <div className="card-human rounded-3xl p-5">
           <div className="text-xs text-[#68706A]">
-            {t('Poin yang sudah dipetakan', 'Mapped rally points')}
+            {t('Poin tercatat (PadlStats)', 'Logged points (PadlStats)')}
           </div>
           <div className="font-serif-display text-3xl font-semibold text-[#1E2420] mt-1">
             {totalPointsRecorded.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US')}
           </div>
           <div className="text-xs text-[#68706A] mt-1">
-            {t(`Dari ${matches.length} pertandingan penuh`, `Across ${matches.length} full matches`)}
+            {t(
+              `Dari ${matches.length} rekaman laga PadlStats`,
+              `From ${matches.length} recorded PadlStats match(es)`
+            )}
           </div>
         </div>
 
         <div className="card-human rounded-3xl p-5">
           <div className="text-xs text-[#68706A]">
             {division === 'MEN'
-              ? t('Pimpinan divisi Putra', 'Men’s division leader')
-              : t('Pimpinan divisi Putri', 'Women’s division leader')}
+              ? t('Peringkat #1 Putra (SkorApp)', 'Men’s #1 leader (SkorApp)')
+              : t('Peringkat #1 Putri (SkorApp)', 'Women’s #1 leader (SkorApp)')}
           </div>
           <div className="font-semibold text-sm text-[#1E2420] mt-1.5 truncate">
             {standings[0]?.team.name}
@@ -119,12 +127,15 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
             <h1 className="font-serif-display text-2xl font-semibold text-[#1E2420]">
-              {t('Klasemen Squad Battle Indonesian Padel League', 'Indonesian Padel League Squad Battle Standings')}
+              {t(
+                'Klasemen Resmi Squad Battle (Sumber: SkorApp)',
+                'Official Squad Battle Standings (Source: SkorApp)'
+              )}
             </h1>
             <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
               {t(
-                'Menggabungkan perolehan poin resmi SkorApp dengan data pukulan dari pertandingan yang telah direkam.',
-                'Combines official SkorApp standings with stroke telemetry from recorded matches.'
+                'Angka klasemen diambil persis dari event.skorapp.id/squad-battle?id=ipl. Kolom Data Pukulan hanya terisi untuk klub yang memiliki rekaman PadlStats.',
+                'Standings figures come verbatim from event.skorapp.id/squad-battle?id=ipl. Shot Log shows values strictly for clubs with recorded PadlStats data.'
               )}
             </p>
           </div>
@@ -139,7 +150,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                   : 'text-[#68706A] hover:text-[#1E2420]'
               }`}
             >
-              {t('Divisi Putra (Men)', 'Men’s Division')}
+              {t('Divisi Putra (IPL - Men)', 'Men’s Division')}
             </button>
             <button
               type="button"
@@ -150,7 +161,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                   : 'text-[#68706A] hover:text-[#1E2420]'
               }`}
             >
-              {t('Divisi Putri (Women)', 'Women’s Division')}
+              {t('Divisi Putri (IPL - Women)', 'Women’s Division')}
             </button>
           </div>
         </div>
@@ -165,7 +176,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                 <th className="py-3 px-3 text-center">{t('Menang / Kalah', 'Win / Loss')}</th>
                 <th className="py-3 px-3 text-center">{t('Selisih Laga', 'Match Diff')}</th>
                 <th className="py-3 px-3 text-center">{t('Selisih Set', 'Set Diff')}</th>
-                <th className="py-3 px-3 text-center">{t('Data Pukulan', 'Shot Log')}</th>
+                <th className="py-3 px-3 text-center">{t('Log PadlStats', 'PadlStats Log')}</th>
                 <th className="py-3 px-3 text-center">{t('Servis %', 'Serve %')}</th>
                 <th className="py-3 px-3 text-center font-bold text-[#1E2420]">
                   {t('Poin', 'Points')}
@@ -229,17 +240,17 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                     </span>
                   </td>
                   <td className="py-3.5 px-3 text-center font-mono-num">
-                    {row.totalWinners + row.totalUE > 0 ? (
+                    {row.recordedMatchesCount > 0 ? (
                       <span>
                         <span className="text-[#216E4E]">{row.totalWinners}W</span> ·{' '}
                         <span className="text-[#B84A32]">{row.totalUE}UE</span>
                       </span>
                     ) : (
-                      <span className="text-[#9A9F9B]">{t('Belum direkam', 'No log yet')}</span>
+                      <span className="text-[#9A9F9B]">{t('Belum ada', 'None yet')}</span>
                     )}
                   </td>
                   <td className="py-3.5 px-3 text-center font-mono-num">
-                    {row.avgServeWonPct > 0 ? `${row.avgServeWonPct}%` : '—'}
+                    {row.recordedMatchesCount > 0 ? `${row.avgServeWonPct}%` : '—'}
                   </td>
                   <td className="py-3.5 px-3 text-center font-serif-display text-base font-semibold text-[#1E2420]">
                     {row.leaguePoints}
@@ -266,12 +277,14 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
           <div>
             <h2 className="font-serif-display text-xl font-semibold text-[#1E2420] flex items-center gap-2">
               <Users className="w-4 h-4 text-[#214232]" />
-              <span>{t('Daftar pemain resmi tiap klub', 'Official club player rosters')}</span>
+              <span>
+                {t('Daftar pemain resmi tiap klub (SkorApp)', 'Official club player rosters (SkorApp)')}
+              </span>
             </h2>
             <p className="text-xs text-[#68706A] mt-0.5">
               {t(
-                'Komposisi pemain Putra dan Putri yang terdaftar pada musim 2026.',
-                'Registered Men and Women players competing in the 2026 season.'
+                'Nama pemain Putra dan Putri yang tercatat resmi pada kartu pertandingan SkorApp IPL.',
+                'Men and Women players officially listed on SkorApp IPL match cards.'
               )}
             </p>
           </div>
@@ -326,76 +339,20 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
         </div>
       </section>
 
-      {/* Upcoming Fixtures Ready to Record */}
-      <section className="surface-warm rounded-3xl p-6 sm:p-7">
-        <div className="mb-5">
-          <h2 className="font-serif-display text-xl font-semibold text-[#1E2420] flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#214232]" />
-            <span>
-              {t(
-                'Jadwal laga berikutnya (Round 67 – 90)',
-                'Upcoming scheduled fixtures (Rounds 67 – 90)'
-              )}
-            </span>
-          </h2>
-          <p className="text-xs sm:text-sm text-[#5B635D] mt-0.5">
-            {t(
-              'Klik catat skor untuk langsung membuka lembar input dengan nama klub dan daftar pemain yang sudah siap dipilih.',
-              'Click record match to pre-fill the scorer sheet with both clubs and their official player rosters.'
-            )}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {UPCOMING_IPL_FIXTURES.map((fx) => {
-            const hClub = teams.find((tm) => tm.id === fx.homeTeamId)!;
-            const aClub = teams.find((tm) => tm.id === fx.awayTeamId)!;
-            return (
-              <div
-                key={fx.id}
-                className="bg-white border border-[#E5DFD3] rounded-2xl p-4 flex flex-col justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between text-[11px] font-medium text-[#68706A] mb-1.5">
-                    <span>
-                      {fx.round} · {fx.division}
-                    </span>
-                    <span>{fx.tieLabel}</span>
-                  </div>
-                  <div className="font-semibold text-xs sm:text-sm text-[#1E2420] leading-snug">
-                    {hClub.name}
-                    <div className="text-xs text-[#88908A] font-normal my-0.5">vs</div>
-                    {aClub.name}
-                  </div>
-                  <div className="text-xs text-[#68706A] mt-1.5">{fx.venue}</div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onRecordUpcomingFixture(fx)}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#214232] text-[#FAF8F4] hover:bg-[#183326] text-xs font-semibold cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{t('Catat skor laga ini', 'Record this match')}</span>
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Recorded Match Archive */}
-      <section className="card-human rounded-3xl p-6 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      {/* Recorded PadlStats Match Archive + SkorApp Set Score Results */}
+      <section className="card-human rounded-3xl p-6 sm:p-7 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">
-              {t('Arsip pertandingan yang sudah direkam', 'Recorded match archive')} (
-              {filteredMatches.length})
+              {t(
+                `Arsip pertandingan dengan log poin PadlStats (${filteredMatches.length})`,
+                `Matches with PadlStats point-by-point logs (${filteredMatches.length})`
+              )}
             </h2>
             <p className="text-xs text-[#68706A] mt-0.5">
               {t(
-                'Setiap laga menyimpan catatan reli lengkap untuk dipelajari kembali kapan saja.',
-                'Every fixture below stores a complete point-by-point rally log for post-match study.'
+                'Pertandingan yang memiliki rekaman penuh setiap pukulan dan error per poin.',
+                'Fixtures with complete point-by-point stroke and error logs.'
               )}
             </p>
           </div>
@@ -422,49 +379,173 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredMatches.map((m) => {
-            const comp = computePeriodTeamComparison(m, 'ALL');
-            return (
-              <div
-                key={m.id}
-                onClick={() => onOpenMatch(m.id)}
-                className="bg-[#FAF8F4] hover:bg-[#F3EFE6] border border-[#E8E2D8] rounded-2xl p-5 transition-colors cursor-pointer flex flex-col justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between text-xs text-[#68706A] mb-1.5">
-                    <span>
-                      {m.round} · {m.fixture} · {m.category}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#E5DFD3] text-[#1E2420] font-medium">
-                      {m.points.length} {t('poin', 'pts')}
-                    </span>
+        {filteredMatches.length === 0 ? (
+          <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 text-xs text-[#68706A]">
+            {t(
+              'Belum ada pertandingan dengan rekaman poin PadlStats pada divisi ini.',
+              'No matches with PadlStats point-by-point logs in this division yet.'
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filteredMatches.map((m) => {
+              const comp = computePeriodTeamComparison(m, 'ALL');
+              return (
+                <div
+                  key={m.id}
+                  onClick={() => onOpenMatch(m.id)}
+                  className="bg-[#FAF8F4] hover:bg-[#F3EFE6] border border-[#E8E2D8] rounded-2xl p-5 transition-colors cursor-pointer flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-xs text-[#68706A] mb-1.5">
+                      <span>
+                        {m.round} · {m.fixture} · {m.category}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#E5DFD3] text-[#1E2420] font-medium">
+                        {m.points.length} {t('poin', 'pts')}
+                      </span>
+                    </div>
+
+                    <div className="font-semibold text-base text-[#1E2420]">
+                      {m.homeTeamName} vs {m.awayTeamName}
+                    </div>
+                    <div className="text-xs text-[#68706A] mt-0.5">
+                      {m.players.HOME_LEFT.shortName} &amp; {m.players.HOME_RIGHT.shortName} vs{' '}
+                      {m.players.AWAY_LEFT.shortName} &amp; {m.players.AWAY_RIGHT.shortName}
+                    </div>
                   </div>
 
-                  <div className="font-semibold text-base text-[#1E2420]">
-                    {m.homeTeamName} vs {m.awayTeamName}
-                  </div>
-                  <div className="text-xs text-[#68706A] mt-0.5">
-                    {m.players.HOME_LEFT.shortName} &amp; {m.players.HOME_RIGHT.shortName} vs{' '}
-                    {m.players.AWAY_LEFT.shortName} &amp; {m.players.AWAY_RIGHT.shortName}
+                  <div className="pt-3 border-t border-[#EAE4D9] flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-3 font-mono-num">
+                      <span className="font-semibold text-[#1E2420]">
+                        {m.sets.map((s) => `${s.homeGames}–${s.awayGames}`).join(' / ')}
+                      </span>
+                      <span className="text-[#68706A]">
+                        Diff: {comp.diff.home >= 0 ? `+${comp.diff.home}` : comp.diff.home} vs{' '}
+                        {comp.diff.away >= 0 ? `+${comp.diff.away}` : comp.diff.away}
+                      </span>
+                    </div>
+
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#214232]">
+                      {t('Buka catatan', 'Open study')} <ArrowUpRight className="w-3.5 h-3.5" />
+                    </span>
                   </div>
                 </div>
+              );
+            })}
+          </div>
+        )}
 
-                <div className="pt-3 border-t border-[#EAE4D9] flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-3 font-mono-num">
-                    <span className="font-semibold text-[#1E2420]">
-                      {m.sets.map((s) => `${s.homeGames}–${s.awayGames}`).join(' / ')}
-                    </span>
-                    <span className="text-[#68706A]">
-                      Diff: {comp.diff.home >= 0 ? `+${comp.diff.home}` : comp.diff.home} vs{' '}
-                      {comp.diff.away >= 0 ? `+${comp.diff.away}` : comp.diff.away}
-                    </span>
-                  </div>
+        {/* SkorApp Verified Set-Score Results */}
+        <div className="pt-5 border-t border-[#EFEAE0] space-y-4">
+          <div>
+            <h3 className="font-serif-display text-lg font-semibold text-[#1E2420] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#216E4E]" />
+              <span>
+                {t(
+                  `Hasil skor set resmi di SkorApp (${filteredSkorAppResults.length})`,
+                  `Verified SkorApp set-score results (${filteredSkorAppResults.length})`
+                )}
+              </span>
+            </h3>
+            <p className="text-xs text-[#68706A] mt-0.5">
+              {t(
+                'Data pasangan pemain dan skor akhir set dari event.skorapp.id/matches?id=ipl (tanpa log pukulan per poin).',
+                'Player pairs and final set scores from event.skorapp.id/matches?id=ipl (set scores only, no point-by-point stroke logs).'
+              )}
+            </p>
+          </div>
 
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#214232]">
-                    {t('Buka catatan', 'Open study')} <ArrowUpRight className="w-3.5 h-3.5" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {filteredSkorAppResults.map((res) => (
+              <div
+                key={res.id}
+                className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-4 text-xs space-y-1.5"
+              >
+                <div className="flex items-center justify-between text-[11px] text-[#68706A]">
+                  <span>
+                    {res.round} · {res.tieLabel} · {res.division}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-[#E5DFD3] text-[10px] font-semibold text-[#525A54]">
+                    SkorApp
                   </span>
                 </div>
+                <div className="font-semibold text-sm text-[#1E2420]">
+                  {res.homeTeamName} vs {res.awayTeamName}
+                </div>
+                <div className="text-[11.5px] text-[#525A54]">
+                  <div>Home: {res.homePair}</div>
+                  <div>Away: {res.awayPair}</div>
+                </div>
+                <div className="pt-1.5 border-t border-[#EAE4D9] flex items-center justify-between font-mono-num">
+                  <span className="font-semibold text-[#214232]">{res.setsScoreLabel}</span>
+                  <span className="text-[11px] text-[#68706A]">
+                    {t('Pemenang:', 'Winner:')}{' '}
+                    <strong>
+                      {res.winnerSide === 'HOME' ? res.homeTeamName : res.awayTeamName}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Upcoming Fixtures Ready to Record */}
+      <section className="surface-warm rounded-3xl p-6 sm:p-7">
+        <div className="mb-5">
+          <h2 className="font-serif-display text-xl font-semibold text-[#1E2420] flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#214232]" />
+            <span>
+              {t(
+                'Partai terjadwal belum dimainkan di SkorApp (Round 67+)',
+                'Unplayed scheduled ties on SkorApp (Rounds 67+)'
+              )}
+            </span>
+          </h2>
+          <p className="text-xs sm:text-sm text-[#5B635D] mt-0.5">
+            {t(
+              'Sesuai SkorApp Timetable, jam & lapangan partai mendatang belum dipublikasikan penyelenggara. Klik catat skor saat pertandingan dimulai.',
+              'Per SkorApp Timetable, court times for upcoming ties are not published yet. Click record match when play begins.'
+            )}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {UPCOMING_IPL_FIXTURES.map((fx) => {
+            const hClub = teams.find((tm) => tm.id === fx.homeTeamId)!;
+            const aClub = teams.find((tm) => tm.id === fx.awayTeamId)!;
+            return (
+              <div
+                key={fx.id}
+                className="bg-white border border-[#E5DFD3] rounded-2xl p-4 flex flex-col justify-between gap-3"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-medium text-[#68706A] mb-1.5">
+                    <span>
+                      {fx.round} · {fx.division}
+                    </span>
+                    <span>{fx.tieLabel}</span>
+                  </div>
+                  <div className="font-semibold text-xs sm:text-sm text-[#1E2420] leading-snug">
+                    {hClub.name}
+                    <div className="text-xs text-[#88908A] font-normal my-0.5">vs</div>
+                    {aClub.name}
+                  </div>
+                  <div className="text-[11px] text-[#88908A] mt-1.5">
+                    {t('Waktu belum dirilis di SkorApp', 'Timetable not published yet')}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onRecordUpcomingFixture(fx)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#214232] text-[#FAF8F4] hover:bg-[#183326] text-xs font-semibold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{t('Catat skor laga ini', 'Record this match')}</span>
+                </button>
               </div>
             );
           })}

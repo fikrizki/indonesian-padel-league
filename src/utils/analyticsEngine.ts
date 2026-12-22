@@ -1,5 +1,4 @@
 import {
-  CORE_DIRECTIONAL_ERRORS,
   ERROR_DIRECTIONS,
   SHOT_CATEGORY_MAP,
   SHOT_TYPES,
@@ -20,17 +19,16 @@ export interface PlayerMatchStatSummary {
   shortName: string;
   side: 'HOME' | 'AWAY';
   courtSideLabel: string;
-  tacticalRole: string;
   color: string;
   winners: number;
   aces: number;
-  forcedErrorsInduced: number; // Errors forced on the opponent by this player!
-  forcedErrorsCommitted: number; // Forced errors committed by this player under pressure
-  unforcedErrors: number; // Pure unforced errors + rule faults (keeps PadlStats DIFF compatible!)
+  forcedErrorsInduced: number;
+  forcedErrorsCommitted: number;
+  unforcedErrors: number;
   ruleFaults: number;
   doubleFaults: number;
-  diff: number; // Winners - UnforcedErrors (exact PadlStats net differential)
-  proImpactRating: number; // Winners + 0.5*ForcedInduced - UnforcedErrors - DoubleFaults
+  diff: number;
+  proImpactRating: number;
   isMvp: boolean;
   involvementShare: number;
   winnersByShot: Record<ShotType, number>;
@@ -40,11 +38,15 @@ export interface PlayerMatchStatSummary {
 }
 
 export interface PeriodTeamComparison {
+  hasServeAttemptData: boolean;
+  hasRallyLengthData: boolean;
+  hasZoneData: boolean;
+  hasCourtCoordsData: boolean;
   pointsWon: { home: number; away: number };
   winners: { home: number; away: number };
   aces: { home: number; away: number };
-  forcedErrorsWon: { home: number; away: number }; // Points won by forcing opponent error
-  unforcedErrors: { home: number; away: number }; // Unforced + Rule Faults committed
+  forcedErrorsWon: { home: number; away: number };
+  unforcedErrors: { home: number; away: number };
   ruleFaultsCommitted: { home: number; away: number };
   doubleFaults: { home: number; away: number };
   diff: { home: number; away: number };
@@ -92,9 +94,14 @@ export interface EvolutionDataPoint {
   playerDiffs: Record<CourtSlot, number>;
 }
 
-export function inferTacticalZone(pt: MatchPointEvent): CourtTacticalZone {
+/**
+ * Strictly returns a tactical zone ONLY if recorded or derivable from plotted coords.
+ * Never assumes a court zone when neither tacticalZone nor coords exist.
+ */
+export function inferTacticalZone(pt: MatchPointEvent): CourtTacticalZone | null {
   if (pt.tacticalZone) return pt.tacticalZone;
   if (pt.shotType === 'Out-of-Court Return') return 'OUT_OF_COURT';
+  if (!pt.coords) return null;
   const y = pt.coords.fromY;
   const distFromNet = Math.abs(50 - y);
   if (distFromNet <= 17) return 'NET_ZONE';
@@ -135,7 +142,6 @@ export function computePlayerMatchStats(
       shortName: pl.shortName,
       side: pl.side,
       courtSideLabel: pl.courtSideLabel,
-      tacticalRole: pl.tacticalRole,
       color: pl.color,
       winners: 0,
       aces: 0,
@@ -173,7 +179,6 @@ export function computePlayerMatchStats(
         result[pt.forcedBySlot].forcedErrorsInduced += 1;
       }
     } else {
-      // UNFORCED_ERROR or RULE_FAULT
       rec.unforcedErrors += 1;
       if (pt.outcome === 'RULE_FAULT') rec.ruleFaults += 1;
       if (pt.errorDirection?.startsWith('Double Fault')) rec.doubleFaults += 1;
@@ -209,7 +214,7 @@ export function computePlayerMatchStats(
     r.involvementShare =
       teamTotal > 0
         ? Math.round(((r.winners + r.unforcedErrors + r.forcedErrorsCommitted) / teamTotal) * 100)
-        : 50;
+        : 0;
   }
 
   if (pts.length > 0) {
@@ -233,6 +238,11 @@ export function computePeriodTeamComparison(
 ): PeriodTeamComparison {
   const pts = filterPointsByPeriod(match.points, period);
 
+  const hasServeAttemptData = pts.some((p) => p.serveAttempt !== undefined);
+  const hasRallyLengthData = pts.some((p) => p.rallyLength !== undefined);
+  const hasCourtCoordsData = pts.some((p) => p.coords !== undefined);
+  const hasZoneData = pts.some((p) => inferTacticalZone(p) !== null);
+
   let homePointsWon = 0;
   let awayPointsWon = 0;
   let homeWinners = 0;
@@ -250,6 +260,7 @@ export function computePeriodTeamComparison(
 
   let homeServeTotal = 0;
   let homeServeWon = 0;
+  let homeServeAttemptTotal = 0;
   let homeFirstServeIn = 0;
   let homeFirstServeWon = 0;
   let homeSecondServeTotal = 0;
@@ -257,6 +268,7 @@ export function computePeriodTeamComparison(
 
   let awayServeTotal = 0;
   let awayServeWon = 0;
+  let awayServeAttemptTotal = 0;
   let awayFirstServeIn = 0;
   let awayFirstServeWon = 0;
   let awaySecondServeTotal = 0;
@@ -289,32 +301,41 @@ export function computePeriodTeamComparison(
   let homeVolleyW = 0;
   let awayVolleyW = 0;
   let totalRally = 0;
+  let rallyCount = 0;
 
-  const gameMap = new Map<string, { servingSide: 'HOME' | 'AWAY'; winnerSide?: 'HOME' | 'AWAY'; isTieBreak?: boolean }>();
+  const gameMap = new Map<
+    string,
+    { servingSide: 'HOME' | 'AWAY'; winnerSide?: 'HOME' | 'AWAY'; isTieBreak?: boolean }
+  >();
 
   for (const pt of pts) {
-    totalRally += pt.rallyLength;
     if (pt.pointWinnerSide === 'HOME') homePointsWon++;
     else awayPointsWon++;
 
-    // Rally Phase Attribution
-    if (pt.rallyLength <= 4) {
-      if (pt.pointWinnerSide === 'HOME') rallyPhases.short1to4.home++;
-      else rallyPhases.short1to4.away++;
-    } else if (pt.rallyLength <= 8) {
-      if (pt.pointWinnerSide === 'HOME') rallyPhases.medium5to8.home++;
-      else rallyPhases.medium5to8.away++;
-    } else {
-      if (pt.pointWinnerSide === 'HOME') rallyPhases.long9plus.home++;
-      else rallyPhases.long9plus.away++;
+    // Rally Length Attribution ONLY when explicitly recorded
+    if (pt.rallyLength !== undefined) {
+      totalRally += pt.rallyLength;
+      rallyCount++;
+      if (pt.rallyLength <= 4) {
+        if (pt.pointWinnerSide === 'HOME') rallyPhases.short1to4.home++;
+        else rallyPhases.short1to4.away++;
+      } else if (pt.rallyLength <= 8) {
+        if (pt.pointWinnerSide === 'HOME') rallyPhases.medium5to8.home++;
+        else rallyPhases.medium5to8.away++;
+      } else {
+        if (pt.pointWinnerSide === 'HOME') rallyPhases.long9plus.home++;
+        else rallyPhases.long9plus.away++;
+      }
     }
 
-    // Court Zone Attribution
+    // Court Zone Attribution ONLY when explicitly recorded or plotted
     const zone = inferTacticalZone(pt);
-    if (pt.pointWinnerSide === 'HOME') zonePointsWon[zone].home++;
-    else zonePointsWon[zone].away++;
+    if (zone) {
+      if (pt.pointWinnerSide === 'HOME') zonePointsWon[zone].home++;
+      else zonePointsWon[zone].away++;
+    }
 
-    // Golden Point Clutch
+    // Golden / Star Point Clutch
     if (pt.isGoldenPoint) {
       gpTotal++;
       if (pt.pointWinnerSide === 'HOME') gpHome++;
@@ -351,19 +372,22 @@ export function computePeriodTeamComparison(
       }
     }
 
-    // Serve & Break Point Telemetry
-    const attempt = pt.serveAttempt || (pt.pointIndex % 4 === 0 ? 2 : 1);
+    // Serve & Break Point Telemetry (ZERO assumed serve attempts!)
     const isDoubleFaultPt = Boolean(pt.errorDirection?.startsWith('Double Fault'));
 
     if (pt.servingSide === 'HOME') {
       homeServeTotal++;
       if (pt.pointWinnerSide === 'HOME') homeServeWon++;
-      if (attempt === 1 && !isDoubleFaultPt) {
-        homeFirstServeIn++;
-        if (pt.pointWinnerSide === 'HOME') homeFirstServeWon++;
-      } else {
-        homeSecondServeTotal++;
-        if (pt.pointWinnerSide === 'HOME') homeSecondServeWon++;
+
+      if (pt.serveAttempt !== undefined) {
+        homeServeAttemptTotal++;
+        if (pt.serveAttempt === 1 && !isDoubleFaultPt) {
+          homeFirstServeIn++;
+          if (pt.pointWinnerSide === 'HOME') homeFirstServeWon++;
+        } else {
+          homeSecondServeTotal++;
+          if (pt.pointWinnerSide === 'HOME') homeSecondServeWon++;
+        }
       }
 
       if (pt.isBreakPoint) {
@@ -373,12 +397,16 @@ export function computePeriodTeamComparison(
     } else {
       awayServeTotal++;
       if (pt.pointWinnerSide === 'AWAY') awayServeWon++;
-      if (attempt === 1 && !isDoubleFaultPt) {
-        awayFirstServeIn++;
-        if (pt.pointWinnerSide === 'AWAY') awayFirstServeWon++;
-      } else {
-        awaySecondServeTotal++;
-        if (pt.pointWinnerSide === 'AWAY') awaySecondServeWon++;
+
+      if (pt.serveAttempt !== undefined) {
+        awayServeAttemptTotal++;
+        if (pt.serveAttempt === 1 && !isDoubleFaultPt) {
+          awayFirstServeIn++;
+          if (pt.pointWinnerSide === 'AWAY') awayFirstServeWon++;
+        } else {
+          awaySecondServeTotal++;
+          if (pt.pointWinnerSide === 'AWAY') awaySecondServeWon++;
+        }
       }
 
       if (pt.isBreakPoint) {
@@ -414,6 +442,10 @@ export function computePeriodTeamComparison(
   const pct = (num: number, den: number) => (den > 0 ? Math.round((num / den) * 100) : 0);
 
   return {
+    hasServeAttemptData,
+    hasRallyLengthData,
+    hasZoneData,
+    hasCourtCoordsData,
     pointsWon: { home: homePointsWon, away: awayPointsWon },
     winners: { home: homeWinners, away: awayWinners },
     aces: { home: homeAces, away: awayAces },
@@ -423,10 +455,10 @@ export function computePeriodTeamComparison(
     doubleFaults: { home: homeDoubleFaults, away: awayDoubleFaults },
     diff: { home: homeWinners - homeUE, away: awayWinners - awayUE },
     firstServeInPct: {
-      home: pct(homeFirstServeIn, homeServeTotal),
-      away: pct(awayFirstServeIn, awayServeTotal),
-      homeRaw: `${homeFirstServeIn}/${homeServeTotal}`,
-      awayRaw: `${awayFirstServeIn}/${awayServeTotal}`,
+      home: pct(homeFirstServeIn, homeServeAttemptTotal),
+      away: pct(awayFirstServeIn, awayServeAttemptTotal),
+      homeRaw: `${homeFirstServeIn}/${homeServeAttemptTotal}`,
+      awayRaw: `${awayFirstServeIn}/${awayServeAttemptTotal}`,
     },
     firstServeWonPct: {
       home: pct(homeFirstServeWon, homeFirstServeIn),
@@ -467,7 +499,7 @@ export function computePeriodTeamComparison(
     zonePointsWon,
     overheadWinners: { home: homeOverheadW, away: awayOverheadW },
     netVolleyWinners: { home: homeVolleyW, away: awayVolleyW },
-    avgRallyLength: pts.length > 0 ? Math.round((totalRally / pts.length) * 10) / 10 : 0,
+    avgRallyLength: rallyCount > 0 ? Math.round((totalRally / rallyCount) * 10) / 10 : 0,
   };
 }
 
@@ -495,7 +527,6 @@ export function computePerformanceEvolution(
   ];
 
   pts.forEach((pt, idx) => {
-    // Forced Errors keep Net DIFF neutral (neither clean winner nor unforced error), matching pro padel DIFF
     const delta = pt.outcome === 'WINNER' ? 1 : pt.outcome === 'FORCED_ERROR' ? 0 : -1;
     playerDiffs[pt.actingSlot] += delta;
     if (pt.actingSide === 'HOME') homePairDiff += delta;
@@ -530,19 +561,7 @@ export interface LeagueStandingRow {
   avgServeWonPct: number;
 }
 
-const SEED_MATCH_IDS = new Set([
-  'ab139ee9-da71-436d-8597-8f6bb97b278b',
-  'ipl-skor-r2-t2',
-  'ipl-skor-r53-t3',
-  'ipl-skor-r66-t2',
-  'ipl-skor-r1-t3',
-  'ipl-skor-r52-t1',
-  'ipl-skor-r52-t2',
-  'ipl-skor-r60-t2',
-  'ipl-skor-r10-t2',
-  'ipl-skor-r2-w',
-  'ipl-skor-r4-w',
-]);
+const SEED_MATCH_IDS = new Set(['ab139ee9-da71-436d-8597-8f6bb97b278b']);
 
 export function computeLeagueStandings(
   teams: ClubTeam[],
@@ -649,15 +668,15 @@ export interface LeaguePlayerAggregate {
   name: string;
   clubId: string;
   clubName: string;
-  role: string;
+  courtSideLabel: string;
   matchesPlayed: number;
   mvpCount: number;
   winners: number;
   unforcedErrors: number;
   diff: number;
-  signatureShot: ShotType;
+  signatureShot: ShotType | null;
   signatureShotCount: number;
-  mostCommonErrorDir: ErrorDirection;
+  mostCommonErrorDir: ErrorDirection | null;
   clutchDiff: number;
 }
 
@@ -671,7 +690,7 @@ export function computeLeaguePlayerLeaderboard(
       name: string;
       clubId: string;
       clubName: string;
-      role: string;
+      courtSideLabel: string;
       matchesPlayed: number;
       mvpCount: number;
       winners: number;
@@ -692,7 +711,7 @@ export function computeLeaguePlayerLeaderboard(
         name: ps.name,
         clubId: teamId,
         clubName: club ? club.name : ps.side === 'HOME' ? m.homeTeamName : m.awayTeamName,
-        role: ps.tacticalRole,
+        courtSideLabel: ps.courtSideLabel,
         matchesPlayed: 0,
         mvpCount: 0,
         winners: 0,
@@ -721,8 +740,8 @@ export function computeLeaguePlayerLeaderboard(
 
   return Array.from(byName.values())
     .map((item) => {
-      let bestShot: ShotType = 'Smash';
-      let bestShotCount = -1;
+      let bestShot: ShotType | null = null;
+      let bestShotCount = 0;
       for (const st of SHOT_TYPES) {
         const c = item.shotMap[st] || 0;
         if (c > bestShotCount) {
@@ -731,8 +750,8 @@ export function computeLeaguePlayerLeaderboard(
         }
       }
 
-      let worstDir: ErrorDirection = 'Net';
-      let worstDirCount = -1;
+      let worstDir: ErrorDirection | null = null;
+      let worstDirCount = 0;
       for (const ed of ERROR_DIRECTIONS) {
         const c = item.errDirMap[ed] || 0;
         if (c > worstDirCount) {
@@ -745,14 +764,14 @@ export function computeLeaguePlayerLeaderboard(
         name: item.name,
         clubId: item.clubId,
         clubName: item.clubName,
-        role: item.role,
+        courtSideLabel: item.courtSideLabel,
         matchesPlayed: item.matchesPlayed,
         mvpCount: item.mvpCount,
         winners: item.winners,
         unforcedErrors: item.unforcedErrors,
         diff: item.winners - item.unforcedErrors,
         signatureShot: bestShot,
-        signatureShotCount: Math.max(0, bestShotCount),
+        signatureShotCount: bestShotCount,
         mostCommonErrorDir: worstDir,
         clutchDiff: item.clutchDiff,
       };
@@ -762,6 +781,7 @@ export function computeLeaguePlayerLeaderboard(
 
 export interface TeamTacticalDossier {
   team: ClubTeam;
+  hasPadlStatsData: boolean;
   matchesCount: number;
   totalPointsPlayed: number;
   winnersPerMatch: number;
@@ -796,6 +816,42 @@ export function computeTeamTacticalDossier(
     (m) => m.homeTeamId === team.id || m.awayTeamId === team.id
   );
 
+  const errDirs: Record<ErrorDirection, number> = ERROR_DIRECTIONS.reduce(
+    (a, d) => ({ ...a, [d]: 0 }),
+    {} as Record<ErrorDirection, number>
+  );
+
+  if (teamMatches.length === 0) {
+    return {
+      team,
+      hasPadlStatsData: false,
+      matchesCount: 0,
+      totalPointsPlayed: 0,
+      winnersPerMatch: 0,
+      uePerMatch: 0,
+      avgDiffPerMatch: 0,
+      servePointsWonPct: 0,
+      serviceGamesHoldPct: 0,
+      breakPointConversionPct: 0,
+      leftSideWinners: 0,
+      leftSideUE: 0,
+      rightSideWinners: 0,
+      rightSideUE: 0,
+      topWeapons: [],
+      topErrorLeaks: [],
+      errorDirections: errDirs,
+      set3WinPct: 0,
+      radarAxes: {
+        aerialPower: 0,
+        netPrecision: 0,
+        errorDiscipline: 0,
+        serveDominance: 0,
+        breakClutch: 0,
+        staminaSet3: 0,
+      },
+    };
+  }
+
   let totalPts = 0;
   let totalW = 0;
   let totalUE = 0;
@@ -820,10 +876,6 @@ export function computeTeamTacticalDossier(
   const leakCounts: Record<ShotType, number> = SHOT_TYPES.reduce(
     (a, s) => ({ ...a, [s]: 0 }),
     {} as Record<ShotType, number>
-  );
-  const errDirs: Record<ErrorDirection, number> = ERROR_DIRECTIONS.reduce(
-    (a, d) => ({ ...a, [d]: 0 }),
-    {} as Record<ErrorDirection, number>
   );
 
   for (const m of teamMatches) {
@@ -867,43 +919,46 @@ export function computeTeamTacticalDossier(
     }
   }
 
-  const mCount = Math.max(1, teamMatches.length);
-  const servePointsWonPct = srvPtsTot > 0 ? Math.round((srvPtsWon / srvPtsTot) * 100) : 55;
-  const serviceGamesHoldPct = srvGamesTot > 0 ? Math.round((srvGamesWon / srvGamesTot) * 100) : 65;
-  const breakPointConversionPct = bpChances > 0 ? Math.round((bpConv / bpChances) * 100) : 35;
-  const set3WinPct = set3PtsTot > 0 ? Math.round((set3PtsWon / set3PtsTot) * 100) : 54;
+  const mCount = teamMatches.length;
+  const servePointsWonPct = srvPtsTot > 0 ? Math.round((srvPtsWon / srvPtsTot) * 100) : 0;
+  const serviceGamesHoldPct = srvGamesTot > 0 ? Math.round((srvGamesWon / srvGamesTot) * 100) : 0;
+  const breakPointConversionPct = bpChances > 0 ? Math.round((bpConv / bpChances) * 100) : 0;
+  const set3WinPct = set3PtsTot > 0 ? Math.round((set3PtsWon / set3PtsTot) * 100) : 0;
 
   const topWeapons = SHOT_TYPES.map((shot) => ({ shot, count: weaponCounts[shot] }))
+    .filter((x) => x.count > 0)
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
 
   const topErrorLeaks = SHOT_TYPES.map((shot) => ({ shot, count: leakCounts[shot] }))
+    .filter((x) => x.count > 0)
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
 
-  const overheadShare =
-    (weaponCounts['Smash'] +
-      weaponCounts['Smash for 3'] +
-      weaponCounts['Smash for 4'] +
-      weaponCounts['Smash Traída'] +
-      weaponCounts['Vibora'] +
-      weaponCounts['Bandeja'] +
-      weaponCounts['Counter Smash']) /
-    Math.max(1, totalW);
+  const overheadWinners =
+    weaponCounts['Smash'] +
+    weaponCounts['Smash for 3'] +
+    weaponCounts['Smash for 4'] +
+    weaponCounts['Smash Traída'] +
+    weaponCounts['Vibora'] +
+    weaponCounts['Bandeja'] +
+    weaponCounts['Counter Smash'] +
+    weaponCounts['Rulo'] +
+    weaponCounts['Gancho'];
 
-  const volleyShare =
-    (weaponCounts['Forehand Volley'] +
-      weaponCounts['Backhand Volley'] +
-      weaponCounts['Block Volley'] +
-      weaponCounts['Drop Shot (Dejada)']) /
-    Math.max(1, totalW);
+  const volleyWinners =
+    weaponCounts['Forehand Volley'] +
+    weaponCounts['Backhand Volley'] +
+    weaponCounts['Block Volley'] +
+    weaponCounts['Drop Shot (Dejada)'] +
+    weaponCounts['Dormilona'];
 
-  const clamp = (n: number) => Math.max(25, Math.min(98, Math.round(n)));
-  void CORE_DIRECTIONAL_ERRORS;
+  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
   return {
     team,
-    matchesCount: teamMatches.length,
+    hasPadlStatsData: true,
+    matchesCount: mCount,
     totalPointsPlayed: totalPts,
     winnersPerMatch: Math.round((totalW / mCount) * 10) / 10,
     uePerMatch: Math.round((totalUE / mCount) * 10) / 10,
@@ -919,13 +974,14 @@ export function computeTeamTacticalDossier(
     topErrorLeaks,
     errorDirections: errDirs,
     set3WinPct,
+    // Strictly actual percentages from recorded rallies — zero arbitrary offsets
     radarAxes: {
-      aerialPower: clamp(45 + overheadShare * 72),
-      netPrecision: clamp(50 + volleyShare * 115),
-      errorDiscipline: clamp(92 - (totalUE / Math.max(1, totalPts)) * 145),
-      serveDominance: clamp(servePointsWonPct * 1.18),
-      breakClutch: clamp(36 + breakPointConversionPct * 0.95),
-      staminaSet3: clamp(set3WinPct * 1.22),
+      aerialPower: totalW > 0 ? clamp((overheadWinners / totalW) * 100) : 0,
+      netPrecision: totalW > 0 ? clamp((volleyWinners / totalW) * 100) : 0,
+      errorDiscipline: totalPts > 0 ? clamp((1 - totalUE / totalPts) * 100) : 0,
+      serveDominance: clamp(servePointsWonPct),
+      breakClutch: clamp(breakPointConversionPct),
+      staminaSet3: clamp(set3WinPct),
     },
   };
 }

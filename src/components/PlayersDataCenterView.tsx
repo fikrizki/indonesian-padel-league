@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, RotateCcw, Search, Star, Upload } from 'lucide-react';
+import { Download, Info, RotateCcw, Search, Star, Upload } from 'lucide-react';
 import type { ClubTeam, MatchRecord } from '../types/padel';
 import { computeLeaguePlayerLeaderboard } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -40,6 +40,11 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
       return true;
     });
   }, [leaderboard, clubFilter, searchQuery]);
+
+  const selectedClubObj = useMemo(
+    () => (clubFilter === 'ALL' ? null : teams.find((tm) => tm.id === clubFilter) || null),
+    [teams, clubFilter]
+  );
 
   const handleExportFullLeagueJson = () => {
     const payload = JSON.stringify(matches, null, 2);
@@ -92,7 +97,7 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
             `"${pt.shotType}"`,
             pt.errorDirection || '',
             pt.isBreakPoint ? 'YES' : 'NO',
-            pt.rallyLength,
+            pt.rallyLength ?? '',
           ].join(',')
         );
       }
@@ -144,12 +149,15 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
             <h1 className="font-serif-display text-2xl font-semibold text-[#1E2420]">
-              {t('Catatan individu pemain', 'Player performance directory')} ({leaderboard.length})
+              {t(
+                `Statistik pukulan pemain tercatat (${leaderboard.length})`,
+                `Recorded player stroke statistics (${leaderboard.length})`
+              )}
             </h1>
             <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
               {t(
-                'Ringkasan kontribusi pukulan winner, tingkat kesalahan sendiri, serta pukulan andalan tiap pemain dari laga yang telah direkam.',
-                'Individual winners, unforced error discipline, and signature strokes aggregated across recorded matches.'
+                'Hanya memuat pemain dari pertandingan yang memiliki rekaman poin PadlStats (tanpa estimasi untuk pemain yang belum direkam).',
+                'Includes strictly players from matches with recorded PadlStats point logs (zero estimated stats for unrecorded players).'
               )}
             </p>
           </div>
@@ -182,78 +190,127 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-[#E8E2D8] text-[#68706A] font-semibold">
-                <th className="py-3 px-3 text-center w-10">#</th>
-                <th className="py-3 px-4">{t('Pemain & sisi lapangan', 'Player & court side')}</th>
-                <th className="py-3 px-3">{t('Klub', 'Club')}</th>
-                <th className="py-3 px-3 text-center">{t('Laga', 'Matches')}</th>
-                <th className="py-3 px-3 text-center">MVP</th>
-                <th className="py-3 px-3 text-center">{t('Winner', 'Winners')}</th>
-                <th className="py-3 px-3 text-center">{t('Salah sendiri', 'Unforced err')}</th>
-                <th className="py-3 px-3 text-center">{t('Selisih', 'Net diff')}</th>
-                <th className="py-3 px-3">{t('Pukulan andalan', 'Signature shot')}</th>
-                <th className="py-3 px-3">{t('Arah error tersering', 'Common miss')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F0EBE1]">
-              {filteredPlayers.map((p, idx) => (
-                <tr key={`${p.name}-${p.clubId}`} className="hover:bg-[#FAF8F4]">
-                  <td className="py-3.5 px-3 text-center font-serif-display text-sm font-semibold">
-                    {idx + 1}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <div className="font-semibold text-sm text-[#1E2420]">{p.name}</div>
-                    <div className="text-xs text-[#68706A]">{p.role}</div>
-                  </td>
-                  <td className="py-3.5 px-3 text-[#3E4640] font-medium">{p.clubName}</td>
-                  <td className="py-3.5 px-3 text-center font-mono-num">{p.matchesPlayed}</td>
-                  <td className="py-3.5 px-3 text-center">
-                    {p.mvpCount > 0 ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDF4E3] text-[#9A6B19] text-xs font-semibold">
-                        <Star className="w-3 h-3 fill-[#C98A2C] text-[#C98A2C]" />
-                        {p.mvpCount}×
-                      </span>
-                    ) : (
-                      <span className="text-[#9A9F9B]">—</span>
-                    )}
-                  </td>
-                  <td className="py-3.5 px-3 text-center font-mono-num text-[#216E4E] font-semibold">
-                    {p.winners}
-                  </td>
-                  <td className="py-3.5 px-3 text-center font-mono-num text-[#B84A32] font-semibold">
-                    {p.unforcedErrors}
-                  </td>
-                  <td className="py-3.5 px-3 text-center font-mono-num">
+        {filteredPlayers.length === 0 ? (
+          <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-6 space-y-4 text-xs">
+            <div className="flex items-start gap-2.5 text-[#525A54]">
+              <Info className="w-4 h-4 text-[#8C7A4B] shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-[#1E2420] block mb-0.5">
+                  {t(
+                    'Belum ada statistik pukulan PadlStats untuk filter ini',
+                    'No PadlStats stroke statistics recorded for this filter yet'
+                  )}
+                </strong>
+                {t(
+                  'Rekaman poin PadlStats saat ini baru mencakup pemain dari laga BELIO MIDNIGHT BORNEO vs YASIKA PADEL CLUB.',
+                  'Recorded PadlStats point logs currently cover players from BELIO MIDNIGHT BORNEO vs YASIKA PADEL CLUB.'
+                )}
+              </div>
+            </div>
+
+            {selectedClubObj && (
+              <div className="pt-3 border-t border-[#E5DFD3] space-y-2.5">
+                <div className="font-semibold text-[#1E2420]">
+                  {t(
+                    `Daftar skuad resmi ${selectedClubObj.name} di SkorApp:`,
+                    `Official SkorApp squad roster for ${selectedClubObj.name}:`
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[...selectedClubObj.menRoster, ...selectedClubObj.womenRoster].map((pl) => (
                     <span
-                      className={`px-2.5 py-0.5 rounded-full font-semibold ${
-                        p.diff > 0
-                          ? 'bg-[#DCE7DF] text-[#1D402E]'
-                          : p.diff < 0
-                            ? 'bg-[#FBEAE5] text-[#B84A32]'
-                            : 'bg-[#EFEAE0] text-[#525A54]'
-                      }`}
+                      key={pl}
+                      className="px-3 py-1 rounded-full bg-white border border-[#E5DFD3] text-[#1E2420] font-medium"
                     >
-                      {p.diff > 0 ? `+${p.diff}` : p.diff}
+                      {pl}
                     </span>
-                  </td>
-                  <td className="py-3.5 px-3">
-                    <span className="px-2.5 py-1 rounded-full bg-[#EFF5F1] text-[#214232] text-xs font-medium">
-                      {p.signatureShot} ({p.signatureShotCount})
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-3">
-                    <span className="px-2.5 py-1 rounded-full bg-[#FAF2EE] text-[#9E4731] text-xs font-medium">
-                      {formatErrorReason(p.mostCommonErrorDir)}
-                    </span>
-                  </td>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-[#E8E2D8] text-[#68706A] font-semibold">
+                  <th className="py-3 px-3 text-center w-10">#</th>
+                  <th className="py-3 px-4">{t('Pemain & posisi tercatat', 'Player & logged slot')}</th>
+                  <th className="py-3 px-3">{t('Klub', 'Club')}</th>
+                  <th className="py-3 px-3 text-center">{t('Laga', 'Matches')}</th>
+                  <th className="py-3 px-3 text-center">MVP</th>
+                  <th className="py-3 px-3 text-center">{t('Winner', 'Winners')}</th>
+                  <th className="py-3 px-3 text-center">{t('Salah sendiri', 'Unforced err')}</th>
+                  <th className="py-3 px-3 text-center">{t('Selisih', 'Net diff')}</th>
+                  <th className="py-3 px-3">{t('Winner terbanyak', 'Top winner shot')}</th>
+                  <th className="py-3 px-3">{t('Arah error tersering', 'Common miss')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-[#F0EBE1]">
+                {filteredPlayers.map((p, idx) => (
+                  <tr key={`${p.name}-${p.clubId}`} className="hover:bg-[#FAF8F4]">
+                    <td className="py-3.5 px-3 text-center font-serif-display text-sm font-semibold">
+                      {idx + 1}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="font-semibold text-sm text-[#1E2420]">{p.name}</div>
+                      <div className="text-xs text-[#68706A]">{p.courtSideLabel}</div>
+                    </td>
+                    <td className="py-3.5 px-3 text-[#3E4640] font-medium">{p.clubName}</td>
+                    <td className="py-3.5 px-3 text-center font-mono-num">{p.matchesPlayed}</td>
+                    <td className="py-3.5 px-3 text-center">
+                      {p.mvpCount > 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDF4E3] text-[#9A6B19] text-xs font-semibold">
+                          <Star className="w-3 h-3 fill-[#C98A2C] text-[#C98A2C]" />
+                          {p.mvpCount}×
+                        </span>
+                      ) : (
+                        <span className="text-[#9A9F9B]">—</span>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-3 text-center font-mono-num text-[#216E4E] font-semibold">
+                      {p.winners}
+                    </td>
+                    <td className="py-3.5 px-3 text-center font-mono-num text-[#B84A32] font-semibold">
+                      {p.unforcedErrors}
+                    </td>
+                    <td className="py-3.5 px-3 text-center font-mono-num">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full font-semibold ${
+                          p.diff > 0
+                            ? 'bg-[#DCE7DF] text-[#1D402E]'
+                            : p.diff < 0
+                              ? 'bg-[#FBEAE5] text-[#B84A32]'
+                              : 'bg-[#EFEAE0] text-[#525A54]'
+                        }`}
+                      >
+                        {p.diff > 0 ? `+${p.diff}` : p.diff}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-3">
+                      {p.signatureShot ? (
+                        <span className="px-2.5 py-1 rounded-full bg-[#EFF5F1] text-[#214232] text-xs font-medium">
+                          {p.signatureShot} ({p.signatureShotCount})
+                        </span>
+                      ) : (
+                        <span className="text-[#9A9F9B]">—</span>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-3">
+                      {p.mostCommonErrorDir ? (
+                        <span className="px-2.5 py-1 rounded-full bg-[#FAF2EE] text-[#9E4731] text-xs font-medium">
+                          {formatErrorReason(p.mostCommonErrorDir)}
+                        </span>
+                      ) : (
+                        <span className="text-[#9A9F9B]">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* Open Data & Backup Shelf */}
@@ -265,8 +322,8 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
             </h2>
             <p className="text-xs sm:text-sm text-[#5B635D] mt-1 leading-relaxed">
               {t(
-                'Staf analis setiap klub dapat mengunduh seluruh tabel reli ke Excel/CSV untuk diolah lebih lanjut, atau bertukar file rekaman JSON antar perangkat.',
-                'Club analysts can export every logged rally to CSV/Excel for deeper research, or exchange JSON match files across devices.'
+                'Staf analis setiap klub dapat mengunduh seluruh tabel poin tercatat ke Excel/CSV atau memuat file rekaman JSON resmi antar perangkat.',
+                'Club analysts can export all recorded points to CSV/Excel or import verified JSON match files across devices.'
               )}
             </p>
             {importFeedback && (
@@ -312,7 +369,7 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-[#68706A] hover:text-[#1E2420] text-xs font-medium cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>{t('Kembalikan data awal', 'Reset sample data')}</span>
+              <span>{t('Kembalikan data resmi awal', 'Reset to official data')}</span>
             </button>
           </div>
         </div>

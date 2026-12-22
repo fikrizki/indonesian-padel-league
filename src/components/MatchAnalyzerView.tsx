@@ -112,6 +112,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
     [match, statsPeriod]
   );
 
+  const anyForcedErrorsInMatch = useMemo(
+    () => match.points.some((p) => p.outcome === 'FORCED_ERROR'),
+    [match.points]
+  );
+
   const hasSet3 = useMemo(() => match.points.some((p) => p.setNumber === 3), [match.points]);
 
   const filteredPoints = useMemo(() => {
@@ -185,8 +190,10 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
       pt.timestamp,
       pt.setNumber,
       pt.gameNumber,
-      `${pt.homePointScoreBefore}-${pt.awayPointScoreBefore}`,
-      match.players[pt.serverSlot].name,
+      pt.homePointScoreBefore !== undefined && pt.awayPointScoreBefore !== undefined
+        ? `${pt.homePointScoreBefore}-${pt.awayPointScoreBefore}`
+        : '',
+      pt.serverSlot ? `"${match.players[pt.serverSlot].name}"` : pt.servingSide,
       pt.isBreakPoint ? 'YES' : 'NO',
       `"${match.players[pt.actingSlot].name}"`,
       pt.actingSide,
@@ -194,11 +201,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
       pt.pointWinnerSide,
       `"${pt.shotType}"`,
       pt.errorDirection || '',
-      pt.rallyLength,
-      pt.coords.fromX,
-      pt.coords.fromY,
-      pt.coords.toX,
-      pt.coords.toY,
+      pt.rallyLength ?? '',
+      pt.coords?.fromX ?? '',
+      pt.coords?.fromY ?? '',
+      pt.coords?.toX ?? '',
+      pt.coords?.toY ?? '',
     ]);
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -293,7 +300,9 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
 
   const mostFrequentHomeErr = useMemo(() => {
     const sorted = Object.entries(errorDirectionComparison.home).sort((a, b) => b[1] - a[1]);
-    return sorted[0]?.[0] as (typeof ERROR_DIRECTIONS)[number] | undefined;
+    return sorted[0] && sorted[0][1] > 0
+      ? (sorted[0][0] as (typeof ERROR_DIRECTIONS)[number])
+      : undefined;
   }, [errorDirectionComparison.home]);
 
   return (
@@ -383,10 +392,18 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
             </h1>
             <div className="text-xs sm:text-sm text-[#525A54] flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-semibold text-[#214232]">{match.category}</span>
-              <span>·</span>
-              <span>{match.venue}</span>
-              <span>·</span>
-              <span>{match.session}</span>
+              {match.venue && (
+                <>
+                  <span>·</span>
+                  <span>{match.venue}</span>
+                </>
+              )}
+              {match.session && (
+                <>
+                  <span>·</span>
+                  <span>{match.session}</span>
+                </>
+              )}
               <span>·</span>
               <span className="text-[#68706A]">
                 {t('Pencatat:', 'Scorer:')} <strong>{match.officialScorer}</strong>
@@ -521,9 +538,14 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
               </strong>
             </span>
             <span>
-              {match.points.length} {t('poin tercatat', 'points logged')} ·{' '}
-              {t('Rata-rata reli', 'Avg rally')} <strong>{teamStats.avgRallyLength}</strong>{' '}
-              {t('pukulan', 'shots')}
+              {match.points.length} {t('poin tercatat', 'points logged')}
+              {teamStats.hasRallyLengthData && (
+                <>
+                  {' '}
+                  · {t('Rata-rata reli', 'Avg rally')} <strong>{teamStats.avgRallyLength}</strong>{' '}
+                  {t('pukulan', 'shots')}
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -571,7 +593,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                         <h3 className="font-semibold text-base text-[#1E2420]">{ps.name}</h3>
                       </div>
                       <div className="text-xs text-[#68706A] mt-0.5">
-                        {ps.courtSideLabel} · {ps.tacticalRole}
+                        {ps.courtSideLabel}
                       </div>
                     </div>
 
@@ -591,7 +613,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
+                  <div
+                    className={`grid ${
+                      anyForcedErrorsInMatch ? 'grid-cols-3' : 'grid-cols-2'
+                    } gap-2`}
+                  >
                     <div>
                       <div className="text-lg font-semibold text-[#216E4E] leading-tight">
                         {ps.winners}
@@ -600,14 +626,16 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                         {t('Winner', 'Winners')}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-lg font-semibold text-[#2B6CB0] leading-tight">
-                        {ps.forcedErrorsInduced}
+                    {anyForcedErrorsInMatch && (
+                      <div>
+                        <div className="text-lg font-semibold text-[#2B6CB0] leading-tight">
+                          {ps.forcedErrorsInduced}
+                        </div>
+                        <div className="text-[11px] text-[#68706A]">
+                          {t('Tekanan lawan', 'Forced gen')}
+                        </div>
                       </div>
-                      <div className="text-[11px] text-[#68706A]">
-                        {t('Tekanan lawan', 'Forced gen')}
-                      </div>
-                    </div>
+                    )}
                     <div>
                       <div className="text-lg font-semibold text-[#B84A32] leading-tight">
                         {ps.unforcedErrors}
@@ -747,15 +775,16 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                     teamStats.breakPoints.homeConv,
                     teamStats.breakPoints.awayConv
                   )}
-                  {renderStatComparisonRow(
-                    t('Servis pertama masuk', '1st serve in %'),
-                    `${teamStats.firstServeInPct.home}%`,
-                    `${teamStats.firstServeInPct.away}%`,
-                    teamStats.firstServeInPct.home,
-                    teamStats.firstServeInPct.away,
-                    false,
-                    `${t('Menang 1st srv:', '1st srv won:')} ${teamStats.firstServeWonPct.home}% vs ${teamStats.firstServeWonPct.away}%`
-                  )}
+                  {teamStats.hasServeAttemptData &&
+                    renderStatComparisonRow(
+                      t('Servis pertama masuk', '1st serve in %'),
+                      `${teamStats.firstServeInPct.home}%`,
+                      `${teamStats.firstServeInPct.away}%`,
+                      teamStats.firstServeInPct.home,
+                      teamStats.firstServeInPct.away,
+                      false,
+                      `${t('Menang 1st srv:', '1st srv won:')} ${teamStats.firstServeWonPct.home}% vs ${teamStats.firstServeWonPct.away}%`
+                    )}
                   {(teamStats.forcedErrorsWon.home > 0 || teamStats.forcedErrorsWon.away > 0) &&
                     renderStatComparisonRow(
                       t('Poin dari tekanan (Forced)', 'Forced errors won'),
@@ -797,38 +826,45 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
             <div className="text-xs font-semibold text-[#214232]">
-              {t('Ruang tonton & peta lapangan', 'Video review & court map')}
+              {t('Ruang tonton & diagram lapangan', 'Video review & court diagram')}
             </div>
             <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-[#1E2420] mt-0.5">
-              {t(
-                'Arah jatuhnya bola di lapangan 20×10m & rekaman siaran',
-                '20×10m ball placement & broadcast video sync'
-              )}
+              {teamStats.hasCourtCoordsData
+                ? t(
+                    'Arah jatuhnya bola di lapangan 20×10m & rekaman siaran',
+                    '20×10m ball placement & broadcast video sync'
+                  )
+                : t(
+                    'Posisi pemain di lapangan 20×10m & tautan siaran video',
+                    '20×10m player slots & broadcast video link'
+                  )}
             </h2>
           </div>
 
-          <div className="inline-flex items-center bg-[#F3EFE7] p-1 rounded-full border border-[#E5DFD3]">
-            {(
-              [
-                { key: 'SHOT_MAP', label: t('Arah pukulan', 'Shot paths') },
-                { key: 'HEATMAP', label: t('Peta kepadatan', 'Zone density') },
-                { key: 'REPLAY', label: t('Simulasi reli', 'Point replay') },
-              ] as const
-            ).map((m) => (
-              <button
-                key={m.key}
-                type="button"
-                onClick={() => setCourtMode(m.key)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                  courtMode === m.key
-                    ? 'bg-white text-[#1E2420] shadow-xs'
-                    : 'text-[#68706A] hover:text-[#1E2420]'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
+          {teamStats.hasCourtCoordsData && (
+            <div className="inline-flex items-center bg-[#F3EFE7] p-1 rounded-full border border-[#E5DFD3]">
+              {(
+                [
+                  { key: 'SHOT_MAP', label: t('Arah pukulan', 'Shot paths') },
+                  { key: 'HEATMAP', label: t('Peta kepadatan', 'Zone density') },
+                  { key: 'REPLAY', label: t('Simulasi reli', 'Point replay') },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => setCourtMode(m.key)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    courtMode === m.key
+                      ? 'bg-white text-[#1E2420] shadow-xs'
+                      : 'text-[#68706A] hover:text-[#1E2420]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
@@ -982,10 +1018,12 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
               )}
             </div>
 
-            {/* Error Directions + Rally Length & Zone Breakdown */}
+            {/* Error Directions (+ Rally Length & Zone Breakdown ONLY when recorded) */}
             <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-4">
               <h3 className="font-semibold text-sm text-[#1E2420]">
-                {t('Rincian arah bola mati & fase reli', 'Miss directions & rally phases')}
+                {teamStats.hasRallyLengthData || teamStats.hasZoneData
+                  ? t('Rincian arah bola mati & fase reli', 'Miss directions & rally phases')
+                  : t('Rincian arah bola mati (Error Directions)', 'Error directions breakdown')}
               </h3>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1017,76 +1055,82 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                 })}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="bg-white rounded-xl border border-[#EAE4D9] p-3.5">
-                  <div className="font-semibold text-[#1E2420] mb-2">
-                    {t('Poin menang menurut durasi reli', 'Points won by rally length')}
-                  </div>
-                  <div className="space-y-1.5 font-mono-num text-[11.5px]">
-                    <div className="flex justify-between">
-                      <span className="text-[#68706A]">
-                        {t('Cepat (1–4 pukulan)', 'Quick (1–4 shots)')}
-                      </span>
-                      <strong>
-                        {teamStats.rallyPhases.short1to4.home} –{' '}
-                        {teamStats.rallyPhases.short1to4.away}
-                      </strong>
+              {(teamStats.hasRallyLengthData || teamStats.hasZoneData) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  {teamStats.hasRallyLengthData && (
+                    <div className="bg-white rounded-xl border border-[#EAE4D9] p-3.5">
+                      <div className="font-semibold text-[#1E2420] mb-2">
+                        {t('Poin menang menurut durasi reli', 'Points won by rally length')}
+                      </div>
+                      <div className="space-y-1.5 font-mono-num text-[11.5px]">
+                        <div className="flex justify-between">
+                          <span className="text-[#68706A]">
+                            {t('Cepat (1–4 pukulan)', 'Quick (1–4 shots)')}
+                          </span>
+                          <strong>
+                            {teamStats.rallyPhases.short1to4.home} –{' '}
+                            {teamStats.rallyPhases.short1to4.away}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[#68706A]">
+                            {t('Menengah (5–8)', 'Medium (5–8)')}
+                          </span>
+                          <strong>
+                            {teamStats.rallyPhases.medium5to8.home} –{' '}
+                            {teamStats.rallyPhases.medium5to8.away}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[#68706A]">
+                            {t('Panjang (9+ pukulan)', 'Extended (9+ shots)')}
+                          </span>
+                          <strong>
+                            {teamStats.rallyPhases.long9plus.home} –{' '}
+                            {teamStats.rallyPhases.long9plus.away}
+                          </strong>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#68706A]">
-                        {t('Menengah (5–8)', 'Medium (5–8)')}
-                      </span>
-                      <strong>
-                        {teamStats.rallyPhases.medium5to8.home} –{' '}
-                        {teamStats.rallyPhases.medium5to8.away}
-                      </strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#68706A]">
-                        {t('Panjang (9+ pukulan)', 'Extended (9+ shots)')}
-                      </span>
-                      <strong>
-                        {teamStats.rallyPhases.long9plus.home} –{' '}
-                        {teamStats.rallyPhases.long9plus.away}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
+                  )}
 
-                <div className="bg-white rounded-xl border border-[#EAE4D9] p-3.5">
-                  <div className="font-semibold text-[#1E2420] mb-2">
-                    {t('Poin menang menurut zona lapangan', 'Points won by court zone')}
-                  </div>
-                  <div className="space-y-1.5 font-mono-num text-[11.5px]">
-                    <div className="flex justify-between">
-                      <span className="text-[#68706A]">{t('Depan net', 'Net zone')}</span>
-                      <strong>
-                        {teamStats.zonePointsWon.NET_ZONE.home} –{' '}
-                        {teamStats.zonePointsWon.NET_ZONE.away}
-                      </strong>
+                  {teamStats.hasZoneData && (
+                    <div className="bg-white rounded-xl border border-[#EAE4D9] p-3.5">
+                      <div className="font-semibold text-[#1E2420] mb-2">
+                        {t('Poin menang menurut zona lapangan', 'Points won by court zone')}
+                      </div>
+                      <div className="space-y-1.5 font-mono-num text-[11.5px]">
+                        <div className="flex justify-between">
+                          <span className="text-[#68706A]">{t('Depan net', 'Net zone')}</span>
+                          <strong>
+                            {teamStats.zonePointsWon.NET_ZONE.home} –{' '}
+                            {teamStats.zonePointsWon.NET_ZONE.away}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[#68706A]">{t('Area transisi', 'Transition')}</span>
+                          <strong>
+                            {teamStats.zonePointsWon.TRANSITION_ZONE.home} –{' '}
+                            {teamStats.zonePointsWon.TRANSITION_ZONE.away}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[#68706A]">
+                            {t('Kaca belakang & luar', 'Back glass & door')}
+                          </span>
+                          <strong>
+                            {teamStats.zonePointsWon.BACK_DEFENSE.home +
+                              teamStats.zonePointsWon.OUT_OF_COURT.home}{' '}
+                            –{' '}
+                            {teamStats.zonePointsWon.BACK_DEFENSE.away +
+                              teamStats.zonePointsWon.OUT_OF_COURT.away}
+                          </strong>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#68706A]">{t('Area transisi', 'Transition')}</span>
-                      <strong>
-                        {teamStats.zonePointsWon.TRANSITION_ZONE.home} –{' '}
-                        {teamStats.zonePointsWon.TRANSITION_ZONE.away}
-                      </strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#68706A]">
-                        {t('Kaca belakang & luar', 'Back glass & door')}
-                      </span>
-                      <strong>
-                        {teamStats.zonePointsWon.BACK_DEFENSE.home +
-                          teamStats.zonePointsWon.OUT_OF_COURT.home}{' '}
-                        –{' '}
-                        {teamStats.zonePointsWon.BACK_DEFENSE.away +
-                          teamStats.zonePointsWon.OUT_OF_COURT.away}
-                      </strong>
-                    </div>
-                  </div>
+                  )}
                 </div>
-              </div>
+              )}
 
               {match.serviceOrder && match.serviceOrder.some(Boolean) && (
                 <div className="bg-white rounded-xl border border-[#EAE4D9] p-3.5 text-xs">
@@ -1115,8 +1159,8 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                 </div>
                 <p className="text-xs text-[#374B5E] leading-relaxed">
                   {t(
-                    `Menghasilkan ${teamStats.winners.home} winner (${teamStats.overheadWinners.home} dari pukulan atas), dengan ${teamStats.unforcedErrors.home} salah sendiri (paling sering: ${formatErrorReason(mostFrequentHomeErr)}). Poin servis terjaga di ${teamStats.pointsWonOnServePct.home}%.`,
-                    `Produced ${teamStats.winners.home} winners (${teamStats.overheadWinners.home} overheads) against ${teamStats.unforcedErrors.home} unforced errors (most frequent: ${formatErrorReason(mostFrequentHomeErr)}). Won ${teamStats.pointsWonOnServePct.home}% of service points.`
+                    `Menghasilkan ${teamStats.winners.home} winner (${teamStats.overheadWinners.home} dari pukulan atas), dengan ${teamStats.unforcedErrors.home} salah sendiri${mostFrequentHomeErr ? ` (paling sering: ${formatErrorReason(mostFrequentHomeErr)})` : ''}. Poin servis terjaga di ${teamStats.pointsWonOnServePct.home}%.`,
+                    `Produced ${teamStats.winners.home} winners (${teamStats.overheadWinners.home} overheads) against ${teamStats.unforcedErrors.home} unforced errors${mostFrequentHomeErr ? ` (most frequent: ${formatErrorReason(mostFrequentHomeErr)})` : ''}. Won ${teamStats.pointsWonOnServePct.home}% of service points.`
                   )}
                 </p>
               </div>
@@ -1483,8 +1527,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                       ? ` · ${t('Tekanan oleh', 'Forced by')} ${match.players[pt.forcedBySlot].shortName}`
                       : ''}
                     {pt.serveAttempt ? ` · ${pt.serveAttempt === 1 ? '1st' : '2nd'} serve` : ''} ·{' '}
-                    Set {pt.setNumber}, Game {pt.gameNumber} ({pt.homePointScoreBefore}–
-                    {pt.awayPointScoreBefore})
+                    {pt.actingSide} → {pt.pointWinnerSide} · Set {pt.setNumber} · Game{' '}
+                    {pt.gameNumber}
+                    {pt.homePointScoreBefore !== undefined && pt.awayPointScoreBefore !== undefined
+                      ? ` (${pt.homePointScoreBefore}–${pt.awayPointScoreBefore})`
+                      : ''}
                   </div>
                 </div>
 
