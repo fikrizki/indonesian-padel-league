@@ -22,20 +22,35 @@ const output = new Writable({
   },
 });
 const rl = createInterface({ input: process.stdin, output, terminal: Boolean(process.stdin.isTTY) });
-const lines = rl[Symbol.asyncIterator]();
+// On a keyboard, Enter pressed before a question is on screen (or pasted along with a password)
+// must not count as the answer to it. Piped input is queued instead.
+const queue = [];
+let waiting = null;
+let closed = false;
+rl.on('line', (line) => {
+  if (waiting) {
+    waiting(line);
+    waiting = null;
+  } else if (!process.stdin.isTTY) queue.push(line);
+});
+rl.on('close', () => {
+  closed = true;
+  waiting?.(null);
+});
 const ask = async (question, secret = false) => {
   process.stdout.write(question);
   hidden = secret;
-  const { value, done } = await lines.next();
+  const line = queue.length ? queue.shift() : closed ? null : await new Promise((resolve) => (waiting = resolve));
   hidden = false;
   if (secret) process.stdout.write('\n');
-  if (done) throw new Error('Dibatalkan.');
-  return secret ? value : value.trim();
+  if (line === null) throw new Error('Dibatalkan.');
+  return secret ? line : line.trim();
 };
 
 const connect = async () => {
   for (let left = 3; left > 0; left--) {
-    const password = await ask('Password database Supabase (tidak terlihat saat diketik): ', true);
+    let password = '';
+    while (!password) password = await ask('Password database Supabase (tidak terlihat saat diketik): ', true);
     const db = new pg.Client({
       host, port: Number(process.env.DB_PORT ?? 5432), database: 'postgres', password,
       user: local ? 'postgres' : `postgres.${ref}`, connectionTimeoutMillis: 15_000,
@@ -56,8 +71,13 @@ const findUser = async (db, email) =>
   (await db.query('select id from auth.users where lower(email) = lower($1)', [email])).rows[0]?.id;
 
 const setupScorer = async (db) => {
-  const email = await ask('\nEmail pencatat skor (Enter untuk lewati): ');
-  if (!email) return console.log('Dilewati. Jalankan perintah ini lagi kapan saja untuk menambah pencatat.');
+  let email = '';
+  while (!/^\S+@\S+\.\S+$/.test(email)) {
+    email = await ask('\nEmail pencatat skor (ketik "lewati" kalau belum perlu): ');
+    if (email.toLowerCase() === 'lewati') {
+      return console.log('Dilewati. Jalankan perintah ini lagi kapan saja untuk menambah pencatat.');
+    }
+  }
   if (!(await findUser(db, email))) {
     let password = '';
     while (password.length < 8) password = await ask('Buat password untuk akun ini (minimal 8 karakter): ', true);
