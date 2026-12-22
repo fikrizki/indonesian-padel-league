@@ -3,6 +3,7 @@ import { Plus, Tv } from 'lucide-react';
 import type { ClubTeam, CourtSlot, MatchRecord, UpcomingLeagueFixture } from '../types/padel';
 import { parseClockInputToSeconds, parseYouTubeUrl } from '../utils/youtubeUtils';
 import { positionOf } from '../utils/padelScoring';
+import { homeVenueOf, venueHint } from '../data/homeVenues';
 import { useLanguage } from '../i18n/LanguageContext';
 import { LiveScorer } from './LiveScorer';
 
@@ -71,7 +72,9 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
     prefilledFixture?.tieLabel.split(' · ')[0] || 'TIE 1'
   );
   const [category, setCategory] = useState<MatchRecord['category']>(initialDiv);
-  const [venue, setVenue] = useState('Bandeja Padel Arena, Jakarta');
+  // Null until typed by hand: the venue then follows the home club.
+  const [typedVenue, setTypedVenue] = useState<string | null>(null);
+  const venue = typedVenue ?? homeVenueOf(homeTeamId)?.name ?? '';
   const [scoringRule, setScoringRule] = useState<'GOLDEN_POINT' | 'ADVANTAGE' | 'STAR_POINT'>(
     'GOLDEN_POINT'
   );
@@ -129,7 +132,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
       fixture: fixtureLabel,
       matchLabel: 'MATCH 1',
       category,
-      venue,
+      venue: venue.trim(),
       session: 'Live Scorer Session',
       date: new Date().toLocaleDateString('sv-SE'),
       officialScorer: 'IPL Match Scorer',
@@ -271,6 +274,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                 value={homeTeamId}
                 onChange={(e) => {
                   setHomeTeamId(e.target.value);
+                  setTypedVenue(null);
                   syncTeamDefaults(e.target.value, awayTeamId, category);
                 }}
                 className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3.5 py-2.5 text-sm font-semibold"
@@ -503,9 +507,13 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
               <input
                 type="text"
                 value={venue}
-                onChange={(e) => setVenue(e.target.value)}
+                onChange={(e) => setTypedVenue(e.target.value)}
+                aria-describedby="venue-hint"
                 className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-medium"
               />
+              <p id="venue-hint" className="mt-1 text-[#68706A]">
+                {venueHint(t, homeTeamId, venue)}
+              </p>
             </div>
           </div>
 

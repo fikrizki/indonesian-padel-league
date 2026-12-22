@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLeague } from '../../../src/data/db';
+import { homeVenueOf, venueHint } from '../../../src/data/homeVenues';
 import type { CourtSlot, MatchRecord, MatchSlotPlayer } from '../../../src/types/padel';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import { shortTeam, teamById } from '../store';
@@ -28,7 +29,9 @@ export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: 
   const [rule, setRule] = useState<MatchRecord['scoringRule']>('STAR_POINT');
   const [roundNo, setRoundNo] = useState(fixture?.round.replace(/\D/g, '') ?? '');
   const [tieNo, setTieNo] = useState(fixture?.tieLabel ?? 'TIE 1');
-  const [venue, setVenue] = useState('');
+  // Null until typed by hand: the venue then follows the home club.
+  const [typedVenue, setTypedVenue] = useState<string | null>(null);
+  const venue = typedVenue ?? homeVenueOf(teams.HOME)?.name ?? '';
 
   const women = category === 'IPL - Women';
   const rosterFor = (side: 'HOME' | 'AWAY') => {
@@ -116,6 +119,7 @@ export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: 
                 onChange={(e) => {
                   setTeams({ ...teams, [side]: e.target.value });
                   clearSide(side);
+                  if (side === 'HOME') setTypedVenue(null);
                 }}
               >
                 <option value="">{t('Pilih klub', 'Choose a club')}</option>
@@ -197,8 +201,9 @@ export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: 
         </div>
         <label>
           {t('Tempat (opsional)', 'Venue (optional)')}
-          <input value={venue} onChange={(e) => setVenue(e.target.value)} />
+          <input value={venue} aria-describedby="venue-hint" onChange={(e) => setTypedVenue(e.target.value)} />
         </label>
+        <p id="venue-hint" className="hint">{venueHint(t, teams.HOME, venue)}</p>
       </main>
       <footer className="action-bar">
         <p className="hint" role="status">{missing}</p>
