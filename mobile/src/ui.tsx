@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MatchRecord } from '../../src/types/padel';
+import { clubLogo } from '../../src/data/clubLogos';
 import { useLanguage } from '../../src/i18n/LanguageContext';
 import { setsWon } from '../../src/utils/padelScoring';
 import { shortTeam, teamById } from './store';
@@ -27,8 +28,10 @@ export const Icon = ({ name }: { name: keyof typeof PATHS }) => (
   </svg>
 );
 
-export const Crest = ({ teamId, name }: { teamId: string; name?: string }) => {
+export const Crest = ({ teamId, name, large }: { teamId: string; name?: string; large?: boolean }) => {
   const team = teamById(teamId);
+  const logo = clubLogo(teamId, large);
+  if (logo) return <img className="crest" src={logo} alt="" width={320} height={240} />;
   return (
     <span className="crest" aria-hidden="true">
       {team?.monogram ?? (name ?? '?').slice(0, 2)}

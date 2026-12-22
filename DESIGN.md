@@ -33,7 +33,8 @@ Pasangan kata padat dan garis luar dari guideline ("MATCH WEEK"): dipakai di nam
 
 ## Bentuk
 
-- Sudut 4 px, panel 6 px. Lingkaran hanya untuk bola, titik status, dan lambang klub.
+- Sudut 4 px, panel 6 px. Lingkaran hanya untuk bola dan titik status.
+- Logo klub di kotak 4:3 (`src/assets/clubs`). Logo lawan memakai alas kertas terang karena banyak yang hitam, logo Belio memakai alas gelapnya sendiri. Di bawah kira-kira 80 px, Belio memakai huruf BM dan bulan tanpa bingkai (`belio-small.jpg`), karena garis bingkainya hilang. Lebar tampil paling besar 128 px, karena sumbernya beresolusi rendah.
 - Tanpa bayangan. Tingkatan dibedakan dengan Night dan Dusk.
 - Gerak hanya sebagai jawaban atas sentuhan.
 

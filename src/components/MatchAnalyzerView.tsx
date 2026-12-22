@@ -34,6 +34,7 @@ import {
   filterPointsByPeriod,
 } from '../utils/analyticsEngine';
 import { PerformanceEvolutionChart } from './PerformanceEvolutionChart';
+import { ClubLogo } from './ClubLogo';
 import { DeleteMatch } from './DeleteMatch';
 import { PlayerBalance } from './PlayerBalance';
 import { ShareStats } from './ShareStats';
@@ -473,12 +474,13 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
             <tbody className="divide-y divide-line text-sm font-semibold">
               <tr>
                 <td className="py-3.5 px-3 sm:px-5">
-                  <span className="flex items-center gap-2.5">
+                  <span className="flex items-center gap-1.5 sm:gap-2.5">
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${
                       servingPlayer.side === 'HOME' ? 'bg-gold-light' : 'bg-transparent'
                     }`}
                   />
+                  <ClubLogo teamId={match.homeTeamId} name={match.homeTeamName} className="w-9 sm:w-16" />
                   <span className="text-ivory">{match.homeTeamName}</span>
                 </span>
                 </td>
@@ -503,12 +505,13 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
 
               <tr>
                 <td className="py-3.5 px-3 sm:px-5">
-                  <span className="flex items-center gap-2.5">
+                  <span className="flex items-center gap-1.5 sm:gap-2.5">
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${
                       servingPlayer.side === 'AWAY' ? 'bg-gold-light' : 'bg-transparent'
                     }`}
                   />
+                  <ClubLogo teamId={match.awayTeamId} name={match.awayTeamName} className="w-9 sm:w-16" />
                   <span className="text-ivory">{match.awayTeamName}</span>
                 </span>
                 </td>

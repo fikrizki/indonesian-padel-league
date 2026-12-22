@@ -14,6 +14,7 @@ import {
   computeLeagueStandings,
 } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
+import { ClubLogo } from './ClubLogo';
 import { MatchCard, OfficialResults, Scoreboard, officialScore } from './Scoreboard';
 
 const LINK = 'min-h-11 min-w-11 text-gold font-semibold hover:underline underline-offset-4 cursor-pointer';
@@ -184,6 +185,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     <div className="space-y-14">
       <section className="grid lg:grid-cols-12 gap-x-12 gap-y-10 items-end">
         <div className="lg:col-span-6 space-y-5">
+          {activeClub && <ClubLogo teamId={activeClub.id} name={activeClub.name} large className="w-32" />}
           <h1 className="font-display text-6xl sm:text-8xl">
             {activeClub ? (
               activeClub.name
@@ -353,6 +355,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {standings.map((row, idx) => (
               <li key={row.team.id} className="py-2 flex items-center gap-4">
                 <span className="w-7 font-display text-3xl text-stone">{idx + 1}</span>
+                <ClubLogo teamId={row.team.id} name={row.team.name} />
                 <span className="min-w-0 flex-1">
                   <strong className="block font-semibold truncate">{row.team.name}</strong>
                   <span className="text-sm text-stone">

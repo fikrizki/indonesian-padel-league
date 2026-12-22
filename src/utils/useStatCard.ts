@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { clubLogo } from '../data/clubLogos';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { MatchRecord } from '../types/padel';
 import { drawStatCard, statCard } from './statCard';
@@ -11,7 +12,8 @@ export function useStatCard(match: MatchRecord) {
   useEffect(() => {
     let url = '';
     let stale = false;
-    drawStatCard(statCard(match, t)).then(
+    const logos = { home: clubLogo(match.homeTeamId), away: clubLogo(match.awayTeamId) };
+    drawStatCard(statCard(match, t), logos).then(
       (file) => {
         if (stale) return;
         url = URL.createObjectURL(file);

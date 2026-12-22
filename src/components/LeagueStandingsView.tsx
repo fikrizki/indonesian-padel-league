@@ -4,6 +4,7 @@ import { useLeague } from '../data/db';
 import { freshness } from '../data/skorapp';
 import { computeLeagueStandings } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
+import { ClubLogo } from './ClubLogo';
 import { MatchCard, OfficialResults } from './Scoreboard';
 
 const MORE =
@@ -95,15 +96,15 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-line text-stone font-semibold">
-                <th className="py-3 px-3 text-center w-10">#</th>
-                <th className="py-3 px-4">{t('Klub', 'Club')}</th>
+                <th className="py-3 px-1 sm:px-3 text-center w-10">#</th>
+                <th className="py-3 px-2 sm:px-4">{t('Klub', 'Club')}</th>
                 <th className="hidden sm:table-cell py-3 px-3 text-center">{t('Main', 'Played')}</th>
-                <th className="py-3 px-3 text-center">{t('Menang / Kalah', 'Win / Loss')}</th>
+                <th className="py-3 px-1 sm:px-3 text-center">{t('Menang / Kalah', 'Win / Loss')}</th>
                 <th className="hidden md:table-cell py-3 px-3 text-center">{t('Selisih Laga', 'Match Diff')}</th>
                 <th className="hidden md:table-cell py-3 px-3 text-center">{t('Selisih Set', 'Set Diff')}</th>
                 {!guest && <th className="hidden sm:table-cell py-3 px-3 text-center">{t('Data Pukulan', 'Shot Log')}</th>}
                 {!guest && <th className="hidden sm:table-cell py-3 px-3 text-center">{t('Servis %', 'Serve %')}</th>}
-                <th className="py-3 px-3 text-center font-bold text-ivory">
+                <th className="py-3 px-1 sm:px-3 text-center font-bold text-ivory">
                   {t('Poin', 'Points')}
                 </th>
                 {!guest && <th className="hidden sm:table-cell py-3 px-4 text-right">{t('Taktik', 'Scouting')}</th>}
@@ -112,16 +113,12 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
             <tbody className="divide-y divide-line">
               {standings.map((row, idx) => (
                 <tr key={row.team.id} className="hover:bg-line transition-colors">
-                  <td className="py-3.5 px-3 text-center font-display text-3xl text-stone">
+                  <td className="py-3.5 px-1 sm:px-3 text-center font-display text-3xl text-stone">
                     {idx + 1}
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-3.5 px-2 sm:px-4">
                     <div className="flex items-center gap-3">
-                      <span
-                        className="hidden sm:flex w-9 h-9 rounded-full bg-line text-sand text-xs font-bold items-center justify-center shrink-0"
-                      >
-                        {row.team.monogram}
-                      </span>
+                      <ClubLogo teamId={row.team.id} name={row.team.name} className="w-11 lg:w-14" />
                       <div>
                         <div className="font-semibold text-ivory">{row.team.name}</div>
                         <div className="text-xs text-stone">
@@ -131,7 +128,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                     </div>
                   </td>
                   <td className="hidden sm:table-cell py-3.5 px-3 text-center font-num">{row.matchesPlayed}</td>
-                  <td className="py-3.5 px-3 text-center font-num">
+                  <td className="py-3.5 px-1 sm:px-3 text-center font-num">
                     <span className="text-win font-semibold">{row.wins}</span>
                     <span className="text-stone"> / </span>
                     <span className="text-loss">{row.losses}</span>
@@ -175,7 +172,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                   {!guest && <td className="hidden sm:table-cell py-3.5 px-3 text-center font-num">
                     {row.recordedMatchesCount > 0 ? `${row.avgServeWonPct}%` : '-'}
                   </td>}
-                  <td className="py-3.5 px-3 text-center font-display text-4xl text-ivory">
+                  <td className="py-3.5 px-1 sm:px-3 text-center font-display text-4xl text-ivory">
                     {row.leaguePoints}
                   </td>
                   {!guest && <td className="hidden sm:table-cell py-3.5 px-4 text-right">

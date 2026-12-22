@@ -5,6 +5,7 @@ import { parseClockInputToSeconds, parseYouTubeUrl } from '../utils/youtubeUtils
 import { positionOf } from '../utils/padelScoring';
 import { homeVenueOf, venueHint } from '../data/homeVenues';
 import { useLanguage } from '../i18n/LanguageContext';
+import { ClubLogo } from './ClubLogo';
 import { LiveScorer } from './LiveScorer';
 
 interface LiveMatchRecorderViewProps {
@@ -261,8 +262,9 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Home Pair */}
           <div role="group" aria-labelledby="setup-home-title" className="bg-dusk border border-line rounded-2xl p-5 space-y-4">
-            <div id="setup-home-title" className="font-display text-2xl text-gold">
+            <div id="setup-home-title" className="flex items-center justify-between gap-3 font-display text-2xl text-gold">
               {t('Pasangan tuan rumah (Home)', 'Home pair')}
+              <ClubLogo teamId={homeTeamId} name={teams.find((tm) => tm.id === homeTeamId)?.name ?? ''} large className="w-20" />
             </div>
             <div>
               <label htmlFor="setup-home-club" className="block text-xs font-medium text-sand mb-1">
@@ -325,8 +327,9 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
 
           {/* Away Pair */}
           <div role="group" aria-labelledby="setup-away-title" className="bg-dusk border border-line rounded-2xl p-5 space-y-4">
-            <div id="setup-away-title" className="font-display text-2xl text-ivory">
+            <div id="setup-away-title" className="flex items-center justify-between gap-3 font-display text-2xl text-ivory">
               {t('Pasangan tamu (Away)', 'Away pair')}
+              <ClubLogo teamId={awayTeamId} name={teams.find((tm) => tm.id === awayTeamId)?.name ?? ''} large className="w-20" />
             </div>
             <div>
               <label htmlFor="setup-away-club" className="block text-xs font-medium text-sand mb-1">

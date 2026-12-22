@@ -73,6 +73,7 @@ export function Team({ teamId, matches, guest }: { teamId: string; matches: Matc
     <div className="page">
       <TopBar title={shortTeam(team.name)} />
       <main>
+        <div className="club-head"><Crest teamId={team.id} large /></div>
         <dl className="pair">
           {([[t('Putra', 'Men'), team.officialMen], [t('Putri', 'Women'), team.officialWomen]] as const).map(
             ([label, s]) => (

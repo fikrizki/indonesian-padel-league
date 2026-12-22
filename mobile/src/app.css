@@ -94,7 +94,7 @@ input::placeholder { color: var(--stone); opacity: 1; }
 .choice[aria-pressed='true'] { border-color: var(--gold); background: var(--gold); color: var(--midnight); }
 
 /* Crests and scorelines */
-.crest { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--line); color: var(--sand); font-size: .72rem; font-weight: 750; }
+.crest { display: inline-grid; place-items: center; flex: none; width: 44px; height: 33px; border: 1px solid var(--line); border-radius: 4px; background: var(--line); color: var(--sand); font-size: .72rem; font-weight: 750; object-fit: cover; }
 .scoreline { display: grid; gap: 8px; }
 .line { display: flex; align-items: center; gap: 10px; }
 .line-who { flex: 1; min-width: 0; display: grid; }
@@ -122,7 +122,8 @@ input::placeholder { color: var(--stone); opacity: 1; }
 .fixture-round { width: 34px; font-size: 2rem; line-height: 1; color: var(--stone); font-family: var(--display); font-weight: 800; text-transform: uppercase; }
 .fixture-teams { flex: 1; display: grid; gap: 6px; font-weight: 600; }
 .fixture-teams > span { display: flex; align-items: center; gap: 9px; }
-.fixture .crest { width: 24px; height: 24px; font-size: .6rem; }
+.fixture .crest { width: 36px; height: 27px; font-size: .6rem; }
+.club-head .crest { width: 128px; height: 96px; font-size: 2rem; }
 .fixture .link { padding: 12px 0 12px 12px; }
 
 /* Table, clubs, players */

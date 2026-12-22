@@ -1,7 +1,9 @@
 import { useLanguage } from '../i18n/LanguageContext';
 import type { MatchRecord, SkorAppMatchResult } from '../types/padel';
+import { ClubLogo } from './ClubLogo';
 
 interface Side {
+  id: string;
   name: string;
   pair: string;
 }
@@ -26,8 +28,13 @@ export function Scoreboard({ home, away, sets, large }: {
         {([home, away]).map((side, row) => (
           <tr key={row} className={row === 0 ? 'border-b border-line' : ''}>
             <th scope="row" className={`${large ? 'py-3' : 'py-1.5'} pr-3 text-left font-normal`}>
-              <span className={`block font-display ${large ? 'text-3xl sm:text-4xl' : 'text-xl'}`}>{side.name}</span>
-              <span className="block text-sm text-stone">{side.pair}</span>
+              <span className="flex items-center gap-3">
+                <ClubLogo teamId={side.id} name={side.name} large={large} className={large ? 'w-16 sm:w-20' : 'w-12'} />
+                <span className="min-w-0">
+                  <span className={`block font-display ${large ? 'text-3xl sm:text-4xl' : 'text-xl'}`}>{side.name}</span>
+                  <span className="block text-sm text-stone">{side.pair}</span>
+                </span>
+              </span>
             </th>
             {sets.map((set, i) => (
               <td
@@ -47,8 +54,8 @@ export function Scoreboard({ home, away, sets, large }: {
 }
 
 export const officialScore = (r: SkorAppMatchResult) => ({
-  home: { name: r.homeTeamName, pair: r.homePair },
-  away: { name: r.awayTeamName, pair: r.awayPair },
+  home: { id: r.homeTeamId, name: r.homeTeamName, pair: r.homePair },
+  away: { id: r.awayTeamId, name: r.awayTeamName, pair: r.awayPair },
   sets: r.setsScoreLabel.split(', ').filter(Boolean).map((s) => s.split('–') as [string, string]),
 });
 
@@ -67,8 +74,8 @@ export function MatchCard({ match, onOpen }: { match: MatchRecord; onOpen: () =>
     >
       <span className="text-sm text-stone">{about}</span>
       <Scoreboard
-        home={{ name: match.homeTeamName, pair: pairOf(match, 'HOME') }}
-        away={{ name: match.awayTeamName, pair: pairOf(match, 'AWAY') }}
+        home={{ id: match.homeTeamId, name: match.homeTeamName, pair: pairOf(match, 'HOME') }}
+        away={{ id: match.awayTeamId, name: match.awayTeamName, pair: pairOf(match, 'AWAY') }}
         sets={match.sets.map((s) => [s.homeGames, s.awayGames])}
       />
       <span className="mt-auto pt-1 flex w-full items-baseline justify-between gap-3 text-sm">

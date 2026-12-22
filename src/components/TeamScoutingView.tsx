@@ -11,6 +11,7 @@ import {
 import { useLeague } from '../data/db';
 import { computeTeamTacticalDossier } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
+import { ClubLogo } from './ClubLogo';
 import { OfficialResults } from './Scoreboard';
 import { shortTeam } from '../utils/statCard';
 
@@ -274,7 +275,10 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
         <div className="grid md:grid-cols-2 gap-x-12 gap-y-8">
           {[myTeam, oppTeam].map((club, i) => (
             <div key={i} className={`border-t-2 pt-4 ${i === 0 ? 'border-gold' : 'border-ivory'}`}>
-              <h3 className="font-display text-3xl">{club.name}</h3>
+              <div className="flex items-center gap-4">
+                <ClubLogo teamId={club.id} name={club.name} large className="w-24" />
+                <h3 className="font-display text-3xl">{club.name}</h3>
+              </div>
               <table className="w-full mt-3 text-left">
                 <thead>
                   <tr className="text-sm text-stone">
@@ -408,8 +412,8 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
               </h2>
               <p className="text-xs text-stone mt-0.5">
                 {t(
-                  'Hijau menunjukkan angka klub pertama, terakota menunjukkan angka klub lawan.',
-                  'Forest green shows the first club; terracotta shows the opponent.'
+                  'Emas menunjukkan angka klub pertama, putih gading menunjukkan angka klub lawan.',
+                  'Gold shows the first club; ivory shows the opponent.'
                 )}
               </p>
             </div>

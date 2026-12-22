@@ -40,6 +40,7 @@ import {
 } from '../utils/padelScoring';
 import { useWakeLock } from '../utils/useWakeLock';
 import { buildYouTubeEmbedUrl, parseYouTubeUrl } from '../utils/youtubeUtils';
+import { ClubLogo } from './ClubLogo';
 import { LivePlayers } from './LivePlayers';
 import { ShareStats } from './ShareStats';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -360,6 +361,11 @@ function Board({ match, pos, server }: { match: MatchRecord; pos: Position; serv
             <tr key={side} className="border-b border-line last:border-0">
               <th scope="row" className="py-2 pr-2 text-left align-middle font-normal">
                 <span className="flex items-center gap-2 text-sm sm:text-base font-semibold leading-tight">
+                  <ClubLogo
+                    teamId={home ? match.homeTeamId : match.awayTeamId}
+                    name={home ? match.homeTeamName : match.awayTeamName}
+                    className="w-10 sm:w-12"
+                  />
                   {home ? match.homeTeamName : match.awayTeamName}
                   {server && sideOf(server) === side && (
                     <i

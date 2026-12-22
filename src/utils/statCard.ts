@@ -112,15 +112,27 @@ const GOLD = '#c89b6c';
 const STONE = '#a39e94';
 const DISPLAY = "'Big Shoulders Display Variable', Impact, sans-serif";
 
+/** A missing or broken logo leaves the picture without it, never without the picture. */
+const loadLogo = async (src?: string) => {
+  if (!src) return null;
+  const img = new Image();
+  img.src = src;
+  return img.decode().then(() => img, () => null);
+};
+
 /**
  * The comparison is laid out on a court seen from above: the net is the axis,
  * bars grow from it into each pair's half, and totals stand behind the service lines.
  */
-export async function drawStatCard(card: StatCard): Promise<File> {
+export async function drawStatCard(card: StatCard, logos: { home?: string; away?: string } = {}): Promise<File> {
   const family = getComputedStyle(document.body).fontFamily;
-  await Promise.all(
-    [`500 40px ${family}`, `700 40px ${family}`, `800 40px ${DISPLAY}`].map((f) => document.fonts.load(f).catch(() => []))
-  );
+  const [homeLogo, awayLogo] = await Promise.all([
+    loadLogo(logos.home),
+    loadLogo(logos.away),
+    ...[`500 40px ${family}`, `700 40px ${family}`, `800 40px ${DISPLAY}`].map((f) =>
+      document.fonts.load(f).then(() => null, () => null)
+    ),
+  ]);
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -162,8 +174,12 @@ export async function drawStatCard(card: StatCard): Promise<File> {
 
   const setX = (i: number) => R - 26 - (card.sets.length - 1 - i) * 92;
   const nameMax = setX(0) - 60 - (L + 28);
-  ([['HOME', card.home, 190], ['AWAY', card.away, 324]] as const).forEach(([side, team, y]) => {
-    text(team.name, L, y, 74, { display: true, color: side === 'HOME' ? GOLD : IVORY, max: nameMax + 32 });
+  ([['HOME', card.home, 190, homeLogo], ['AWAY', card.away, 324, awayLogo]] as const).forEach(([side, team, y, logo]) => {
+    const shift = logo ? 104 : 0;
+    if (logo) c.drawImage(logo, L, y - 60, 84, 63);
+    text(team.name, L + shift, y, 74, {
+      display: true, color: side === 'HOME' ? GOLD : IVORY, max: nameMax + 32 - shift,
+    });
     text(team.pair, L, y + 46, 32, { color: STONE, max: nameMax + 32 });
     card.sets.forEach((s, i) => {
       const won = s.wonBy === side;
