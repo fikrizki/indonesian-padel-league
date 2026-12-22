@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useLeague } from '../../../src/data/db';
+import { freshness } from '../../../src/data/skorapp';
 import type { MatchRecord, SkorAppMatchResult } from '../../../src/types/padel';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import { shortTeam, teamById } from '../store';
-import { Crest, Scoreline, Segments } from '../ui';
+import { Crest, LongList, Scoreline, Segments } from '../ui';
 
 export const round = (label: string, t: (id: string, en: string) => string) =>
   label.replace(/^round\s*/i, t('Ronde ', 'Round '));
@@ -39,26 +40,27 @@ export function Result({ r }: { r: SkorAppMatchResult }) {
   );
 }
 
-export function Home({ matches, canEdit }: { matches: MatchRecord[]; canEdit: (id: string) => boolean }) {
-  const { t } = useLanguage();
-  const { fixtures, results } = useLeague();
+/** Guests see SkorApp's fixtures and results only. */
+export function Home({ matches, guest }: { matches: MatchRecord[]; guest: boolean }) {
+  const { t, lang } = useLanguage();
+  const { fixtures, results, checkedAt } = useLeague();
   const [division, setDivision] = useState<'IPL - Men' | 'IPL - Women'>('IPL - Men');
-  const live = matches.filter((m) => m.status === 'LIVE');
-  const finished = matches.filter((m) => m.status === 'FINISHED');
+  const live = guest ? [] : matches.filter((m) => m.status === 'LIVE' || m.undecided);
+  const finished = matches.filter((m) => m.status === 'FINISHED' && !m.undecided);
 
   return (
     <>
       {live.map((m) => (
-        <a key={m.id} className="live" href={`#/${canEdit(m.id) ? 'score' : 'match'}/${m.id}`}>
+        <a key={m.id} className="live" href={`#/score/${m.id}`}>
           <span className="live-top">
-            <b>{canEdit(m.id) ? t('Lanjutkan mencatat', 'Continue scoring') : t('Sedang berlangsung', 'Playing now')}</b>
-            <span className="live-points">{m.currentPointScore.home}–{m.currentPointScore.away}</span>
+            <b>{m.undecided ? t('Simpan atau buang?', 'Save or discard?') : t('Lanjutkan mencatat', 'Continue scoring')}</b>
+            {!m.undecided && <span className="live-points">{m.currentPointScore.home}–{m.currentPointScore.away}</span>}
           </span>
           <Scoreline match={m} />
         </a>
       ))}
 
-      <a className={live.length ? 'button wide' : 'start'} href="#/new">
+      {!guest && <a className={live.length ? 'button wide' : 'start'} href="#/new">
         {live.length ? t('Catat pertandingan lain', 'Score another match') : (
           <>
             <b>{t('Catat pertandingan', 'Score a match')}</b>
@@ -67,14 +69,20 @@ export function Home({ matches, canEdit }: { matches: MatchRecord[]; canEdit: (i
             </span>
           </>
         )}
-      </a>
+      </a>}
 
       <section>
         <h2>{t('Jadwal berikutnya', 'Coming up')}</h2>
-        <ul className="rows">
-          {fixtures.map((f) => (
+        <Segments
+          label={t('Divisi', 'Division')}
+          value={division}
+          options={[['IPL - Men', t('Putra', 'Men')], ['IPL - Women', t('Putri', 'Women')]]}
+          onChange={setDivision}
+        />
+        <LongList key={division} items={fixtures.filter((f) => f.division === division)} first={6}>
+          {(f) => (
             <li key={f.id}>
-              <a className="fixture" href={`#/new/${f.id}`}>
+              <a className="fixture" href={guest ? undefined : `#/new/${f.id}`}>
                 <span className="fixture-round">{f.round.replace(/\D/g, '')}</span>
                 <span className="fixture-teams">
                   {[f.homeTeamId, f.awayTeamId].map((id) => (
@@ -84,15 +92,15 @@ export function Home({ matches, canEdit }: { matches: MatchRecord[]; canEdit: (i
                     </span>
                   ))}
                 </span>
-                <span className="link">{t('Catat', 'Score')}</span>
+                {!guest && <span className="link">{t('Catat', 'Score')}</span>}
               </a>
             </li>
-          ))}
-        </ul>
+          )}
+        </LongList>
         <p className="hint">{t('Angka di kiri adalah nomor ronde.', 'The number on the left is the round.')}</p>
       </section>
 
-      <section>
+      {!guest && <section>
         <h2>{t('Dengan statistik per poin', 'With point-by-point stats')}</h2>
         <ul className="rows">
           {finished.map((m) => (
@@ -106,7 +114,7 @@ export function Home({ matches, canEdit }: { matches: MatchRecord[]; canEdit: (i
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       <section>
         <h2>{t('Hasil resmi', 'Official results')}</h2>
@@ -116,10 +124,10 @@ export function Home({ matches, canEdit }: { matches: MatchRecord[]; canEdit: (i
           options={[['IPL - Men', t('Putra', 'Men')], ['IPL - Women', t('Putri', 'Women')]]}
           onChange={setDivision}
         />
-        <ul className="rows">
-          {results.filter((r) => r.division === division).map((r) => <Result key={r.id} r={r} />)}
-        </ul>
-        <p className="hint">{t('Sumber: SkorApp. Hanya sebagian ronde.', 'Source: SkorApp. Selected rounds only.')}</p>
+        <LongList key={division} items={results.filter((r) => r.division === division)}>
+          {(r) => <Result key={r.id} r={r} />}
+        </LongList>
+        <p className="hint">{freshness(t, lang, checkedAt)}</p>
       </section>
     </>
   );

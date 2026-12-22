@@ -9,6 +9,7 @@ import type { Store } from '../App';
 import { isOfficial, shareMatches, shortTeam } from '../store';
 import { Icon, Scoreline, Segments, Sheet, TopBar } from '../ui';
 import { DeleteSheet } from './Score';
+import { ShareStats } from './ShareStats';
 import { round } from './Home';
 
 const SLOTS: CourtSlot[] = ['HOME_LEFT', 'HOME_RIGHT', 'AWAY_LEFT', 'AWAY_RIGHT'];
@@ -58,6 +59,7 @@ export function MatchDetail({ match, store }: { match: MatchRecord; store: Store
       <main>
         <Scoreline match={match} />
         <p className="hint">{[match.venue, match.date].filter(Boolean).join(', ')}</p>
+        <ShareStats match={match} />
         {match.sets.length > 1 && (
           <Segments
             label={t('Bagian pertandingan', 'Part of match')}
@@ -170,7 +172,7 @@ export function MatchDetail({ match, store }: { match: MatchRecord; store: Store
             <button type="button" className="button" onClick={() => shareMatches([match], match.id)}>
               <Icon name="share" />{t('Bagikan file pertandingan', 'Share match file')}
             </button>
-            {!isOfficial(match.id) && store.canEdit(match.id) && (
+            {!isOfficial(match.id) && (
               <button type="button" className="button danger" onClick={() => setSheet('delete')}>
                 <Icon name="trash" />{t('Hapus pertandingan', 'Delete match')}
               </button>

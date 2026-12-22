@@ -28,7 +28,7 @@ export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: 
   const [first, setFirst] = useState<CourtSlot | null>(null);
   const [rule, setRule] = useState<MatchRecord['scoringRule']>('STAR_POINT');
   const [roundNo, setRoundNo] = useState(fixture?.round.replace(/\D/g, '') ?? '');
-  const [tieNo, setTieNo] = useState(fixture?.tieLabel ?? 'TIE 1');
+  const [tieNo, setTieNo] = useState(fixture?.division === 'IPL - Men' ? fixture.tieLabel : 'TIE 1');
   // Null until typed by hand: the venue then follows the home club.
   const [typedVenue, setTypedVenue] = useState<string | null>(null);
   const venue = typedVenue ?? homeVenueOf(teams.HOME)?.name ?? '';

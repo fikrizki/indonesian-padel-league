@@ -17,7 +17,7 @@ export interface MatchRemote {
   /** Returns the new updated_at. */
   save(match: MatchRecord): Promise<string>;
   remove(id: string): Promise<void>;
-  /** The signed-in account, or null. */
+  /** The signed-in account that may read and write matches, or null. */
   user(): string | null;
 }
 
@@ -36,6 +36,8 @@ export interface MatchState {
   matches: MatchRecord[];
   /** Ids with changes that are only on this device. */
   dirty: ReadonlySet<string>;
+  /** How many of those are ready to be sent; an undecided match is held back. */
+  waiting: number;
   saveFailed: boolean;
   status: SyncStatus;
 }
@@ -76,7 +78,7 @@ export function createMatchStore({
   let deleted = new Set<string>();
   let versions: Record<string, string> = {};
   let state: MatchState = {
-    matches: [], dirty, saveFailed: false, status: remote ? 'idle' : 'off',
+    matches: [], dirty, waiting: 0, saveFailed: false, status: remote ? 'idle' : 'off',
   };
   let running = false;
   let again = false;
@@ -103,8 +105,13 @@ export function createMatchStore({
     return [...saved, ...official.filter((m) => !have.has(m.id))];
   };
 
+  /** Waits for the scorer to choose between saving and discarding. */
+  const held = (id: string) => Boolean(state.matches.find((m) => m.id === id)?.undecided);
+  const sendable = () => [...dirty].filter((id) => !held(id));
+
   const set = (next: Partial<MatchState>) => {
     state = { ...state, ...next, dirty: new Set(dirty) };
+    state.waiting = sendable().length;
     listeners.forEach((l) => l());
   };
 
@@ -146,7 +153,8 @@ export function createMatchStore({
   /** Sends local changes. Returns what stopped it, if anything. */
   const push = async (db: MatchRemote): Promise<SyncStatus | null> => {
     let problem: SyncStatus | null = null;
-    for (const id of [...deleted, ...dirty]) {
+    for (const id of [...deleted, ...sendable()]) {
+      if (held(id)) continue; // Finished while the ones before it were being sent.
       const match = state.matches.find((m) => m.id === id);
       try {
         if (deleted.has(id)) {
@@ -202,8 +210,18 @@ export function createMatchStore({
     try {
       do {
         again = false;
+        if (!remote.user()) {
+          // A guest keeps nothing from the database, only what was never sent from here.
+          const mine = state.matches.filter((m) => dirty.has(m.id) || officialIds.has(m.id));
+          if (mine.length !== state.matches.length) {
+            versions = {};
+            update(mine);
+          }
+          if (state.status !== 'idle') set({ status: 'idle' });
+          continue;
+        }
         let problem: SyncStatus | null = null;
-        if (remote.user() && dirty.size + deleted.size > 0) {
+        if (sendable().length + deleted.size > 0) {
           // Retries stay quiet, so a standing problem does not flicker on screen.
           if (state.status === 'idle' || state.status === 'synced') set({ status: 'syncing' });
           problem = await push(remote);
@@ -223,6 +241,7 @@ export function createMatchStore({
 
   state = { ...state, matches: load() };
   state.dirty = new Set(dirty);
+  state.waiting = sendable().length;
 
   return {
     getState: () => state,
@@ -231,8 +250,8 @@ export function createMatchStore({
       return () => void listeners.delete(listener);
     },
     sync,
-    /** Whether this device may change the match: signed in, or it only exists here. */
-    canEdit: (id: string) => !remote || Boolean(remote.user()) || dirty.has(id),
+    /** Guests may not change matches, not even ones they recorded here before signing out. */
+    canEdit: () => !remote || Boolean(remote.user()),
     save(match: MatchRecord) {
       dirty.add(match.id);
       update(put(state.matches, match));

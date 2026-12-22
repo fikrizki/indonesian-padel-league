@@ -1,22 +1,24 @@
 import React, { useRef, useState } from 'react';
-import { Database, X } from 'lucide-react';
-import { signIn, signOut } from '../data/db';
+import { CircleUser, X } from 'lucide-react';
+import { signIn, signOut, type Account } from '../data/db';
 import type { MatchState } from '../data/matchStore';
-import { signInProblem, syncText } from '../data/syncText';
+import { roleName, signInProblem, syncText } from '../data/syncText';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const PRIMARY =
   'min-h-11 px-5 rounded-full bg-[#214232] text-[#FAF8F4] text-sm font-semibold hover:bg-[#183326] disabled:opacity-50 cursor-pointer';
 
-/** Header button that shows whether recordings reached the database, and lets a scorer sign in. */
-export const DatabaseButton: React.FC<{ state: MatchState; user: string | null }> = ({ state, user }) => {
+/** Header button for signing in, which also shows whether recordings reached the database. */
+export const DatabaseButton: React.FC<{ state: MatchState; account: Account }> = ({ state, account }) => {
   const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement | null>(null);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
-  const waiting = state.dirty.size;
-  const trouble = waiting > 0 && (!user || ['offline', 'denied', 'rejected'].includes(state.status));
-  const text = syncText(t, state.status, waiting, user);
+  const user = account.email;
+  const guest = account.role === 'guest';
+  const waiting = guest ? state.dirty.size : state.waiting;
+  const trouble = waiting > 0 && (guest || ['offline', 'denied', 'rejected'].includes(state.status));
+  const text = syncText(t, state.status, waiting, account);
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -25,7 +27,8 @@ export const DatabaseButton: React.FC<{ state: MatchState; user: string | null }
     setProblem('');
     const result = await signIn(String(form.get('email')).trim(), String(form.get('password')));
     setBusy(false);
-    if (result !== 'ok') setProblem(signInProblem(t, result));
+    if (result === 'ok') dialog.current?.close();
+    else setProblem(signInProblem(t, result));
   };
 
   return (
@@ -36,9 +39,9 @@ export const DatabaseButton: React.FC<{ state: MatchState; user: string | null }
         onClick={() => dialog.current?.showModal()}
         className="relative shrink-0 inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full border border-[#DCD5C7] bg-white text-xs font-semibold text-[#1E2420] hover:bg-[#F3EFE7] cursor-pointer"
       >
-        <Database className="w-3.5 h-3.5" aria-hidden="true" />
-        {user ? t('Akun', 'Account') : t('Masuk', 'Sign in')}
-        {(trouble || user) && (
+        <CircleUser className="w-3.5 h-3.5" aria-hidden="true" />
+        {user ? roleName(t, account.role) : t('Masuk', 'Sign in')}
+        {(trouble || !guest) && (
           <span
             className={`w-2 h-2 rounded-full ${trouble ? 'bg-[#C85A32]' : 'bg-[#216E4E]'}`}
             aria-hidden="true"
@@ -48,13 +51,13 @@ export const DatabaseButton: React.FC<{ state: MatchState; user: string | null }
 
       <dialog
         ref={dialog}
-        aria-label="Database"
+        aria-label={t('Akun', 'Account')}
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl bg-white p-0 text-[#1E2420] backdrop:bg-black/45"
       >
         <div className="p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif-display text-xl font-semibold">Database</h2>
+            <h2 className="font-serif-display text-xl font-semibold">{t('Akun', 'Account')}</h2>
             <button
               type="button"
               aria-label={t('Tutup', 'Close')}
@@ -67,7 +70,10 @@ export const DatabaseButton: React.FC<{ state: MatchState; user: string | null }
           <p role="status" className="text-sm text-[#525A54]">{text}</p>
           {user ? (
             <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate font-semibold">{user}</span>
+              <span className="min-w-0">
+                <strong className="block truncate">{user}</strong>
+                <span className="text-[#68706A]">{roleName(t, account.role)}</span>
+              </span>
               <button
                 type="button"
                 onClick={() => void signOut()}

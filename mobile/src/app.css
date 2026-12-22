@@ -39,6 +39,11 @@ h3 { font-size: .9rem; font-weight: 600; color: var(--soft); }
 .empty { padding: 20px 0; color: var(--soft); }
 .problem { color: var(--rust); font-size: .9rem; font-weight: 600; }
 .sync-note { width: 100%; min-height: 44px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--white); font-size: .875rem; text-align: left; }
+.sync-note b { display: block; margin-top: 2px; color: var(--court, inherit); }
+.user-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; background: none; text-align: left; }
+.user-row > span:first-child { min-width: 0; }
+.user-row b, .user-row small { display: block; overflow-wrap: anywhere; }
+.user-row small { color: var(--soft); }
 .warning { padding: 12px var(--pad); background: #fbe5de; color: #7d2510; font-weight: 600; font-size: .9rem; }
 mark { padding: 2px 7px; border-radius: 4px; background: var(--ball); color: var(--ink); font-size: .8rem; font-weight: 650; white-space: nowrap; }
 .icon { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -183,7 +188,7 @@ legend { margin-bottom: 8px; font-size: 1.1rem; font-weight: 700; }
 .score-actions p { grid-column: 1 / -1; min-height: 1.4em; padding: 0 8px; font-size: .92rem; text-align: center; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .score-actions .button { padding-inline: 6px; }
 .finished { align-content: center; flex: 1; }
-.finished h2 { font-size: 2.4rem; font-weight: 800; font-stretch: 78%; line-height: 1; }
+.finished > h2 { font-size: 2.4rem; font-weight: 800; font-stretch: 78%; line-height: 1; }
 
 /* Sheets */
 .sheet { width: 100%; max-width: 560px; max-height: 88dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 16px 16px 0 0; background: var(--sky); color: inherit; overflow: auto; overscroll-behavior: contain; }
@@ -191,6 +196,8 @@ legend { margin-bottom: 8px; font-size: 1.1rem; font-weight: 700; }
 .sheet::backdrop { background: rgb(16 41 74 / .5); }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
 .sheet-body { display: grid; gap: 12px; padding: 12px var(--pad) calc(18px + env(safe-area-inset-bottom)); }
+.stat-card { width: min(100%, 44dvh); aspect-ratio: 4 / 5; margin: 0 auto; border-radius: 8px; overflow: hidden; background: var(--ink); }
+.stat-card img { display: block; width: 100%; height: 100%; }
 .sheet header { display: flex; align-items: center; justify-content: space-between; margin-right: -10px; }
 .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .shots button { min-height: 54px; padding: 5px; border: 0; border-radius: 8px; background: var(--court); color: var(--white); font-size: .95rem; font-weight: 650; font-stretch: 90%; line-height: 1.15; }

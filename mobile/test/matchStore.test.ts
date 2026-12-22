@@ -78,10 +78,10 @@ test('a point added while sending is sent as well', async () => {
 test('downloads changes and removals, but never over unsent work', async () => {
   const { server, open, put } = setup();
   put(match('a', 'db')); put(match('b', 'db'));
-  server.user = null;
   const s = open();
   await s.sync();
   assert.deepEqual(ids(s), ['a', 'b', 'official']);
+  server.badId = 'a';
   s.save(match('a', 'mine'));
   put(match('a', 'newer')); put(match('b', 'newer'));
   await settle();
@@ -114,15 +114,35 @@ test('recordings from before the database are kept and count as unsent', async (
   assert.deepEqual([...server.rows.keys()], ['old']);
 });
 
-test('visitors may only edit what exists on their device alone', async () => {
+test('signing out leaves nothing from the database behind, but keeps unsent work for the next sign-in', async () => {
+  const { server, open, put } = setup();
+  put(match('a'));
+  server.badId = 'mine';
+  const s = open();
+  s.save(match('mine'));
+  await settle();
+  assert.deepEqual(ids(s), ['a', 'mine', 'official']);
+  server.user = null;
+  await s.sync();
+  assert.deepEqual(ids(s), ['mine', 'official']);
+  assert.equal(s.canEdit(), false);
+  assert.deepEqual(ids(open()), ['mine', 'official']);
+  server.user = 'a@b.test';
+  server.badId = '';
+  await s.sync();
+  assert.equal(s.canEdit(), true);
+  assert.deepEqual(ids(s), ['a', 'mine', 'official']);
+  assert.ok(server.rows.has('mine'));
+});
+
+test('a guest asks the database for no matches', async () => {
   const { server, open, put } = setup();
   put(match('a'));
   server.user = null;
   const s = open();
   await s.sync();
-  s.save(match('mine'));
-  assert.equal(s.canEdit('a'), false);
-  assert.equal(s.canEdit('mine'), true);
+  assert.equal(server.fetched, 0);
+  assert.deepEqual(ids(s), ['official']);
 });
 
 test('a delete made offline is carried out later and does not come back', async () => {
@@ -152,11 +172,45 @@ test('one refused match does not hold up the others', async () => {
 test('full storage keeps unsent matches and drops copies of the database', async () => {
   const { server, open, put, disk } = setup({}, 1200);
   for (let i = 0; i < 10; i++) put(match(`db${i}`));
-  server.user = null;
+  server.badId = 'mine';
   const s = open();
   await s.sync();
   s.save(match('mine'));
   assert.equal(s.getState().saveFailed, false);
   assert.equal(s.getState().matches.length, 12);
   assert.deepEqual(JSON.parse(disk.get('k')!).map((m: MatchRecord) => m.id), ['mine']);
+});
+
+test('a finished match waits for Save, also after a restart', async () => {
+  const { server, open } = setup();
+  const s = open();
+  s.save(match('a', 'playing'));
+  await settle();
+  s.save({ ...match('a', 'done'), undecided: true });
+  await settle();
+  assert.equal(server.rows.get('a')?.data.venue, 'playing');
+  assert.equal(s.getState().waiting, 0);
+  const later = open();
+  await later.sync();
+  assert.equal(venue(later, 'a'), 'done');
+  assert.equal(server.rows.get('a')?.data.venue, 'playing');
+  later.save(match('a', 'done'));
+  await settle();
+  assert.equal(server.rows.get('a')?.data.venue, 'done');
+});
+
+test('Discard also removes the points sent during play, even when offline at first', async () => {
+  const { server, open } = setup();
+  const s = open();
+  s.save(match('a'));
+  await settle();
+  s.save({ ...match('a'), undecided: true });
+  server.fail = new RemoteError('offline', '');
+  s.remove('a');
+  await settle();
+  assert.ok(server.rows.has('a'));
+  server.fail = null;
+  await open().sync();
+  assert.ok(!server.rows.has('a'));
+  assert.deepEqual(ids(open()), ['official']);
 });

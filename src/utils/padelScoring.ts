@@ -174,16 +174,29 @@ export function canSwapServer(pos: Position): boolean {
   );
 }
 
-const sync = (match: MatchRecord): MatchRecord => {
+const sync = ({ undecided: _, ...match }: MatchRecord): MatchRecord => {
   const pos = positionOf(match);
   return {
     ...match,
     status: pos.finished ? 'FINISHED' : 'LIVE',
+    ...(pos.finished && { undecided: true }),
     sets: pos.sets,
     currentPointScore: gameScore(pos),
     currentServerSlot: serverOf(match, pos) ?? match.currentServerSlot,
   };
 };
+
+/** Ends a match before the score has decided it. */
+export const endEarly = (match: MatchRecord): MatchRecord => ({
+  ...match, status: 'FINISHED', undecided: true, currentPointScore: { home: '0', away: '0' },
+});
+
+/** Back to scoring from the finish screen: takes back the last point, or the early end. */
+export const reopen = (match: MatchRecord): MatchRecord =>
+  positionOf(match).finished ? undoPoint(match) : sync(match);
+
+/** The scorer chose to save: the match may go to the database. */
+export const confirmResult = ({ undecided: _, ...match }: MatchRecord): MatchRecord => match;
 
 /** Makes `slot` serve the current turn; the partner takes the pair's other turn. */
 export function setServer(match: MatchRecord, slot: CourtSlot): MatchRecord {

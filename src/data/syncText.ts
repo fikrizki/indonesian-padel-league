@@ -1,17 +1,26 @@
 import type { SyncStatus } from './matchStore';
-import type { SignInResult } from './db';
+import type { Account, MemberProblem, Role, SignInResult } from './db';
 
 type T = (id: string, en: string) => string;
 
 /** One plain sentence on where the recordings are. */
-export function syncText(t: T, status: SyncStatus, waiting: number, user: string | null): string {
-  if (!user) {
-    return waiting
+export function syncText(t: T, status: SyncStatus, waiting: number, { email, role }: Account): string {
+  if (role === 'guest') {
+    if (waiting) {
+      return t(
+        `${waiting} laga hanya ada di perangkat ini. Masuk untuk melanjutkan atau mengirimnya.`,
+        `${waiting} ${waiting === 1 ? 'match is' : 'matches are'} only on this device. Sign in to continue or send.`
+      );
+    }
+    return email
       ? t(
-          `${waiting} laga hanya ada di perangkat ini. Masuk untuk mengirimnya ke database.`,
-          `${waiting} ${waiting === 1 ? 'match is' : 'matches are'} only on this device. Sign in to send to the database.`
+          'Akun ini tidak punya akses. Minta superadmin untuk mengaktifkannya.',
+          'This account has no access. Ask a superadmin to turn it on.'
         )
-      : t('Masuk untuk mencatat laga ke database.', 'Sign in to record matches in the database.');
+      : t(
+          'Tamu bisa melihat klasemen, jadwal dan hasil. Masuk untuk mencatat laga dan membuka analisa.',
+          'Guests can see the table, fixtures and results. Sign in to record matches and open the analysis.'
+        );
   }
   if (status === 'denied') {
     return t(
@@ -44,10 +53,23 @@ export function syncText(t: T, status: SyncStatus, waiting: number, user: string
 export function signInProblem(t: T, result: Exclude<SignInResult, 'ok'>): string {
   return {
     wrong: t('Email atau password salah.', 'Wrong email or password.'),
-    'not-scorer': t(
-      'Akun ini belum diizinkan mencatat laga. Tambahkan ke tabel scorers di Supabase.',
-      'This account is not allowed to record matches yet. Add it to the scorers table in Supabase.'
+    'no-access': t(
+      'Akun ini belum diberi akses. Minta superadmin untuk mengaktifkannya.',
+      'This account has no access yet. Ask a superadmin to turn it on.'
     ),
     offline: t('Database tidak bisa dihubungi. Coba lagi.', 'Could not reach the database. Try again.'),
   }[result];
+}
+
+export const roleName = (t: T, role: Role): string =>
+  role === 'superadmin' ? 'Superadmin' : role === 'admin' ? 'Admin' : t('Tamu', 'Guest');
+
+export function memberProblem(t: T, problem: MemberProblem): string {
+  return {
+    'last-superadmin': t('Harus ada minimal satu superadmin. Jadikan orang lain superadmin dulu.', 'There must be at least one superadmin. Make someone else superadmin first.'),
+    'bad-email': t('Alamat email ini tidak benar.', 'This email address is not right.'),
+    'bad-password': t('Password harus 8 sampai 72 karakter.', 'The password must have 8 to 72 characters.'),
+    denied: t('Hanya superadmin yang bisa mengatur pengguna.', 'Only a superadmin can manage users.'),
+    offline: t('Belum berhasil. Cek koneksi, lalu coba lagi.', 'That did not work. Check the connection and try again.'),
+  }[problem];
 }

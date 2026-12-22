@@ -1,24 +1,20 @@
 import { useState } from 'react';
 import { useLeague } from '../../../src/data/db';
+import { freshness } from '../../../src/data/skorapp';
 import { computeLeagueStandings, computeTeamTacticalDossier } from '../../../src/utils/analyticsEngine';
 import type { MatchRecord } from '../../../src/types/padel';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
-import { isOfficial, shortTeam, teamById } from '../store';
-import { Crest, Scoreline, Segments, TopBar } from '../ui';
+import { shortTeam, teamById } from '../store';
+import { Crest, LongList, Scoreline, Segments, TopBar } from '../ui';
 import { Result, round } from './Home';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n).replace('-', '−'));
 
 export function Table({ matches }: { matches: MatchRecord[] }) {
-  const { t } = useLanguage();
-  const { teams } = useLeague();
+  const { t, lang } = useLanguage();
+  const { teams, checkedAt } = useLeague();
   const [division, setDivision] = useState<'MEN' | 'WOMEN'>('MEN');
   const rows = computeLeagueStandings(teams, matches, division);
-  const added = matches.filter(
-    (m) =>
-      m.status === 'FINISHED' && !isOfficial(m.id) && teamById(m.homeTeamId) && teamById(m.awayTeamId) &&
-      (m.category.includes('Women') ? 'WOMEN' : 'MEN') === division
-  ).length;
 
   return (
     <>
@@ -55,19 +51,12 @@ export function Table({ matches }: { matches: MatchRecord[] }) {
           ))}
         </tbody>
       </table>
-      <p className="hint">
-        {added
-          ? t(
-              `Klasemen resmi SkorApp ditambah ${added} pertandingan yang Anda catat.`,
-              `Official SkorApp table plus ${added} you scored.`
-            )
-          : t('Klasemen resmi dari SkorApp.', 'Official table from SkorApp.')}
-      </p>
+      <p className="hint">{freshness(t, lang, checkedAt)}</p>
     </>
   );
 }
 
-export function Team({ teamId, matches }: { teamId: string; matches: MatchRecord[] }) {
+export function Team({ teamId, matches, guest }: { teamId: string; matches: MatchRecord[]; guest: boolean }) {
   const { t } = useLanguage();
   const league = useLeague();
   const team = teamById(teamId);
@@ -75,7 +64,7 @@ export function Team({ teamId, matches }: { teamId: string; matches: MatchRecord
 
   const has = (x: { homeTeamId: string; awayTeamId: string }) =>
     x.homeTeamId === team.id || x.awayTeamId === team.id;
-  const recorded = matches.filter((m) => has(m) && m.status === 'FINISHED');
+  const recorded = guest ? [] : matches.filter((m) => has(m) && m.status === 'FINISHED' && !m.undecided);
   const d = computeTeamTacticalDossier(team, recorded);
   const next = league.fixtures.filter(has);
   const results = league.results.filter(has);
@@ -129,27 +118,31 @@ export function Team({ teamId, matches }: { teamId: string; matches: MatchRecord
         {next.length > 0 && (
           <section>
             <h2>{t('Jadwal berikutnya', 'Coming up')}</h2>
-            <ul className="rows">
-              {next.map((f) => {
+            <LongList items={next} first={6}>
+              {(f) => {
                 const other = f.homeTeamId === team.id ? f.awayTeamId : f.homeTeamId;
                 return (
                   <li key={f.id}>
-                    <a className="fixture" href={`#/new/${f.id}`}>
+                    <a className="fixture" href={guest ? undefined : `#/new/${f.id}`}>
                       <span className="fixture-round">{f.round.replace(/\D/g, '')}</span>
-                      <span className="fixture-teams"><span><Crest teamId={other} />{shortTeam(teamById(other)?.name ?? other)}</span></span>
-                      <span className="link">{t('Catat', 'Score')}</span>
+                      <span className="fixture-teams"><span>
+                        <Crest teamId={other} />
+                        {shortTeam(teamById(other)?.name ?? other)}
+                        {f.division === 'IPL - Women' && ` ${t('(putri)', '(women)')}`}
+                      </span></span>
+                      {!guest && <span className="link">{t('Catat', 'Score')}</span>}
                     </a>
                   </li>
                 );
-              })}
-            </ul>
+              }}
+            </LongList>
           </section>
         )}
 
         {(results.length > 0 || recorded.length > 0) && (
           <section>
             <h2>{t('Hasil', 'Results')}</h2>
-            <ul className="rows">
+            {recorded.length > 0 && <ul className="rows">
               {recorded.map((m) => (
                 <li key={m.id} className="match">
                   <a href={`#/match/${m.id}`}>
@@ -158,8 +151,8 @@ export function Team({ teamId, matches }: { teamId: string; matches: MatchRecord
                   </a>
                 </li>
               ))}
-              {results.map((r) => <Result key={r.id} r={r} />)}
-            </ul>
+            </ul>}
+            <LongList items={results}>{(r) => <Result key={r.id} r={r} />}</LongList>
           </section>
         )}
 

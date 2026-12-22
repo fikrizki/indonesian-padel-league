@@ -1,8 +1,6 @@
 // Writes supabase/seed.sql from the data bundled with the app: npm run db:seed
 import { writeFileSync } from 'node:fs';
-import {
-  INITIAL_IPL_MATCHES, IPL_TEAMS, SKORAPP_VERIFIED_RESULTS, UPCOMING_IPL_FIXTURES,
-} from '../src/data/iplSeedData.ts';
+import { INITIAL_IPL_MATCHES, IPL_TEAMS } from '../src/data/iplSeedData.ts';
 
 const text = (v) => `'${String(v).replaceAll("'", "''")}'`;
 const json = (v) => `${text(JSON.stringify(v))}::jsonb`;
@@ -20,29 +18,10 @@ const sql = [
       list(t.womenRoster), json(t.officialMen), json(t.officialWomen), i,
     ])
   ),
-  insert(
-    'fixtures',
-    'id, round, division, tie_label, home_team_id, away_team_id, sort',
-    UPCOMING_IPL_FIXTURES.map((f, i) => [
-      ...[f.id, f.round, f.division, f.tieLabel, f.homeTeamId, f.awayTeamId].map(text), i,
-    ])
-  ),
-  insert(
-    'results',
-    'id, round, division, tie_label, home_team_id, home_pair, away_team_id, away_pair, sets_score_label, winner_side, sort',
-    SKORAPP_VERIFIED_RESULTS.map((r, i) => [
-      ...[
-        r.id, r.round, r.division, r.tieLabel, r.homeTeamId, r.homePair, r.awayTeamId, r.awayPair,
-        r.setsScoreLabel, r.winnerSide,
-      ].map(text), i,
-    ])
-  ),
   insert('matches', 'id, data', INITIAL_IPL_MATCHES.map((m) => [text(m.id), json(m)])),
   `-- Shown when everything above worked.
 select
   (select count(*) from public.teams) as teams,
-  (select count(*) from public.fixtures) as fixtures,
-  (select count(*) from public.results) as results,
   (select count(*) from public.matches) as matches;
 `,
 ].join('\n');

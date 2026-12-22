@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ArrowUpDown, ExternalLink, Film, Link2, Plus, RefreshCw, RotateCcw, Save, Tv, Upload, X } from 'lucide-react';
+import { AlertCircle, ArrowUpDown, ExternalLink, Film, Link2, Plus, RefreshCw, RotateCcw, Save, Trash2, Tv, Upload, X } from 'lucide-react';
 import {
   COMMON_SHOTS,
   CORE_DIRECTIONAL_ERRORS,
@@ -21,9 +21,12 @@ import {
   addPoint,
   askServer,
   clock,
+  confirmResult,
+  endEarly,
   gameScore,
   otherSide,
   positionOf,
+  reopen,
   serverChoices,
   serverOf,
   setServer,
@@ -37,6 +40,7 @@ import {
 } from '../utils/padelScoring';
 import { useWakeLock } from '../utils/useWakeLock';
 import { buildYouTubeEmbedUrl, parseYouTubeUrl } from '../utils/youtubeUtils';
+import { ShareStats } from './ShareStats';
 import { useLanguage } from '../i18n/LanguageContext';
 import { PadelCourtVisualizer } from './PadelCourtVisualizer';
 
@@ -53,11 +57,13 @@ const LINK =
 interface LiveScorerProps {
   match: MatchRecord;
   onSave: (match: MatchRecord) => void;
+  /** Removes the match from this device and the database. */
+  onDiscard: (matchId: string) => void;
   onNewMatch: () => void;
   onOpenAnalysis: (matchId: string) => void;
 }
 
-export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onNewMatch, onOpenAnalysis }) => {
+export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onDiscard, onNewMatch, onOpenAnalysis }) => {
   const { t, formatErrorReason } = useLanguage();
   const [panel, setPanel] = useState<Panel>(null);
   const [attempt, setAttempt] = useState<1 | 2>(1);
@@ -68,7 +74,8 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onNewMatc
   const pos = positionOf(match);
   const server = serverOf(match, pos);
   const last = match.points[match.points.length - 1];
-  useWakeLock(!pos.finished);
+  const ended = pos.finished || match.status === 'FINISHED';
+  useWakeLock(!ended);
 
   const save = (next: MatchRecord) => {
     onSave(next);
@@ -135,7 +142,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onNewMatc
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">{t('Laga lain', 'Other match')}</span>
           </button>
-          {!pos.finished && (
+          {!ended && (
             <button
               type="button"
               className={SOLID}
@@ -153,13 +160,15 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onNewMatc
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <section className="relative lg:col-span-7 card-human rounded-3xl p-3 sm:p-5 space-y-3">
           <div inert={panel !== null} className="space-y-3">
-            <Board match={match} pos={pos} server={pos.finished ? null : server} />
+            <Board match={match} pos={pos} server={ended ? null : server} />
 
-            {pos.finished ? (
+            {ended ? (
               <Finished
                 match={match}
                 pos={pos}
-                onUndo={() => save(undoPoint(match))}
+                onSave={() => save(confirmResult(match))}
+                onDiscard={() => onDiscard(match.id)}
+                onUndo={() => save(reopen(match))}
                 onOpen={() => onOpenAnalysis(match.id)}
               />
             ) : (
@@ -275,18 +284,15 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onNewMatc
             <Sheet title={t('Akhiri laga sekarang?', 'End the match now?')} onClose={() => setPanel(null)}>
               <p className="text-sm text-[#525A54]">
                 {t(
-                  'Skor belum menentukan pemenang. Skor saat ini akan disimpan sebagai hasil akhir, dan laga ini tidak bisa dilanjutkan lagi.',
-                  'The score has not decided a winner yet. The current score will be saved as the final result, and this match cannot be resumed.'
+                  'Skor belum menentukan pemenang. Skor saat ini menjadi hasil akhir. Setelah itu Anda memilih untuk menyimpan atau membuangnya.',
+                  'The score has not decided a winner yet. The current score becomes the final result. You then choose to save or discard it.'
                 )}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   className={SOLID}
-                  onClick={() => {
-                    save({ ...match, status: 'FINISHED', currentPointScore: { home: '0', away: '0' } });
-                    onOpenAnalysis(match.id);
-                  }}
+                  onClick={() => save(endEarly(match))}
                 >
                   {t('Akhiri laga', 'End match')}
                 </button>
@@ -777,30 +783,76 @@ function Counter({ label, value, onChange }: { label: string; value: number; onC
 }
 
 function Finished({
-  match, pos, onUndo, onOpen,
+  match, pos, onSave, onDiscard, onUndo, onOpen,
 }: {
   match: MatchRecord;
   pos: Position;
+  onSave: () => void;
+  onDiscard: () => void;
   onUndo: () => void;
   onOpen: () => void;
 }) {
   const { t } = useLanguage();
+  const [asking, setAsking] = useState(false);
   const won = setsWon(pos.sets);
   const winner = won.home > won.away ? match.homeTeamName : match.awayTeamName;
+  const light = `${BTN} min-h-11 px-5 bg-white text-[#1E2420] hover:bg-[#F3EFE7]`;
+  const outline = `${BTN} min-h-11 px-5 border border-white/50 hover:bg-white/10`;
+  const count = match.points.length;
   return (
     <div className="rounded-2xl bg-[#214232] text-[#FAF8F4] px-5 py-10 text-center space-y-5">
       <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold">
-        {t(`${winner} menang`, `${winner} win`)}
+        {pos.finished ? t(`${winner} menang`, `${winner} win`) : t('Laga diakhiri', 'Match ended')}
       </h2>
-      <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" className={`${BTN} min-h-11 px-5 bg-white text-[#1E2420] hover:bg-[#F3EFE7]`} onClick={onOpen}>
-          {t('Baca analisa', 'Read analysis')}
-        </button>
-        <button type="button" className={`${BTN} min-h-11 px-5 border border-white/50 hover:bg-white/10`} onClick={onUndo}>
-          <RotateCcw className="w-4 h-4" />
-          {t('Batalkan poin terakhir', 'Undo last point')}
-        </button>
-      </div>
+      {!match.undecided ? (
+        <>
+          <p className="text-sm">{t(`Laga dengan ${count} poin sudah disimpan.`, `Match with ${count} points saved.`)}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button type="button" className={light} onClick={onOpen}>
+              {t('Baca analisa', 'Read analysis')}
+            </button>
+            <ShareStats match={match} className={outline} />
+          </div>
+        </>
+      ) : asking ? (
+        <>
+          <p className="text-sm" role="alert">
+            {t(
+              `Buang laga ini? ${count} poin hilang dan tidak bisa dikembalikan.`,
+              `Discard this match? ${count} points will be gone for good.`
+            )}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button type="button" className={`${BTN} min-h-11 px-5 bg-[#B84A32] text-white hover:bg-[#9E3D28]`} onClick={onDiscard}>
+              <Trash2 className="w-4 h-4" />
+              {t('Ya, buang', 'Yes, discard')}
+            </button>
+            <button type="button" className={outline} onClick={() => setAsking(false)}>
+              {t('Kembali', 'Go back')}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-sm">
+            {t(`${count} poin tercatat. Simpan hasil laga ini?`, `${count} points recorded. Save this result?`)}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button type="button" className={light} onClick={onSave}>
+              <Save className="w-4 h-4" />
+              {t('Simpan', 'Save')}
+            </button>
+            <button type="button" className={outline} onClick={() => setAsking(true)}>
+              <Trash2 className="w-4 h-4" />
+              {t('Buang', 'Discard')}
+            </button>
+          </div>
+          <button type="button" className="inline-flex items-center gap-1.5 min-h-10 text-sm font-semibold hover:underline cursor-pointer" onClick={onUndo}>
+            <RotateCcw className="w-4 h-4" />
+            {pos.finished ? t('Batalkan poin terakhir', 'Undo last point') : t('Lanjut mencatat', 'Keep scoring')}
+          </button>
+        </>
+      )}
     </div>
   );
 }

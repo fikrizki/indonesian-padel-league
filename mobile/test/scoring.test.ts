@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { CourtSlot, MatchRecord, TeamSide } from '../../src/types/padel';
 import {
-  addPoint, askServer, canSwapServer, gameScore, positionOf, replay, serverChoices, serverOf, setServer, undoPoint,
+  addPoint, askServer, canSwapServer, gameScore, positionOf, replay, serverChoices, serverOf, setServer,
+  undoPoint, confirmResult, endEarly, reopen,
 } from '../../src/utils/padelScoring.ts';
 
 const H: TeamSide = 'HOME';
@@ -165,4 +166,28 @@ test('optional details are stored only when given, and never replace scored fact
   });
   assert.equal(m.points[0].rallyLength, 9);
   assert.equal(m.points[0].pointWinnerSide, 'HOME');
+});
+
+const allServe = (): MatchRecord => ({ ...match(), serviceOrder: ['HOME_LEFT', 'AWAY_LEFT', 'HOME_RIGHT', 'AWAY_RIGHT'] });
+
+test('a decided match waits for save or discard, and taking back the last point reopens it', () => {
+  const done = play(allServe(), rep(H, 48));
+  assert.equal(done.status, 'FINISHED');
+  assert.equal(done.undecided, true);
+  const back = reopen(done);
+  assert.equal(back.status, 'LIVE');
+  assert.equal(back.points.length, 47);
+  assert.ok(!('undecided' in back));
+  const saved = confirmResult(done);
+  assert.equal(saved.status, 'FINISHED');
+  assert.ok(!('undecided' in saved));
+});
+
+test('a match ended early can go on without losing a point', () => {
+  const early = endEarly(play(allServe(), rep(H, 5)));
+  assert.deepEqual([early.status, early.undecided], ['FINISHED', true]);
+  const back = reopen(early);
+  assert.equal(back.status, 'LIVE');
+  assert.equal(back.points.length, 5);
+  assert.equal(back.currentPointScore.home, '15');
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { hasDatabase, signIn, signOut, useLeague } from '../../src/data/db';
 import { isMatchRecord } from '../../src/data/matchStore';
-import { signInProblem, syncText } from '../../src/data/syncText';
+import { roleName, signInProblem, syncText } from '../../src/data/syncText';
 import { useLanguage } from '../../src/i18n/LanguageContext';
 import { Home } from './screens/Home';
 import { MatchDetail } from './screens/MatchDetail';
@@ -9,11 +9,12 @@ import { Players } from './screens/Players';
 import { Score } from './screens/Score';
 import { Setup } from './screens/Setup';
 import { Table, Team } from './screens/Table';
+import { Users } from './screens/Users';
 import { shareMatches, useMatches } from './store';
 import { Icon, Segments, Sheet } from './ui';
 
 const useRoute = () => {
-  const read = () => location.hash.replace(/^#/, '') || '/';
+  const read = () => location.hash.replace(/^#/, '');
   const [path, setPath] = useState(read);
   useEffect(() => {
     const on = () => {
@@ -34,6 +35,7 @@ export function App() {
   useLeague(); // Club names and colours are read all over; redraw everything when they change.
   const [page = '', id = ''] = useRoute();
   const [menu, setMenu] = useState(false);
+  const guest = store.account.role === 'guest';
 
   const match = store.matches.find((m) => m.id === id);
   const warning = store.saveFailed && (
@@ -45,17 +47,23 @@ export function App() {
     </p>
   );
 
-  if (page === 'score' && match && store.canEdit(match.id)) return <>{warning}<Score key={match.id} match={match} store={store} /></>;
-  if ((page === 'match' || page === 'score') && match) return <>{warning}<MatchDetail key={match.id} match={match} store={store} /></>;
-  if (page === 'new') return <Setup key={id} fixtureId={id} onStart={store.save} />;
-  if (page === 'team') return <Team teamId={id} matches={store.matches} />;
+  if (!guest) {
+    if (match && (page === 'score' || match.undecided)) return <>{warning}<Score key={match.id} match={match} store={store} /></>;
+    if (match && page === 'match') return <>{warning}<MatchDetail key={match.id} match={match} store={store} /></>;
+    if (page === 'new') return <Setup key={id} fixtureId={id} onStart={store.save} />;
+    if (page === 'users' && store.account.role === 'superadmin') return <Users me={store.account.email} />;
+  }
+  if (page === 'team') return <Team teamId={id} matches={store.matches} guest={guest} />;
 
-  const tabs = [
+  const tabs: Array<[string, string]> = [
     ['', t('Pertandingan', 'Matches')],
     ['table', t('Klasemen', 'Table')],
-    ['players', t('Pemain', 'Players')],
-  ] as const;
-  const current = tabs.find(([key]) => key === page) ?? tabs[0];
+  ];
+  // Guests came for the table, so it is their first page.
+  if (guest) tabs.reverse();
+  else tabs.push(['players', t('Pemain', 'Players')]);
+  const waiting = guest ? store.dirty.size : store.waiting;
+  const current = (location.hash && tabs.find(([key]) => key === page)) || tabs[0];
 
   return (
     <div className="tabbed">
@@ -67,12 +75,13 @@ export function App() {
       </header>
       {warning}
       <main>
-        {current[0] === '' && hasDatabase && store.dirty.size > 0 && (
+        {hasDatabase && (guest || (current[0] === '' && waiting > 0)) && (
           <button type="button" className="sync-note" onClick={() => setMenu(true)}>
-            {syncText(t, store.status, store.dirty.size, store.user)}
+            {syncText(t, store.status, waiting, store.account)}
+            {guest && !store.account.email && <b>{t('Masuk', 'Sign in')}</b>}
           </button>
         )}
-        {current[0] === '' && <Home matches={store.matches} canEdit={store.canEdit} />}
+        {current[0] === '' && <Home matches={store.matches} guest={guest} />}
         {current[0] === 'table' && <Table matches={store.matches} />}
         {current[0] === 'players' && <Players matches={store.matches} />}
       </main>
@@ -120,7 +129,8 @@ function Menu({ store, onClose }: { store: Store; onClose: () => void }) {
         options={[['id', 'Indonesia'], ['en', 'English']]}
         onChange={setLang}
       />
-      {hasDatabase && <Account store={store} />}
+      {hasDatabase && <Account store={store} onLeave={onClose} />}
+      {store.account.role !== 'guest' && <>
       <h3>{t('Data pertandingan', 'Match data')}</h3>
       <p className="hint">
         {!hasDatabase && t('Rekaman tersimpan di ponsel ini saja. ', 'Recordings stay on this phone only. ')}
@@ -153,12 +163,14 @@ function Menu({ store, onClose }: { store: Store; onClose: () => void }) {
         />
       </div>
       <p role="status" className="hint">{message}</p>
+      </>}
     </Sheet>
   );
 }
 
-function Account({ store }: { store: Store }) {
+function Account({ store, onLeave }: { store: Store; onLeave: () => void }) {
   const { t } = useLanguage();
+  const { email, role } = store.account;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
 
@@ -174,11 +186,12 @@ function Account({ store }: { store: Store }) {
 
   return (
     <>
-      <h3>Database</h3>
-      <p className="hint" role="status">{syncText(t, store.status, store.dirty.size, store.user)}</p>
-      {store.user ? (
+      <h3>{t('Akun', 'Account')}</h3>
+      <p className="hint" role="status">{syncText(t, store.status, role === 'guest' ? store.dirty.size : store.waiting, store.account)}</p>
+      {email ? (
         <div className="stack">
-          <p>{store.user}</p>
+          <p>{email}{role !== 'guest' && `, ${roleName(t, role)}`}</p>
+          {role === 'superadmin' && <a className="button" href="#/users" onClick={onLeave}>{t('Kelola pengguna', 'Manage users')}</a>}
           <button type="button" className="button" onClick={() => void signOut()}>{t('Keluar', 'Sign out')}</button>
         </div>
       ) : (

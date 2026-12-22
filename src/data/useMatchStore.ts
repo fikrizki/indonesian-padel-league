@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { loadLeague, matchRemote, onUserChange, useDbUser } from './db';
+import { followLeague, matchRemote, onAccountChange, useAccount } from './db';
 import { INITIAL_IPL_MATCHES } from './iplSeedData';
 import { createMatchStore, type MatchStore } from './matchStore';
 
@@ -9,15 +9,16 @@ export const openMatchStore = (key: string) =>
 /** Subscribes a component to the store and keeps it, and the league data, up to date. */
 export function useMatchStore(store: MatchStore) {
   const state = useSyncExternalStore(store.subscribe, store.getState);
-  const user = useDbUser();
+  const account = useAccount();
   useEffect(() => {
-    void loadLeague();
+    const unfollow = followLeague();
     const stop = store.start();
-    const off = onUserChange(() => void store.sync());
+    const off = onAccountChange(() => void store.sync());
     return () => {
+      unfollow();
       stop();
       off();
     };
   }, [store]);
-  return { ...state, user };
+  return { ...state, account };
 }

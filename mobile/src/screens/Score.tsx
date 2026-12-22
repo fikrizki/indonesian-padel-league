@@ -7,12 +7,13 @@ import { hasDatabase } from '../../../src/data/db';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import type { Store } from '../App';
 import {
-  addPoint, canSwapServer, gameScore, otherSide, partnerOf, positionOf, serverOf, setServer, setsWon,
+  addPoint, canSwapServer, confirmResult, gameScore, otherSide, partnerOf, positionOf, reopen, serverOf, setServer, setsWon,
   sideChoosingServer, sideOf, slotsOf, undoPoint, type PointInput, type Position,
 } from '../../../src/utils/padelScoring';
 import { useWakeLock } from '../../../src/utils/useWakeLock';
 import { shareMatches, shortTeam } from '../store';
 import { Crest, Icon, Segments, Sheet, go } from '../ui';
+import { ShareStats } from './ShareStats';
 import { round, tie } from './Home';
 
 const elapsedFor = (match: MatchRecord) => {
@@ -30,7 +31,8 @@ export function Score({ match, store }: { match: MatchRecord; store: Store }) {
 
   const pos = positionOf(match);
   const server = serverOf(match, pos);
-  useWakeLock(!pos.finished);
+  const ended = pos.finished || match.status === 'FINISHED';
+  useWakeLock(!ended);
 
   const save = (next: MatchRecord) => {
     store.save(next);
@@ -69,10 +71,17 @@ export function Score({ match, store }: { match: MatchRecord; store: Store }) {
         </span>
       </header>
 
-      <Board match={match} pos={pos} server={pos.finished ? null : server} />
+      <Board match={match} pos={pos} server={ended ? null : server} />
 
-      {pos.finished ? (
-        <Finished match={match} pos={pos} sent={hasDatabase && !store.dirty.has(match.id)} onUndo={() => save(undoPoint(match))} />
+      {ended ? (
+        <Finished
+          match={match}
+          pos={pos}
+          sent={hasDatabase && !store.dirty.has(match.id)}
+          onSave={() => save(confirmResult(match))}
+          onDiscard={() => setSheet('delete')}
+          onUndo={() => save(reopen(match))}
+        />
       ) : (
         <>
           <Court
@@ -134,7 +143,7 @@ export function Score({ match, store }: { match: MatchRecord; store: Store }) {
       {sheet === 'menu' && (
         <Sheet title={t('Pilihan', 'Options')} onClose={() => setSheet(null)}>
           <div className="stack">
-            {!pos.finished && (
+            {!ended && (
               <button
                 type="button"
                 className="button"
@@ -153,7 +162,7 @@ export function Score({ match, store }: { match: MatchRecord; store: Store }) {
                 {t(`${match.players[partnerOf(server)].shortName} yang servis`, `${match.players[partnerOf(server)].shortName} serves instead`)}
               </button>
             )}
-            {match.points.length > 0 && (
+            {match.points.length > 0 && !match.undecided && (
               <button type="button" className="button" onClick={() => go(`/match/${match.id}`)}>
                 {t('Lihat statistik', 'See stats')}
               </button>
@@ -187,7 +196,7 @@ export function Score({ match, store }: { match: MatchRecord; store: Store }) {
 export function DeleteSheet({ match, onClose, onDelete }: { match: MatchRecord; onClose: () => void; onDelete: () => void }) {
   const { t } = useLanguage();
   return (
-    <Sheet title={t('Hapus pertandingan?', 'Delete match?')} onClose={onClose}>
+    <Sheet title={match.undecided ? t('Buang pertandingan?', 'Discard match?') : t('Hapus pertandingan?', 'Delete match?')} onClose={onClose}>
       <p>
         {t(
           `${match.points.length} poin akan hilang dari ponsel ini${hasDatabase ? ' dan dari database' : ''}, dan tidak bisa dikembalikan.`,
@@ -195,8 +204,10 @@ export function DeleteSheet({ match, onClose, onDelete }: { match: MatchRecord; 
         )}
       </p>
       <div className="stack">
-        <button type="button" className="button danger" onClick={onDelete}>{t('Hapus pertandingan', 'Delete match')}</button>
-        <button type="button" className="button" onClick={onClose}>{t('Simpan', 'Keep it')}</button>
+        <button type="button" className="button danger" onClick={onDelete}>
+          {match.undecided ? t('Ya, buang', 'Yes, discard') : t('Hapus pertandingan', 'Delete match')}
+        </button>
+        <button type="button" className="button" onClick={onClose}>{t('Kembali', 'Go back')}</button>
       </div>
     </Sheet>
   );
@@ -397,24 +408,49 @@ function PointSheet({
   );
 }
 
-function Finished({ match, pos, sent, onUndo }: { match: MatchRecord; pos: Position; sent: boolean; onUndo: () => void }) {
+function Finished({
+  match, pos, sent, onSave, onDiscard, onUndo,
+}: {
+  match: MatchRecord;
+  pos: Position;
+  sent: boolean;
+  onSave: () => void;
+  onDiscard: () => void;
+  onUndo: () => void;
+}) {
   const { t } = useLanguage();
   const won = setsWon(pos.sets);
   const winner = won.home > won.away ? match.homeTeamName : match.awayTeamName;
   return (
     <main className="finished">
-      <h2>{t(`${shortTeam(winner)} menang`, `${shortTeam(winner)} win`)}</h2>
+      <h2>{pos.finished ? t(`${shortTeam(winner)} menang`, `${shortTeam(winner)} win`) : t('Pertandingan diakhiri', 'Match ended')}</h2>
       <p>
-        {sent
+        {match.undecided
+          ? t(`${match.points.length} poin tercatat. Simpan hasil ini?`, `${match.points.length} points recorded. Save this result?`)
+          : sent
           ? t(`${match.points.length} poin tersimpan di database.`, `${match.points.length} points saved in the database.`)
           : t(`${match.points.length} poin tersimpan di ponsel ini.`, `${match.points.length} points saved on this phone.`)}
       </p>
       <div className="stack">
-        <a className="button primary" href={`#/match/${match.id}`}>{t('Lihat statistik', 'See stats')}</a>
-        <button type="button" className="button" onClick={onUndo}>
-          <Icon name="undo" />
-          {t('Batalkan poin terakhir', 'Undo last point')}
-        </button>
+        {match.undecided ? (
+          <>
+            <button type="button" className="button primary" onClick={onSave}>{t('Simpan', 'Save')}</button>
+            <button type="button" className="button danger" onClick={onDiscard}>
+              <Icon name="trash" />
+              {t('Buang', 'Discard')}
+            </button>
+            <button type="button" className="button quiet" onClick={onUndo}>
+              <Icon name="undo" />
+              {pos.finished ? t('Batalkan poin terakhir', 'Undo last point') : t('Lanjut mencatat', 'Keep scoring')}
+            </button>
+          </>
+        ) : (
+          <>
+            <a className="button primary" href={`#/match/${match.id}`}>{t('Lihat statistik', 'See stats')}</a>
+            <ShareStats match={match} />
+            <a className="button" href="#/">{t('Selesai', 'Done')}</a>
+          </>
+        )}
       </div>
     </main>
   );

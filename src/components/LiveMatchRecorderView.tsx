@@ -14,6 +14,7 @@ interface LiveMatchRecorderViewProps {
   /** False for matches someone else is scoring. */
   canEdit: (matchId: string) => boolean;
   onSaveOrUpdateMatch: (match: MatchRecord) => void;
+  onDiscardMatch: (matchId: string) => void;
   onOpenMatchAnalysis: (matchId: string) => void;
 }
 
@@ -25,11 +26,12 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
   prefilledFixture,
   canEdit,
   onSaveOrUpdateMatch,
+  onDiscardMatch,
   onOpenMatchAnalysis,
 }) => {
   const { t } = useLanguage();
 
-  const liveMatches = matches.filter((m) => m.status === 'LIVE' && canEdit(m.id));
+  const liveMatches = matches.filter((m) => (m.status === 'LIVE' || m.undecided) && canEdit(m.id));
   const [activeId, setActiveId] = useState<string | null>(() => {
     const resumed = prefilledFixture
       ? liveMatches.find(
@@ -204,6 +206,10 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
         key={activeMatch.id}
         match={activeMatch}
         onSave={onSaveOrUpdateMatch}
+        onDiscard={(id) => {
+          setActiveId(null);
+          onDiscardMatch(id);
+        }}
         onNewMatch={() => setActiveId(null)}
         onOpenAnalysis={onOpenMatchAnalysis}
       />
@@ -233,7 +239,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                   onClick={() => setActiveId(m.id)}
                   className="min-h-11 px-5 rounded-full bg-[#214232] text-[#FAF8F4] text-sm font-semibold hover:bg-[#183326] cursor-pointer"
                 >
-                  {t('Lanjutkan', 'Continue')}
+                  {m.undecided ? t('Simpan atau buang', 'Save or discard') : t('Lanjutkan', 'Continue')}
                 </button>
               </li>
             ))}

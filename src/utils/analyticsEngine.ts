@@ -10,7 +10,7 @@ import {
   type MatchPointEvent,
   type MatchRecord,
   type ShotType,
-} from '../types/padel';
+} from '../types/padel.ts';
 
 export interface PlayerMatchStatSummary {
   slot: CourtSlot;
@@ -561,8 +561,6 @@ export interface LeagueStandingRow {
   avgServeWonPct: number;
 }
 
-const SEED_MATCH_IDS = new Set(['ab139ee9-da71-436d-8597-8f6bb97b278b']);
-
 export function computeLeagueStandings(
   teams: ClubTeam[],
   matches: MatchRecord[],
@@ -592,7 +590,7 @@ export function computeLeagueStandings(
   const serveAccum = new Map<string, { won: number; total: number }>();
 
   for (const m of matches) {
-    if (m.status !== 'FINISHED') continue;
+    if (m.status !== 'FINISHED' || m.undecided) continue;
     const isWomenMatch = m.category === 'IPL - Women' || m.category === "Women's Open";
     const homeRow = map.get(m.homeTeamId);
     const awayRow = map.get(m.awayTeamId);
@@ -603,33 +601,6 @@ export function computeLeagueStandings(
     if (matchMatchesDivision) {
       homeRow.recordedMatchesCount++;
       awayRow.recordedMatchesCount++;
-
-      if (!SEED_MATCH_IDS.has(m.id)) {
-        let hSets = 0;
-        let aSets = 0;
-        for (const s of m.sets) {
-          if (s.homeGames > s.awayGames) hSets++;
-          else if (s.awayGames > s.homeGames) aSets++;
-        }
-        homeRow.matchesPlayed++;
-        awayRow.matchesPlayed++;
-        homeRow.setDiff += hSets - aSets;
-        awayRow.setDiff += aSets - hSets;
-
-        if (hSets >= aSets) {
-          homeRow.wins++;
-          homeRow.leaguePoints += 3;
-          homeRow.matchDiff += 1;
-          awayRow.losses++;
-          awayRow.matchDiff -= 1;
-        } else {
-          awayRow.wins++;
-          awayRow.leaguePoints += 3;
-          awayRow.matchDiff += 1;
-          homeRow.losses++;
-          homeRow.matchDiff -= 1;
-        }
-      }
 
       const stats = computePeriodTeamComparison(m, 'ALL');
       homeRow.totalWinners += stats.winners.home;
@@ -656,12 +627,7 @@ export function computeLeagueStandings(
     };
   });
 
-  return rows.sort((a, b) => {
-    if (b.leaguePoints !== a.leaguePoints) return b.leaguePoints - a.leaguePoints;
-    if (b.matchDiff !== a.matchDiff) return b.matchDiff - a.matchDiff;
-    if (b.setDiff !== a.setDiff) return b.setDiff - a.setDiff;
-    return a.officialRank - b.officialRank;
-  });
+  return rows.sort((a, b) => a.officialRank - b.officialRank);
 }
 
 export interface LeaguePlayerAggregate {

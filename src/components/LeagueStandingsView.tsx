@@ -2,10 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Calendar, CheckCircle2, Plus, Users } from 'lucide-react';
 import type { ClubTeam, MatchRecord, UpcomingLeagueFixture } from '../types/padel';
 import { useLeague } from '../data/db';
+import { freshness } from '../data/skorapp';
 import { computeLeagueStandings, computePeriodTeamComparison } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
 
+const MORE =
+  'min-h-10 px-5 rounded-full border border-[#DCD5C7] bg-white hover:bg-[#F3EFE7] text-xs font-semibold text-[#1E2420] cursor-pointer';
+
 interface LeagueStandingsViewProps {
+  /** Guests see SkorApp's data only: no recorded matches, study or scoring. */
+  guest: boolean;
   teams: ClubTeam[];
   matches: MatchRecord[];
   onOpenMatch: (matchId: string) => void;
@@ -14,6 +20,7 @@ interface LeagueStandingsViewProps {
 }
 
 export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
+  guest,
   teams,
   matches,
   onOpenMatch,
@@ -21,7 +28,9 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
   onRecordUpcomingFixture,
 }) => {
   const { lang, t } = useLanguage();
-  const { results, fixtures } = useLeague();
+  const { results, fixtures, checkedAt } = useLeague();
+  const [allResults, setAllResults] = useState(false);
+  const [allFixtures, setAllFixtures] = useState(false);
   const [division, setDivision] = useState<'MEN' | 'WOMEN'>('MEN');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [selectedRosterClubId, setSelectedRosterClubId] = useState<string>('aubry');
@@ -67,7 +76,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
   return (
     <div className="space-y-8">
       {/* Season Summary Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className={`grid gap-4 ${guest ? 'sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
         <div className="surface-warm rounded-3xl p-5">
           <div className="text-xs text-[#5B635D]">
             {t('Peserta resmi (SkorApp)', 'Official clubs (SkorApp)')}
@@ -92,7 +101,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
           </div>
         </div>
 
-        <div className="card-human rounded-3xl p-5">
+        {!guest && <div className="card-human rounded-3xl p-5">
           <div className="text-xs text-[#68706A]">
             {t('Poin tercatat (PadlStats)', 'Logged points (PadlStats)')}
           </div>
@@ -105,7 +114,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
               `From ${matches.length} recorded PadlStats match(es)`
             )}
           </div>
-        </div>
+        </div>}
 
         <div className="card-human rounded-3xl p-5">
           <div className="text-xs text-[#68706A]">
@@ -135,9 +144,14 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
             </h1>
             <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
               {t(
-                'Angka klasemen diambil persis dari event.skorapp.id/squad-battle?id=ipl. Kolom Data Pukulan hanya terisi untuk klub yang memiliki rekaman PadlStats.',
-                'Standings figures come verbatim from event.skorapp.id/squad-battle?id=ipl. Shot Log shows values strictly for clubs with recorded PadlStats data.'
+                'Angka klasemen diambil persis dari event.skorapp.id/squad-battle?id=ipl.',
+                'Standings figures come verbatim from event.skorapp.id/squad-battle?id=ipl.'
+              )}{' '}
+              {!guest && t(
+                'Kolom Data Pukulan hanya terisi untuk klub yang memiliki rekaman PadlStats. ',
+                'Shot Log shows values strictly for clubs with recorded PadlStats data. '
               )}
+              {freshness(t, lang, checkedAt)}
             </p>
           </div>
 
@@ -177,12 +191,12 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                 <th className="py-3 px-3 text-center">{t('Menang / Kalah', 'Win / Loss')}</th>
                 <th className="py-3 px-3 text-center">{t('Selisih Laga', 'Match Diff')}</th>
                 <th className="py-3 px-3 text-center">{t('Selisih Set', 'Set Diff')}</th>
-                <th className="py-3 px-3 text-center">{t('Log PadlStats', 'PadlStats Log')}</th>
-                <th className="py-3 px-3 text-center">{t('Servis %', 'Serve %')}</th>
+                {!guest && <th className="py-3 px-3 text-center">{t('Log PadlStats', 'PadlStats Log')}</th>}
+                {!guest && <th className="py-3 px-3 text-center">{t('Servis %', 'Serve %')}</th>}
                 <th className="py-3 px-3 text-center font-bold text-[#1E2420]">
                   {t('Poin', 'Points')}
                 </th>
-                <th className="py-3 px-4 text-right">{t('Taktik', 'Scouting')}</th>
+                {!guest && <th className="py-3 px-4 text-right">{t('Taktik', 'Scouting')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EBE1]">
@@ -240,7 +254,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                       {row.setDiff > 0 ? `+${row.setDiff}` : row.setDiff}
                     </span>
                   </td>
-                  <td className="py-3.5 px-3 text-center font-mono-num">
+                  {!guest && <td className="py-3.5 px-3 text-center font-mono-num">
                     {row.recordedMatchesCount > 0 ? (
                       <span>
                         <span className="text-[#216E4E]">{row.totalWinners}W</span> ·{' '}
@@ -249,14 +263,14 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                     ) : (
                       <span className="text-[#9A9F9B]">{t('Belum ada', 'None yet')}</span>
                     )}
-                  </td>
-                  <td className="py-3.5 px-3 text-center font-mono-num">
+                  </td>}
+                  {!guest && <td className="py-3.5 px-3 text-center font-mono-num">
                     {row.recordedMatchesCount > 0 ? `${row.avgServeWonPct}%` : '—'}
-                  </td>
+                  </td>}
                   <td className="py-3.5 px-3 text-center font-serif-display text-base font-semibold text-[#1E2420]">
                     {row.leaguePoints}
                   </td>
-                  <td className="py-3.5 px-4 text-right">
+                  {!guest && <td className="py-3.5 px-4 text-right">
                     <button
                       type="button"
                       onClick={() => onOpenTeamStudy(row.team.id)}
@@ -264,7 +278,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                     >
                       {t('Pelajari klub', 'Study club')}
                     </button>
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody>
@@ -343,7 +357,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
       {/* Recorded PadlStats Match Archive + SkorApp Set Score Results */}
       <section className="card-human rounded-3xl p-6 sm:p-7 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          {!guest && <div>
             <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">
               {t(
                 `Arsip pertandingan dengan log poin PadlStats (${filteredMatches.length})`,
@@ -356,7 +370,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                 'Fixtures with complete point-by-point stroke and error logs.'
               )}
             </p>
-          </div>
+          </div>}
 
           <div className="inline-flex flex-wrap items-center gap-1 bg-[#F2EDE4] p-1 rounded-full border border-[#E5DFD3] text-xs">
             {[
@@ -380,7 +394,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
           </div>
         </div>
 
-        {filteredMatches.length === 0 ? (
+        {guest ? null : filteredMatches.length === 0 ? (
           <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 text-xs text-[#68706A]">
             {t(
               'Belum ada pertandingan dengan rekaman poin PadlStats pada divisi ini.',
@@ -438,7 +452,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
         )}
 
         {/* SkorApp Verified Set-Score Results */}
-        <div className="pt-5 border-t border-[#EFEAE0] space-y-4">
+        <div className={`space-y-4 ${guest ? '' : 'pt-5 border-t border-[#EFEAE0]'}`}>
           <div>
             <h3 className="font-serif-display text-lg font-semibold text-[#1E2420] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#216E4E]" />
@@ -458,7 +472,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {filteredSkorAppResults.map((res) => (
+            {(allResults ? filteredSkorAppResults : filteredSkorAppResults.slice(0, 12)).map((res) => (
               <div
                 key={res.id}
                 className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-4 text-xs space-y-1.5"
@@ -490,6 +504,11 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
               </div>
             ))}
           </div>
+          {!allResults && filteredSkorAppResults.length > 12 && (
+            <button type="button" className={MORE} onClick={() => setAllResults(true)}>
+              {t(`Tampilkan semua ${filteredSkorAppResults.length} hasil`, `Show all ${filteredSkorAppResults.length} results`)}
+            </button>
+          )}
         </div>
       </section>
 
@@ -500,21 +519,22 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
             <Calendar className="w-4 h-4 text-[#214232]" />
             <span>
               {t(
-                'Partai terjadwal belum dimainkan di SkorApp (Round 67+)',
-                'Unplayed scheduled ties on SkorApp (Rounds 67+)'
+                `Pertemuan yang belum dimainkan di SkorApp (${fixtures.length})`,
+                `Meetings not played yet on SkorApp (${fixtures.length})`
               )}
             </span>
           </h2>
           <p className="text-xs sm:text-sm text-[#5B635D] mt-0.5">
             {t(
-              'Sesuai SkorApp Timetable, jam & lapangan partai mendatang belum dipublikasikan penyelenggara. Klik catat skor saat pertandingan dimulai.',
-              'Per SkorApp Timetable, court times for upcoming ties are not published yet. Click record match when play begins.'
-            )}
+              'Sesuai SkorApp Timetable, jam & lapangan partai mendatang belum dipublikasikan penyelenggara.',
+              'Per SkorApp Timetable, court times for upcoming ties are not published yet.'
+            )}{' '}
+            {!guest && t('Klik catat skor saat pertandingan dimulai.', 'Click record match when play begins.')}
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {fixtures.map((fx) => {
+          {(allFixtures ? fixtures : fixtures.slice(0, 8)).map((fx) => {
             const hClub = teams.find((tm) => tm.id === fx.homeTeamId)!;
             const aClub = teams.find((tm) => tm.id === fx.awayTeamId)!;
             return (
@@ -539,18 +559,23 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                   </div>
                 </div>
 
-                <button
+                {!guest && <button
                   type="button"
                   onClick={() => onRecordUpcomingFixture(fx)}
                   className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#214232] text-[#FAF8F4] hover:bg-[#183326] text-xs font-semibold cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t('Catat skor laga ini', 'Record this match')}</span>
-                </button>
+                </button>}
               </div>
             );
           })}
         </div>
+        {!allFixtures && fixtures.length > 8 && (
+          <button type="button" className={`${MORE} mt-4`} onClick={() => setAllFixtures(true)}>
+            {t(`Tampilkan semua ${fixtures.length} jadwal`, `Show all ${fixtures.length} meetings`)}
+          </button>
+        )}
       </section>
     </div>
   );

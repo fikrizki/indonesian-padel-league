@@ -35,6 +35,7 @@ import {
   filterPointsByPeriod,
 } from '../utils/analyticsEngine';
 import { PerformanceEvolutionChart } from './PerformanceEvolutionChart';
+import { ShareStats } from './ShareStats';
 import { PadelCourtVisualizer } from './PadelCourtVisualizer';
 import {
   buildYouTubeEmbedUrl,
@@ -439,6 +440,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                 : t('Selesai', 'Finished')}
             </span>
 
+            <ShareStats
+              match={match}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#214232] text-[#FAF8F4] hover:bg-[#183326] transition-colors cursor-pointer"
+            />
+
             <button
               type="button"
               onClick={handleCopyMatchLink}
@@ -455,7 +461,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
             <button
               type="button"
               onClick={handleExportMatchCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#214232] text-[#FAF8F4] hover:bg-[#183326] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#DCD5C7] bg-white text-[#1E2420] hover:bg-[#FAF8F4] transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> CSV
             </button>

@@ -11,7 +11,7 @@ export function Players({ matches }: { matches: MatchRecord[] }) {
   const { teams } = useLeague();
   const [query, setQuery] = useState('');
   const board = computeLeaguePlayerLeaderboard(
-    matches.filter((m) => m.status === 'FINISHED'),
+    matches.filter((m) => m.status === 'FINISHED' && !m.undecided),
     teams
   );
   const roster = teams.flatMap((team) => [

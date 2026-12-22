@@ -80,7 +80,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
           r.homeTeamId === oppTeam.id ||
           r.awayTeamId === oppTeam.id
       ),
-    [myTeam.id, oppTeam.id]
+    [results, myTeam.id, oppTeam.id]
   );
 
   const teamBookmarks = useMemo(

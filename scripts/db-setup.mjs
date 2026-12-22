@@ -1,4 +1,4 @@
-// Creates the tables, loads the league data and sets up a scorer account: npm run db:setup
+// Creates the tables, loads the league data and sets up the superadmin account: npm run db:setup
 // Passwords are typed here, used once and never stored.
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -7,8 +7,6 @@ import pg from 'pg';
 
 const file = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const config = file('src/data/dbConfig.ts');
-const api = process.env.VITE_SUPABASE_URL ?? config.match(/https:\/\/[a-z0-9]+\.supabase\.co/)[0];
-const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? config.match(/sb_publishable_[\w-]+/)[0];
 const ref = config.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)[1];
 // The direct address is IPv6 only; the session pooler works on every network.
 const host = process.env.DB_HOST ?? 'aws-1-ap-northeast-1.pooler.supabase.com';
@@ -67,38 +65,18 @@ const connect = async () => {
   throw new Error('Password salah tiga kali. Atur ulang di dashboard: Project Settings > Database.');
 };
 
-const findUser = async (db, email) =>
-  (await db.query('select id from auth.users where lower(email) = lower($1)', [email])).rows[0]?.id;
-
-const setupScorer = async (db) => {
+const setupSuperadmin = async (db) => {
   let email = '';
   while (!/^\S+@\S+\.\S+$/.test(email)) {
-    email = await ask('\nEmail pencatat skor (ketik "lewati" kalau belum perlu): ');
+    email = await ask('\nEmail superadmin (ketik "lewati" kalau belum perlu): ');
     if (email.toLowerCase() === 'lewati') {
-      return console.log('Dilewati. Jalankan perintah ini lagi kapan saja untuk menambah pencatat.');
+      return console.log('Dilewati. Jalankan "npm run db:setup -- superadmin" kapan saja.');
     }
   }
-  if (!(await findUser(db, email))) {
-    let password = '';
-    while (password.length < 8) password = await ask('Buat password untuk akun ini (minimal 8 karakter): ', true);
-    const res = await fetch(`${api}/auth/v1/signup`, {
-      method: 'POST',
-      headers: { apikey: key, 'content-type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    if (!res.ok) {
-      const { msg, message } = await res.json().catch(() => ({}));
-      throw new Error(`Akun belum bisa dibuat: ${msg ?? message ?? res.status}. Data liga sudah terpasang.`);
-    }
-    await db.query(
-      'update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where lower(email) = lower($1)',
-      [email]
-    );
-  }
-  const id = await findUser(db, email);
-  if (!id) throw new Error('Akun belum bisa dibuat. Data liga sudah terpasang.');
-  await db.query('insert into public.scorers (user_id) values ($1) on conflict do nothing', [id]);
-  console.log(`${email} sekarang boleh mencatat skor.`);
+  let password = '';
+  while (password.length < 8) password = await ask('Password baru untuk akun ini (minimal 8 karakter): ', true);
+  await db.query('select private.save_account($1, $2, $3)', [email, password, 'superadmin']);
+  console.log(`${email} sekarang superadmin. Pengguna lain ditambahkan lewat menu Pengguna di aplikasi.`);
 };
 
 let db;
@@ -106,11 +84,28 @@ try {
   db = await connect();
   console.log('Tersambung. Memasang tabel dan data…');
   await db.query(`begin;\n${file('supabase/schema.sql')}\n${file('supabase/seed.sql')}\ncommit;`);
-  for (const table of ['teams', 'fixtures', 'results', 'matches']) {
+  for (const table of ['teams', 'matches']) {
     const { rows } = await db.query(`select count(*)::int as n from public.${table}`);
     console.log(`  ${table}: ${rows[0].n}`);
   }
-  await setupScorer(db);
+  console.log('Mengambil data dari SkorApp…');
+  try {
+    await db.query('select private.sync_skorapp(true)');
+    const { rows } = await db.query(
+      `select jsonb_array_length(data -> 'matches') as n,
+         jsonb_array_length(jsonb_path_query_array(data, '$.matches[*] ? (@.finished == true)')) as done
+       from public.skorapp where id = 'ipl'`
+    );
+    console.log(`  SkorApp: ${rows[0].n} pertandingan, ${rows[0].done} selesai. Dicek otomatis setiap 2 menit.`);
+  } catch (e) {
+    console.log(`  SkorApp belum bisa diambil (${e.message}). Dicoba lagi otomatis setiap 2 menit.`);
+  }
+  // Running this again to update the tables should not ask about accounts.
+  const { rows: chiefs } = await db.query(
+    "select u.email from public.scorers s join auth.users u on u.id = s.user_id where s.role = 'superadmin' order by 1"
+  );
+  if (chiefs.length) console.log(`  Superadmin: ${chiefs.map((c) => c.email).join(', ')}`);
+  if (!chiefs.length || process.argv.includes('superadmin')) await setupSuperadmin(db);
   console.log('\nSELESAI. Database siap dipakai.');
 } catch (e) {
   console.error(`\nGAGAL: ${e.message}`);

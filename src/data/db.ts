@@ -1,9 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import { createClient, type PostgrestError } from '@supabase/supabase-js';
-import type { ClubTeam, SkorAppMatchResult, UpcomingLeagueFixture } from '../types/padel';
+import type { ClubTeam } from '../types/padel';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './dbConfig';
-import { IPL_TEAMS, SKORAPP_VERIFIED_RESULTS, UPCOMING_IPL_FIXTURES } from './iplSeedData';
+import { IPL_TEAMS } from './iplSeedData';
 import { RemoteError, type MatchRemote, type MatchRow } from './matchStore';
+import { buildLeague, type SkorAppFeed } from './skorapp';
+// Used until the database has been reached once. It is the `data` column of its skorapp table.
+import snapshot from './skorappSnapshot.json';
 
 const SESSION_KEY = 'ipl_db_session';
 
@@ -17,39 +20,73 @@ export const hasDatabase = client !== null;
 
 /* ---------- Account ---------- */
 
-/** Read from storage so a signed-in scorer stays signed in while there is no signal. */
-const readUser = (): string | null => {
+/** guest: not signed in, or an account without access. The database enforces the same roles. */
+export type Role = 'guest' | 'admin' | 'superadmin';
+export interface Account {
+  email: string | null;
+  role: Role;
+}
+
+const ROLE_KEY = 'ipl_db_role';
+const isRole = (x: unknown): x is Role => x === 'guest' || x === 'admin' || x === 'superadmin';
+const read = (key: string) => {
   try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null')?.user?.email ?? null;
+    return JSON.parse(localStorage.getItem(key) ?? 'null');
   } catch {
     return null;
   }
 };
 
-let user = client ? readUser() : null;
-const userListeners = new Set<() => void>();
+/** Both come from storage, so a scorer keeps access while there is no signal. */
+const readAccount = (): Account => {
+  if (!client) return { email: null, role: 'admin' }; // No database: everything stays on this device.
+  const user = read(SESSION_KEY)?.user;
+  const known = read(ROLE_KEY);
+  const role = user && known?.id === user.id && isRole(known.role) ? known.role : 'guest';
+  return { email: user?.email ?? null, role };
+};
+
+let account = readAccount();
+const accountListeners = new Set<() => void>();
 /** Set while a new sign-in is being checked, so nothing is sent or shown before it is allowed. */
 let checking = false;
-const refreshUser = () => {
+const refreshAccount = () => {
   if (checking) return;
-  const next = readUser();
-  if (next === user) return;
-  user = next;
-  userListeners.forEach((l) => l());
+  const next = readAccount();
+  if (next.email === account.email && next.role === account.role) return;
+  account = next;
+  accountListeners.forEach((l) => l());
 };
+
+/** Asks the database for this account's role. Returns null, and changes nothing, if it cannot tell. */
+const loadRole = async (): Promise<Role | null> => {
+  const id = read(SESSION_KEY)?.user?.id;
+  if (!client || !id) return null;
+  const { data, error } = await client.rpc('my_role');
+  let role: unknown = data;
+  if (error?.code === 'PGRST202') {
+    // The database has not been updated with roles yet; everyone on its list was a scorer.
+    const old = await client.rpc('is_scorer');
+    role = old.error ? null : old.data === true ? 'admin' : 'guest';
+  }
+  if (!isRole(role) || read(SESSION_KEY)?.user?.id !== id) return null;
+  localStorage.setItem(ROLE_KEY, JSON.stringify({ id, role }));
+  refreshAccount();
+  return role;
+};
+
 client?.auth.onAuthStateChange(() => {
   // The new session is in storage by the time this runs; leave the auth lock first.
-  setTimeout(refreshUser, 0);
+  setTimeout(refreshAccount, 0);
 });
 
-const subscribeUser = (l: () => void) => {
-  userListeners.add(l);
-  return () => void userListeners.delete(l);
+export const onAccountChange = (l: () => void) => {
+  accountListeners.add(l);
+  return () => void accountListeners.delete(l);
 };
-export const onUserChange = subscribeUser;
-export const useDbUser = () => useSyncExternalStore(subscribeUser, () => user);
+export const useAccount = () => useSyncExternalStore(onAccountChange, () => account);
 
-export type SignInResult = 'ok' | 'wrong' | 'not-scorer' | 'offline';
+export type SignInResult = 'ok' | 'wrong' | 'no-access' | 'offline';
 
 export async function signIn(email: string, password: string): Promise<SignInResult> {
   if (!client) return 'offline';
@@ -57,14 +94,13 @@ export async function signIn(email: string, password: string): Promise<SignInRes
   try {
     const { error } = await client.auth.signInWithPassword({ email, password });
     if (error) return error.status && error.status < 500 && error.status !== 429 ? 'wrong' : 'offline';
-    const { data, error: rpcError } = await client.rpc('is_scorer');
-    // If the check itself failed, sending a match will tell.
-    if (rpcError || data === true) return 'ok';
+    const role = await loadRole();
+    if (role && role !== 'guest') return 'ok';
     await signOut();
-    return 'not-scorer';
+    return role ? 'no-access' : 'offline';
   } finally {
     checking = false;
-    refreshUser();
+    refreshAccount();
   }
 }
 
@@ -72,7 +108,41 @@ export async function signOut() {
   await client?.auth.signOut({ scope: 'local' });
   // Without a signal the library keeps the session; leaving must still work.
   localStorage.removeItem(SESSION_KEY);
-  refreshUser();
+  localStorage.removeItem(ROLE_KEY);
+  refreshAccount();
+}
+
+/* ---------- Users (superadmin) ---------- */
+
+export interface Member {
+  user_id: string;
+  email: string;
+  role: Exclude<Role, 'guest'>;
+  last_sign_in_at: string | null;
+}
+
+export type MemberProblem = 'last-superadmin' | 'bad-email' | 'bad-password' | 'denied' | 'offline';
+const memberProblem = (error: PostgrestError): MemberProblem =>
+  (['last-superadmin', 'bad-email', 'bad-password'] as const).find((p) => error.message.includes(p)) ??
+  (error.code === '42501' ? 'denied' : 'offline');
+
+export async function listMembers(): Promise<Member[] | MemberProblem> {
+  const { data, error } = await client!.rpc('list_members');
+  return error ? memberProblem(error) : (data as Member[]);
+}
+
+/** Creates the account, or gives an existing one this password and role. */
+export async function saveMember(email: string, password: string, role: Member['role']) {
+  const { error } = await client!.rpc('save_member', { new_email: email, new_password: password, new_role: role });
+  return error ? memberProblem(error) : null;
+}
+
+/** 'guest' takes the access away. */
+export async function setMemberRole(id: string, role: Role) {
+  const { error } = await client!.rpc('set_member_role', { member: id, new_role: role });
+  if (error) return memberProblem(error);
+  if (read(SESSION_KEY)?.user?.id === id) await loadRole();
+  return null;
 }
 
 /* ---------- Matches ---------- */
@@ -90,11 +160,11 @@ const fail = (error: PostgrestError, status: number): never => {
 /** Writing with an expired session would look like "not allowed" when it is only a lost signal. */
 const requireSession = async () => {
   const { data } = await client!.auth.getSession();
-  if (!data.session) throw new RemoteError(readUser() ? 'offline' : 'denied', 'no session');
+  if (!data.session) throw new RemoteError(read(SESSION_KEY) ? 'offline' : 'denied', 'no session');
 };
 
 export const matchRemote: MatchRemote | null = client && {
-  user: () => user,
+  user: () => (account.role === 'guest' ? null : account.email),
   async versions() {
     const { data, error, status } = await client
       .from('matches').select('id, updated_at').order('created_at', { ascending: false });
@@ -123,29 +193,29 @@ export const matchRemote: MatchRemote | null = client && {
 
 /* ---------- League data ---------- */
 
-export interface League {
-  teams: ClubTeam[];
-  results: SkorAppMatchResult[];
-  fixtures: UpcomingLeagueFixture[];
+const LEAGUE_KEY = 'ipl_db_league_v2';
+const POLL_MS = 60_000;
+
+/** What was last downloaded: the clubs, SkorApp's data, and which version of it. */
+interface Saved {
+  clubs: ClubTeam[];
+  feed: SkorAppFeed;
+  changedAt: string;
+  checkedAt: string;
 }
 
-const LEAGUE_KEY = 'ipl_db_league_v1';
-const bundled: League = {
-  teams: IPL_TEAMS, results: SKORAPP_VERIFIED_RESULTS, fixtures: UPCOMING_IPL_FIXTURES,
-};
-
-const readLeague = (): League => {
-  if (!client) return bundled;
+const readSaved = (): Saved => {
   try {
-    const saved = JSON.parse(localStorage.getItem(LEAGUE_KEY) ?? 'null') as League | null;
-    if (saved?.teams?.length && saved.results && saved.fixtures) return saved;
+    const s = JSON.parse(localStorage.getItem(LEAGUE_KEY) ?? 'null') as Saved | null;
+    if (client && s?.clubs?.length && s.feed?.matches?.length && s.feed.standings) return s;
   } catch {
     // Fall through to the bundled copy.
   }
-  return bundled;
+  return { clubs: IPL_TEAMS, feed: snapshot as SkorAppFeed, changedAt: '', checkedAt: '' };
 };
 
-let league = readLeague();
+let saved = readSaved();
+let league = buildLeague(saved.clubs, saved.feed, saved.checkedAt);
 const leagueListeners = new Set<() => void>();
 
 export const getLeague = () => league;
@@ -158,39 +228,66 @@ export const useLeague = () =>
     getLeague
   );
 
-const FIXTURE = 'id, round, division, tieLabel:tie_label, homeTeamId:home_team_id, awayTeamId:away_team_id';
-
-/** Replaces the league data with the database's. On any problem the current copy stays in use. */
-export async function loadLeague() {
-  if (!client) return;
-  const [t, f, r] = await Promise.all([
-    client.from('teams').select(
-      'id, name, monogram, primaryColor:primary_color, menRoster:men_roster, womenRoster:women_roster, officialMen:official_men, officialWomen:official_women'
-    ).order('sort'),
-    client.from('fixtures').select(FIXTURE).order('sort'),
-    client.from('results').select(
-      `${FIXTURE}, homePair:home_pair, awayPair:away_pair, setsScoreLabel:sets_score_label, winnerSide:winner_side`
-    ).order('sort'),
-  ]);
-  if (t.error || f.error || r.error || !t.data.length) return;
-  const teams = t.data as unknown as ClubTeam[];
-  const name = new Map(teams.map((x) => [x.id, x.name]));
-  const next: League = {
-    teams,
-    fixtures: f.data as unknown as UpcomingLeagueFixture[],
-    results: (r.data as unknown as SkorAppMatchResult[]).map((x) => ({
-      ...x,
-      homeTeamName: name.get(x.homeTeamId) ?? x.homeTeamId,
-      awayTeamName: name.get(x.awayTeamId) ?? x.awayTeamId,
-    })),
-  };
-  const text = JSON.stringify(next);
-  if (text === JSON.stringify(league)) return;
-  league = next;
+const keep = (next: Saved) => {
+  const same = next.changedAt === saved.changedAt && JSON.stringify(next.clubs) === JSON.stringify(saved.clubs);
+  if (same && next.checkedAt === saved.checkedAt) return;
+  saved = next;
+  league = same
+    ? { ...league, checkedAt: next.checkedAt }
+    : buildLeague(next.clubs, next.feed, next.checkedAt);
   leagueListeners.forEach((l) => l());
   try {
-    localStorage.setItem(LEAGUE_KEY, text);
+    localStorage.setItem(LEAGUE_KEY, JSON.stringify(next));
   } catch {
     // Only a cache; it is loaded again next time.
   }
+};
+
+const loadClubs = async () => {
+  const { data, error } = await client!.from('teams').select(
+    'id, name, monogram, primaryColor:primary_color, menRoster:men_roster, womenRoster:women_roster, officialMen:official_men, officialWomen:official_women'
+  ).order('sort');
+  if (!error && data.length) keep({ ...saved, clubs: data as unknown as ClubTeam[] });
+};
+
+/** Asks which version the database has, and downloads it only when it is a new one. */
+const loadSkorApp = async () => {
+  const table = () => client!.from('skorapp');
+  const { data: now, error } = await table().select('changed_at, checked_at').eq('id', 'ipl').maybeSingle();
+  if (error || !now) return;
+  if (now.changed_at === saved.changedAt) return keep({ ...saved, checkedAt: now.checked_at });
+  const { data: row, error: e } = await table().select('data, changed_at, checked_at').eq('id', 'ipl').maybeSingle();
+  if (e || !row) return;
+  const feed = row.data as SkorAppFeed;
+  if (feed?.matches?.length && feed.standings) {
+    keep({ ...saved, feed, changedAt: row.changed_at, checkedAt: row.checked_at });
+  }
+};
+
+/** Follows SkorApp and this account's role while the app is on screen. On any problem both stay as they are. */
+export function followLeague(): () => void {
+  if (!client) return () => {};
+  localStorage.removeItem('ipl_db_league_v1');
+  let busy = false;
+  const check = async () => {
+    if (busy || document.visibilityState !== 'visible') return;
+    busy = true;
+    try {
+      await Promise.all([loadSkorApp(), loadRole()]);
+    } catch {
+      // Tried again at the next check.
+    } finally {
+      busy = false;
+    }
+  };
+  void loadClubs().catch(() => {});
+  void check();
+  const timer = setInterval(check, POLL_MS);
+  addEventListener('online', check);
+  document.addEventListener('visibilitychange', check);
+  return () => {
+    clearInterval(timer);
+    removeEventListener('online', check);
+    document.removeEventListener('visibilitychange', check);
+  };
 }

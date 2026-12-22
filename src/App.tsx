@@ -7,6 +7,7 @@ import {
   Radio,
   Scale,
   Trophy,
+  Users,
 } from 'lucide-react';
 import type { CoachStudyBookmark, UpcomingLeagueFixture } from './types/padel';
 import {
@@ -23,6 +24,7 @@ import { TeamScoutingView } from './components/TeamScoutingView';
 import { LeagueStandingsView } from './components/LeagueStandingsView';
 import { PlayersDataCenterView } from './components/PlayersDataCenterView';
 import { FipRulesGuideView } from './components/FipRulesGuideView';
+import { UsersView } from './components/UsersView';
 import { DatabaseButton } from './components/DatabaseButton';
 
 type ActiveModule =
@@ -32,7 +34,8 @@ type ActiveModule =
   | 'TEAM_SCOUTING'
   | 'STANDINGS'
   | 'PLAYERS_DATA'
-  | 'FIP_RULES';
+  | 'FIP_RULES'
+  | 'USERS';
 
 const STORAGE_KEY_MATCHES = 'ipl_2026_strict_verbatim_v4';
 const STORAGE_KEY_BOOKMARKS = 'ipl_2026_strict_verbatim_bm_v4';
@@ -50,13 +53,17 @@ const LEGACY_STORAGE_KEYS = [
 const AppShell: React.FC = () => {
   const { lang, setLang, t } = useLanguage();
 
-  const [activeTab, setActiveTab] = useState<ActiveModule>(() => {
+  const [chosenTab, setActiveTab] = useState<ActiveModule>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('match') ? 'MATCH_ANALYZER' : 'DASHBOARD';
   });
 
   const { teams } = useLeague();
-  const { user, ...sync } = useMatchStore(matchStore);
+  const { account, ...sync } = useMatchStore(matchStore);
+  const guest = account.role === 'guest';
+  const activeTab: ActiveModule = guest
+    ? 'STANDINGS'
+    : chosenTab === 'USERS' && account.role !== 'superadmin' ? 'DASHBOARD' : chosenTab;
   const { matches } = sync;
 
   const [bookmarks, setBookmarks] = useState<CoachStudyBookmark[]>(() => {
@@ -184,7 +191,15 @@ const AppShell: React.FC = () => {
       label: t('Panduan FIP', 'FIP Guide'),
       icon: <Scale className="w-3.5 h-3.5" />,
     },
+    {
+      key: 'USERS',
+      label: t('Pengguna', 'Users'),
+      icon: <Users className="w-3.5 h-3.5" />,
+    },
   ];
+  const openTabs = navItems.filter(({ key }) =>
+    guest ? key === 'STANDINGS' : key !== 'USERS' || account.role === 'superadmin'
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#1E2420]">
@@ -218,7 +233,7 @@ const AppShell: React.FC = () => {
 
             {/* Mobile/Tablet Language Switcher */}
             <div className="xl:hidden shrink-0 flex items-center gap-2">
-              {hasDatabase && <DatabaseButton state={sync} user={user} />}
+              {hasDatabase && <DatabaseButton state={sync} account={account} />}
               <div
                 role="group"
                 aria-label="Language selector"
@@ -253,7 +268,7 @@ const AppShell: React.FC = () => {
           {/* Navigation + Desktop Language Switcher */}
           <div className="flex items-center justify-between gap-3">
             <nav className="flex items-center gap-1 overflow-x-auto pb-0.5 xl:pb-0">
-              {navItems.map((item) => {
+              {openTabs.map((item) => {
                 const active = activeTab === item.key;
                 return (
                   <button
@@ -297,7 +312,7 @@ const AppShell: React.FC = () => {
 
             {/* Desktop Bilingual ID / EN Switcher */}
             <div className="hidden xl:flex shrink-0 items-center gap-2 pl-2 border-l border-[#E8E2D8]">
-              {hasDatabase && <DatabaseButton state={sync} user={user} />}
+              {hasDatabase && <DatabaseButton state={sync} account={account} />}
               <div
                 role="group"
                 aria-label="Language selector"
@@ -377,6 +392,7 @@ const AppShell: React.FC = () => {
             prefilledFixture={prefilledFixture}
             canEdit={matchStore.canEdit}
             onSaveOrUpdateMatch={matchStore.save}
+            onDiscardMatch={matchStore.remove}
             onOpenMatchAnalysis={(mId) => {
               setSelectedMatchId(mId);
               setActiveTab('MATCH_ANALYZER');
@@ -401,6 +417,7 @@ const AppShell: React.FC = () => {
 
         {activeTab === 'STANDINGS' && (
           <LeagueStandingsView
+            guest={guest}
             teams={teams}
             matches={matches}
             onOpenMatch={(mId) => {
@@ -427,6 +444,8 @@ const AppShell: React.FC = () => {
             onResetSeedData={handleResetSeedData}
           />
         )}
+
+        {activeTab === 'USERS' && <UsersView me={account.email} />}
 
         {activeTab === 'FIP_RULES' && (
           <FipRulesGuideView onGoToRecorder={() => setActiveTab('LIVE_RECORDER')} />

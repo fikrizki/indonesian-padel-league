@@ -65,9 +65,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const scopedSkorAppResults = useMemo(() => {
     if (selectedClubView === 'ALL') return results.slice(0, 6);
-    return results.filter(
-      (r) => r.homeTeamId === selectedClubView || r.awayTeamId === selectedClubView
-    );
+    return results
+      .filter((r) => r.homeTeamId === selectedClubView || r.awayTeamId === selectedClubView)
+      .slice(0, 6);
   }, [selectedClubView, results]);
 
   const activeClub = useMemo(
@@ -513,8 +513,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div className="text-xs font-semibold text-[#525A54]">
                 {t(
-                  'Hasil pertandingan resmi dari SkorApp (hanya skor set & pasangan pemain, tanpa log poin PadlStats)',
-                  'Verified match scorecards from SkorApp (set scores & pairs only, without PadlStats point logs)'
+                  'Hasil resmi terbaru dari SkorApp (hanya skor set & pasangan pemain, tanpa log poin PadlStats)',
+                  'Latest official results from SkorApp (set scores & pairs only, without PadlStats point logs)'
                 )}
               </div>
               <button

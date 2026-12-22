@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MatchRecord } from '../../src/types/padel';
 import { useLanguage } from '../../src/i18n/LanguageContext';
 import { setsWon } from '../../src/utils/padelScoring';
@@ -104,6 +104,22 @@ export const TopBar = ({ title, children }: { title: string; children?: ReactNod
 };
 
 /** Two-row scoreline for lists and match pages. */
+/** A long list that starts short. */
+export function LongList<T>({ items, first = 8, children }: { items: T[]; first?: number; children: (item: T) => ReactNode }) {
+  const { t } = useLanguage();
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <ul className="rows">{(all ? items : items.slice(0, first)).map(children)}</ul>
+      {!all && items.length > first && (
+        <button type="button" className="button quiet wide" onClick={() => setAll(true)}>
+          {t(`Tampilkan semua (${items.length})`, `Show all (${items.length})`)}
+        </button>
+      )}
+    </>
+  );
+}
+
 export function Scoreline({ match }: { match: MatchRecord }) {
   const won = setsWon(match.sets);
   const done = match.status === 'FINISHED';
