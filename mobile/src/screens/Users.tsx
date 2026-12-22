@@ -39,8 +39,8 @@ export function Users({ me }: { me: string | null }) {
       <main>
         <p className="hint">
           {t(
-            'Admin bisa memakai semua fitur. Superadmin juga bisa mengatur pengguna.',
-            'Admins can use every feature. Superadmins can also manage users.'
+            'Admin bisa mencatat laga dan membuka semua analisa. Superadmin juga bisa menghapus laga yang sudah disimpan dan mengatur pengguna.',
+            'Admins can record matches and open every analysis. Superadmins can also delete saved matches and manage users.'
           )}
         </p>
         {problem && <p className="problem" role="alert">{memberProblem(t, problem)}</p>}

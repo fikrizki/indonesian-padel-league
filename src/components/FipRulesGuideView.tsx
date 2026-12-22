@@ -202,11 +202,11 @@ export const FipRulesGuideView: React.FC<FipRulesGuideViewProps> = ({ onGoToReco
             </li>
             <li>
               <strong className="text-[#1E2420]">
-                {t('Pilihan format 40–40 & pergantian sisi:', '40–40 formats & change of ends:')}
+                {t('Star Point saat 40–40 & pergantian sisi:', 'Star Point at 40–40 & change of ends:')}
               </strong>{' '}
               {t(
-                'Mendukung Advantage, Punto de Oro (penerima memilih sisi kiri atau kanan), serta Star Point. Pemain berganti sisi pada akhir game berjumlah ganjil (istirahat & coaching 90 detik) dan tiap 6 poin Tie-Break.',
-                'Supports Advantage, Golden Point (receivers choose left or right side), and Star Point. Players change ends after odd-numbered game totals (90s coaching break) and every 6 Tie-Break points.'
+                'Liga memakai FIP Star Point: dua kali advantage, lalu pada deuce ketiga satu poin menentukan. Pemain berganti sisi pada akhir game berjumlah ganjil (istirahat & coaching 90 detik) dan tiap 6 poin Tie-Break.',
+                'The league plays FIP Star Point: two advantages, then one point decides at the third deuce. Players change ends after odd-numbered game totals (90s coaching break) and every 6 Tie-Break points.'
               )}
             </li>
           </ul>

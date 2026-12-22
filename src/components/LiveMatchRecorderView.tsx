@@ -75,9 +75,6 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
   // Null until typed by hand: the venue then follows the home club.
   const [typedVenue, setTypedVenue] = useState<string | null>(null);
   const venue = typedVenue ?? homeVenueOf(homeTeamId)?.name ?? '';
-  const [scoringRule, setScoringRule] = useState<'GOLDEN_POINT' | 'ADVANTAGE' | 'STAR_POINT'>(
-    'GOLDEN_POINT'
-  );
   const [maxSetsFormat, setMaxSetsFormat] = useState<3 | 5>(3);
   const [outOfCourtAllowed, setOutOfCourtAllowed] = useState<boolean>(true);
   const [initialFirstServer, setInitialFirstServer] = useState<CourtSlot>('HOME_LEFT');
@@ -137,7 +134,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
       date: new Date().toLocaleDateString('sv-SE'),
       officialScorer: 'IPL Match Scorer',
       status: 'LIVE',
-      scoringRule,
+      scoringRule: 'STAR_POINT', // The league plays FIP star point only.
       bestOf: maxSetsFormat,
       outOfCourtAllowed,
       serviceOrder: initialOrder,
@@ -396,7 +393,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
             <div>
               <label className="block font-medium text-[#525A54] mb-1">
                 {t('Pemegang Serve 1 (manual)', 'First server (Serve 1)')}
@@ -410,25 +407,6 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                 <option value="HOME_RIGHT">Home Right: {homeRightName}</option>
                 <option value="AWAY_LEFT">Away Left: {awayLeftName}</option>
                 <option value="AWAY_RIGHT">Away Right: {awayRightName}</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block font-medium text-[#525A54] mb-1">
-                {t('Aturan skor 40–40', 'Deuce rule (40–40)')}
-              </label>
-              <select
-                value={scoringRule}
-                onChange={(e) =>
-                  setScoringRule(
-                    e.target.value as 'GOLDEN_POINT' | 'ADVANTAGE' | 'STAR_POINT'
-                  )
-                }
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-medium"
-              >
-                <option value="GOLDEN_POINT">Punto de Oro (Golden Point)</option>
-                <option value="ADVANTAGE">Advantage</option>
-                <option value="STAR_POINT">FIP Star Point</option>
               </select>
             </div>
 

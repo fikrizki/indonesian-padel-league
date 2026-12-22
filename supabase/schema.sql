@@ -3,8 +3,8 @@
 --
 -- Roles:
 --   guest       no account, or an account without a row in public.scorers: SkorApp data only
---   admin       reads and writes the recorded matches
---   superadmin  the same, and decides who has which role
+--   admin       reads and writes the recorded matches, and may drop one that is still being played
+--   superadmin  the same, deletes any recorded match, and decides who has which role
 
 create table if not exists public.teams (
   id             text primary key,
@@ -109,7 +109,10 @@ create policy "scorers update" on public.matches for update to authenticated
   using ((select public.is_scorer())) with check ((select public.is_scorer()));
 drop policy if exists "scorers delete" on public.matches;
 create policy "scorers delete" on public.matches for delete to authenticated
-  using ((select public.is_scorer()));
+  using (
+    (select public.my_role()) = 'superadmin'
+    or ((select public.is_scorer()) and data ->> 'status' = 'LIVE')
+  );
 
 -- ---------- Users and roles ----------
 create extension if not exists pgcrypto with schema extensions;

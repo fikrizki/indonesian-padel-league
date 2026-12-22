@@ -39,8 +39,8 @@ export const UsersView: React.FC<{ me: string | null }> = ({ me }) => {
         <h1 className="font-serif-display text-2xl font-semibold">{t('Pengguna', 'Users')}</h1>
         <p className="mt-1 text-sm text-[#68706A]">
           {t(
-            'Admin bisa memakai semua fitur. Superadmin juga bisa mengatur pengguna. Tanpa akun, orang hanya melihat klasemen, jadwal dan hasil.',
-            'Admins can use every feature. Superadmins can also manage users. Without an account, people only see the table, fixtures and results.'
+            'Admin bisa mencatat laga dan membuka semua analisa. Superadmin juga bisa menghapus laga yang sudah disimpan dan mengatur pengguna. Tanpa akun, orang hanya melihat klasemen, jadwal dan hasil.',
+            'Admins can record matches and open every analysis. Superadmins can also delete saved matches and manage users. Without an account, people only see the table, fixtures and results.'
           )}
         </p>
         {problem && (

@@ -34,6 +34,7 @@ import {
   filterPointsByPeriod,
 } from '../utils/analyticsEngine';
 import { PerformanceEvolutionChart } from './PerformanceEvolutionChart';
+import { DeleteMatch } from './DeleteMatch';
 import { PlayerBalance } from './PlayerBalance';
 import { ShareStats } from './ShareStats';
 import { PadelCourtVisualizer } from './PadelCourtVisualizer';
@@ -55,6 +56,8 @@ interface MatchAnalyzerViewProps {
   /** False for matches this visitor can only read. */
   canEditVideo: (matchId: string) => boolean;
   onUpdateMatchVideoUrl: (matchId: string, videoUrl: string | undefined) => void;
+  /** Left out for people who may not delete recordings. */
+  onDeleteMatch?: (matchId: string) => void;
   onJumpToTeamScouting: (homeTeamId: string, awayTeamId: string) => void;
 }
 
@@ -67,6 +70,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
   onAddBookmark,
   canEditVideo,
   onUpdateMatchVideoUrl,
+  onDeleteMatch,
   onJumpToTeamScouting,
 }) => {
   const { t, formatOutcome, formatErrorReason, formatBookmarkTag } = useLanguage();
@@ -461,6 +465,19 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
             >
               <Download className="w-3.5 h-3.5" /> CSV
             </button>
+
+            {onDeleteMatch && (
+              <DeleteMatch
+                key={match.id}
+                match={match}
+                onDelete={() => {
+                  setSelectedPoint(null);
+                  setSelectedSlotFilter('ALL');
+                  onDeleteMatch(match.id);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#E3C2B8] bg-white text-[#B84A32] hover:bg-[#FBEAE5] transition-colors cursor-pointer"
+              />
+            )}
           </div>
         </div>
 

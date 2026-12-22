@@ -3,7 +3,7 @@ import {
   COMMON_SHOTS, CORE_DIRECTIONAL_ERRORS, OTHER_SHOTS, SERVICE_DOUBLE_FAULT_ERRORS, TECHNICAL_RULE_FAULTS,
   type CourtSlot, type ErrorDirection, type MatchRecord, type PointOutcome,
 } from '../../../src/types/padel';
-import { hasDatabase } from '../../../src/data/db';
+import { hasDatabase, mayDelete } from '../../../src/data/db';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import type { Store } from '../App';
 import {
@@ -184,10 +184,12 @@ export function Score({ match, store }: { match: MatchRecord; store: Store }) {
               <Icon name="share" />
               {t('Bagikan file pertandingan', 'Share match file')}
             </button>
-            <button type="button" className="button danger" onClick={() => setSheet('delete')}>
-              <Icon name="trash" />
-              {t('Hapus pertandingan', 'Delete match')}
-            </button>
+            {mayDelete(store.account.role, match) && (
+              <button type="button" className="button danger" onClick={() => setSheet('delete')}>
+                <Icon name="trash" />
+                {t('Hapus pertandingan', 'Delete match')}
+              </button>
+            )}
           </div>
         </Sheet>
       )}
@@ -212,8 +214,8 @@ export function DeleteSheet({ match, onClose, onDelete }: { match: MatchRecord; 
     <Sheet title={match.undecided ? t('Buang pertandingan?', 'Discard match?') : t('Hapus pertandingan?', 'Delete match?')} onClose={onClose}>
       <p>
         {t(
-          `${match.points.length} poin akan hilang dari ponsel ini${hasDatabase ? ' dan dari database' : ''}, dan tidak bisa dikembalikan.`,
-          `${match.points.length} points will be gone from this phone${hasDatabase ? ' and the database' : ''} for good.`
+          `${match.points.length} poin akan hilang dari ${hasDatabase ? 'database dan semua perangkat' : 'ponsel ini'}, dan tidak bisa dikembalikan.`,
+          `${match.points.length} points will be gone from ${hasDatabase ? 'the database and every device' : 'this phone'} for good.`
         )}
       </p>
       <div className="stack">

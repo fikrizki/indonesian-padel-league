@@ -395,6 +395,7 @@ const AppShell: React.FC = () => {
             onAddBookmark={handleAddBookmark}
             canEditVideo={matchStore.canEdit}
             onUpdateMatchVideoUrl={handleUpdateMatchVideoUrl}
+            onDeleteMatch={!hasDatabase || account.role === 'superadmin' ? matchStore.remove : undefined}
             onJumpToTeamScouting={(homeId, awayId) => {
               setScoutingTeams({ my: homeId, opp: awayId });
               setActiveTab('TEAM_SCOUTING');

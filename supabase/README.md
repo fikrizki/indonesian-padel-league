@@ -7,8 +7,8 @@ Aplikasi web dan ponsel membaca klasemen, jadwal, hasil dan pertandingan dari Su
 | Peran | Siapa | Bisa apa |
 |---|---|---|
 | Guest | Tanpa login | Melihat klasemen, jadwal, hasil dan daftar pemain dari SkorApp |
-| Admin | Akun yang ditambahkan superadmin | Semua fitur: mencatat, analisa, studi tim, impor/ekspor |
-| Superadmin | Akun pertama | Seperti admin, ditambah mengatur pengguna |
+| Admin | Akun yang ditambahkan superadmin | Mencatat, analisa, studi tim, impor/ekspor, dan membuang laga yang belum disimpan |
+| Superadmin | Akun pertama | Seperti admin, ditambah menghapus laga yang sudah disimpan dan mengatur pengguna |
 
 Batas ini dijaga database (RLS), bukan hanya disembunyikan di tampilan. Pengguna ditambah, diubah perannya, atau dicabut aksesnya lewat tab **Pengguna** di web, atau **Pengaturan > Kelola pengguna** di ponsel. Menambah email yang sudah terdaftar akan mengganti password dan perannya, jadi cara ini juga dipakai kalau ada yang lupa password. Harus selalu ada minimal satu superadmin.
 

@@ -217,6 +217,7 @@ export interface MatchRecord {
   status: 'FINISHED' | 'LIVE';
   /** Finished, but the scorer has not chosen between saving and discarding; kept on this device. */
   undecided?: boolean;
+  /** New matches are always STAR_POINT; the others are kept so older recordings still count right. */
   scoringRule: 'GOLDEN_POINT' | 'ADVANTAGE' | 'STAR_POINT';
   /** Match length in sets; 3 when absent. */
   bestOf?: 3 | 5;

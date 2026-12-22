@@ -26,7 +26,6 @@ export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: 
   const [teams, setTeams] = useState({ HOME: fixture?.homeTeamId ?? '', AWAY: fixture?.awayTeamId ?? '' });
   const [names, setNames] = useState(EMPTY);
   const [first, setFirst] = useState<CourtSlot | null>(null);
-  const [rule, setRule] = useState<MatchRecord['scoringRule']>('STAR_POINT');
   const [roundNo, setRoundNo] = useState(fixture?.round.replace(/\D/g, '') ?? '');
   const [tieNo, setTieNo] = useState(fixture?.division === 'IPL - Men' ? fixture.tieLabel : 'TIE 1');
   // Null until typed by hand: the venue then follows the home club.
@@ -71,7 +70,7 @@ export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: 
       date: today(),
       officialScorer: 'IPL Courtside',
       status: 'LIVE',
-      scoringRule: rule,
+      scoringRule: 'STAR_POINT', // The league plays FIP star point only.
       serviceOrder: [first, null, null, null],
       homeTeamId: teams.HOME,
       awayTeamId: teams.AWAY,
@@ -166,23 +165,6 @@ export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: 
               </button>
             ))}
           </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>{t('Aturan saat 40–40', 'Rule at 40–40')}</legend>
-          <Segments
-            label={t('Aturan saat 40–40', 'Rule at 40–40')}
-            value={rule}
-            options={[['STAR_POINT', 'Star point'], ['GOLDEN_POINT', 'Golden point'], ['ADVANTAGE', 'Advantage']]}
-            onChange={setRule}
-          />
-          <p className="hint">
-            {rule === 'STAR_POINT'
-              ? t('Dua kali advantage. Pada deuce ketiga, satu poin menentukan.', 'Two advantages. At the third deuce, one point decides.')
-              : rule === 'GOLDEN_POINT'
-                ? t('Satu poin langsung menentukan.', 'One point decides straight away.')
-                : t('Harus unggul dua poin.', 'A two-point lead is needed.')}
-          </p>
         </fieldset>
 
         <div className="pair">

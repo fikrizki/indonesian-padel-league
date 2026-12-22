@@ -4,6 +4,7 @@ import {
   type EvolutionDataPoint,
 } from '../../../src/utils/analyticsEngine';
 import type { CourtSlot, MatchPeriod, MatchRecord, ShotType } from '../../../src/types/padel';
+import { mayDelete } from '../../../src/data/db';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import { signed } from '../../../src/utils/livePlayers';
 import type { Store } from '../App';
@@ -172,9 +173,11 @@ export function MatchDetail({ match, store }: { match: MatchRecord; store: Store
             <button type="button" className="button" onClick={() => shareMatches([match], match.id)}>
               <Icon name="share" />{t('Bagikan file pertandingan', 'Share match file')}
             </button>
-            <button type="button" className="button danger" onClick={() => setSheet('delete')}>
-              <Icon name="trash" />{t('Hapus pertandingan', 'Delete match')}
-            </button>
+            {mayDelete(store.account.role, match) && (
+              <button type="button" className="button danger" onClick={() => setSheet('delete')}>
+                <Icon name="trash" />{t('Hapus pertandingan', 'Delete match')}
+              </button>
+            )}
           </div>
         </Sheet>
       )}

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { createClient, type PostgrestError } from '@supabase/supabase-js';
-import type { ClubTeam } from '../types/padel';
+import type { ClubTeam, MatchRecord } from '../types/padel';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './dbConfig';
 import { IPL_TEAMS } from './iplSeedData';
 import { RemoteError, type MatchRemote, type MatchRow } from './matchStore';
@@ -26,6 +26,13 @@ export interface Account {
   email: string | null;
   role: Role;
 }
+
+/**
+ * A saved recording is deleted by a superadmin only. Any scorer may drop one that is not saved yet.
+ * Without a database everything is on this device, and belongs to whoever holds it.
+ */
+export const mayDelete = (role: Role, match: MatchRecord): boolean =>
+  !hasDatabase || role === 'superadmin' || (role === 'admin' && (match.status === 'LIVE' || Boolean(match.undecided)));
 
 const ROLE_KEY = 'ipl_db_role';
 const isRole = (x: unknown): x is Role => x === 'guest' || x === 'admin' || x === 'superadmin';
