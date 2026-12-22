@@ -1,26 +1,26 @@
 import { useState } from 'react';
-import { IPL_TEAMS } from '../../../src/data/iplSeedData';
+import { useLeague } from '../../../src/data/db';
 import { computeLeaguePlayerLeaderboard } from '../../../src/utils/analyticsEngine';
 import type { MatchRecord } from '../../../src/types/padel';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import { shortTeam } from '../store';
 import { Crest } from '../ui';
 
-const ROSTER = IPL_TEAMS.flatMap((team) => [
-  ...team.menRoster.map((name) => ({ name, team, women: false })),
-  ...team.womenRoster.map((name) => ({ name, team, women: true })),
-]);
-
 export function Players({ matches }: { matches: MatchRecord[] }) {
   const { t } = useLanguage();
+  const { teams } = useLeague();
   const [query, setQuery] = useState('');
   const board = computeLeaguePlayerLeaderboard(
     matches.filter((m) => m.status === 'FINISHED'),
-    IPL_TEAMS
+    teams
   );
+  const roster = teams.flatMap((team) => [
+    ...team.menRoster.map((name) => ({ name, team, women: false })),
+    ...team.womenRoster.map((name) => ({ name, team, women: true })),
+  ]);
   const q = query.trim().toLowerCase();
   const found = q
-    ? ROSTER.filter((p) => p.name.toLowerCase().includes(q) || p.team.name.toLowerCase().includes(q))
+    ? roster.filter((p) => p.name.toLowerCase().includes(q) || p.team.name.toLowerCase().includes(q))
     : [];
 
   return (

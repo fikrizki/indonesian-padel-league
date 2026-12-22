@@ -8,10 +8,13 @@
     "build": "tsc -b && vite build",
     "build:mobile": "npm --prefix mobile ci && npm --prefix mobile run build && cp -R mobile/dist dist/mobile",
     "preview": "vite preview",
+    "db:seed": "node scripts/build-seed.mjs",
+    "db:setup": "node scripts/db-setup.mjs",
     "test": "npm --prefix mobile test",
     "deploy": "npm run build && npm run build:mobile && cd dist && git init -b gh-pages && git add -A && git commit -m 'Deploy production build to GitHub Pages' && git push -f https://github.com/fikrizki/indonesian-padel-league.git gh-pages && rm -rf .git"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
@@ -20,9 +23,10 @@
     "@tailwindcss/vite": "^4.1.7",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "pg": "^8.23.1",
     "tailwindcss": "^4.1.7",
     "typescript": "~5.8.3",
-    "vite": "^6.3.5",
-    "@vitejs/plugin-react": "^4.4.1"
+    "vite": "^6.3.5"
   }
 }

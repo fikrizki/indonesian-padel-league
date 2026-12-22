@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IPL_TEAMS, UPCOMING_IPL_FIXTURES } from '../../../src/data/iplSeedData';
+import { useLeague } from '../../../src/data/db';
 import type { CourtSlot, MatchRecord, MatchSlotPlayer } from '../../../src/types/padel';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import { shortTeam, teamById } from '../store';
@@ -19,7 +19,8 @@ const today = () => {
 
 export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: MatchRecord) => void }) {
   const { t } = useLanguage();
-  const fixture = UPCOMING_IPL_FIXTURES.find((f) => f.id === fixtureId);
+  const league = useLeague();
+  const fixture = league.fixtures.find((f) => f.id === fixtureId);
   const [category, setCategory] = useState<'IPL - Men' | 'IPL - Women'>(fixture?.division ?? 'IPL - Men');
   const [teams, setTeams] = useState({ HOME: fixture?.homeTeamId ?? '', AWAY: fixture?.awayTeamId ?? '' });
   const [names, setNames] = useState(EMPTY);
@@ -118,7 +119,7 @@ export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: 
                 }}
               >
                 <option value="">{t('Pilih klub', 'Choose a club')}</option>
-                {IPL_TEAMS.map((c) => (
+                {league.teams.map((c) => (
                   <option key={c.id} value={c.id} disabled={c.id === teams[side === 'HOME' ? 'AWAY' : 'HOME']}>
                     {shortTeam(c.name)}
                   </option>

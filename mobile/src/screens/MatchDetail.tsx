@@ -170,7 +170,7 @@ export function MatchDetail({ match, store }: { match: MatchRecord; store: Store
             <button type="button" className="button" onClick={() => shareMatches([match], match.id)}>
               <Icon name="share" />{t('Bagikan file pertandingan', 'Share match file')}
             </button>
-            {!isOfficial(match.id) && (
+            {!isOfficial(match.id) && store.canEdit(match.id) && (
               <button type="button" className="button danger" onClick={() => setSheet('delete')}>
                 <Icon name="trash" />{t('Hapus pertandingan', 'Delete match')}
               </button>

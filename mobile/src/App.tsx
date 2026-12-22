@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { hasDatabase, signIn, signOut, useLeague } from '../../src/data/db';
+import { isMatchRecord } from '../../src/data/matchStore';
+import { signInProblem, syncText } from '../../src/data/syncText';
 import { useLanguage } from '../../src/i18n/LanguageContext';
 import { Home } from './screens/Home';
 import { MatchDetail } from './screens/MatchDetail';
@@ -6,7 +9,7 @@ import { Players } from './screens/Players';
 import { Score } from './screens/Score';
 import { Setup } from './screens/Setup';
 import { Table, Team } from './screens/Table';
-import { isMatchRecord, shareMatches, useMatches } from './store';
+import { shareMatches, useMatches } from './store';
 import { Icon, Segments, Sheet } from './ui';
 
 const useRoute = () => {
@@ -28,6 +31,7 @@ export type Store = ReturnType<typeof useMatches>;
 export function App() {
   const { t } = useLanguage();
   const store = useMatches();
+  useLeague(); // Club names and colours are read all over; redraw everything when they change.
   const [page = '', id = ''] = useRoute();
   const [menu, setMenu] = useState(false);
 
@@ -41,8 +45,8 @@ export function App() {
     </p>
   );
 
-  if (page === 'score' && match) return <>{warning}<Score key={match.id} match={match} store={store} /></>;
-  if (page === 'match' && match) return <>{warning}<MatchDetail key={match.id} match={match} store={store} /></>;
+  if (page === 'score' && match && store.canEdit(match.id)) return <>{warning}<Score key={match.id} match={match} store={store} /></>;
+  if ((page === 'match' || page === 'score') && match) return <>{warning}<MatchDetail key={match.id} match={match} store={store} /></>;
   if (page === 'new') return <Setup key={id} fixtureId={id} onStart={store.save} />;
   if (page === 'team') return <Team teamId={id} matches={store.matches} />;
 
@@ -63,7 +67,12 @@ export function App() {
       </header>
       {warning}
       <main>
-        {current[0] === '' && <Home matches={store.matches} />}
+        {current[0] === '' && hasDatabase && store.dirty.size > 0 && (
+          <button type="button" className="sync-note" onClick={() => setMenu(true)}>
+            {syncText(t, store.status, store.dirty.size, store.user)}
+          </button>
+        )}
+        {current[0] === '' && <Home matches={store.matches} canEdit={store.canEdit} />}
         {current[0] === 'table' && <Table matches={store.matches} />}
         {current[0] === 'players' && <Players matches={store.matches} />}
       </main>
@@ -111,11 +120,13 @@ function Menu({ store, onClose }: { store: Store; onClose: () => void }) {
         options={[['id', 'Indonesia'], ['en', 'English']]}
         onChange={setLang}
       />
+      {hasDatabase && <Account store={store} />}
       <h3>{t('Data pertandingan', 'Match data')}</h3>
       <p className="hint">
+        {!hasDatabase && t('Rekaman tersimpan di ponsel ini saja. ', 'Recordings stay on this phone only. ')}
         {t(
-          'Rekaman tersimpan di ponsel ini saja. File JSON bisa dibuka di aplikasi web IPL dan sebaliknya.',
-          'Recordings stay on this phone only. JSON files open in the IPL web app, and the other way round.'
+          'File JSON bisa dibuka di aplikasi web IPL dan sebaliknya.',
+          'JSON files open in the IPL web app, and the other way round.'
         )}
       </p>
       <div className="stack">
@@ -143,5 +154,43 @@ function Menu({ store, onClose }: { store: Store; onClose: () => void }) {
       </div>
       <p role="status" className="hint">{message}</p>
     </Sheet>
+  );
+}
+
+function Account({ store }: { store: Store }) {
+  const { t } = useLanguage();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setBusy(true);
+    setProblem('');
+    const result = await signIn(String(form.get('email')).trim(), String(form.get('password')));
+    setBusy(false);
+    if (result !== 'ok') setProblem(signInProblem(t, result));
+  };
+
+  return (
+    <>
+      <h3>Database</h3>
+      <p className="hint" role="status">{syncText(t, store.status, store.dirty.size, store.user)}</p>
+      {store.user ? (
+        <div className="stack">
+          <p>{store.user}</p>
+          <button type="button" className="button" onClick={() => void signOut()}>{t('Keluar', 'Sign out')}</button>
+        </div>
+      ) : (
+        <form className="stack" onSubmit={submit}>
+          <label>Email<input name="email" type="email" required autoComplete="username" /></label>
+          <label>Password<input name="password" type="password" required autoComplete="current-password" /></label>
+          {problem && <p className="problem" role="alert">{problem}</p>}
+          <button type="submit" className="button primary" disabled={busy}>
+            {busy ? t('Memeriksa…', 'Checking…') : t('Masuk', 'Sign in')}
+          </button>
+        </form>
+      )}
+    </>
   );
 }

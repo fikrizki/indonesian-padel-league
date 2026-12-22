@@ -14,4 +14,4 @@ Alamat: https://fikrizki.github.io/indonesian-padel-league/mobile/. Terbitkan we
 
 Data liga, tipe, terjemahan dan mesin statistik diimpor langsung dari `../src` milik aplikasi web, jadi folder ini harus tetap berada di dalam repo.
 
-Pemasangan ke layar utama dan mode offline butuh HTTPS (atau localhost). Rekaman hanya tersimpan di ponsel; pindahkan ke aplikasi web lewat Bagikan, lalu "Muat file (.JSON)" di halaman Pemain & Data.
+Pemasangan ke layar utama dan mode offline butuh HTTPS (atau localhost). Rekaman disimpan di ponsel dulu, lalu dikirim ke database setelah masuk lewat menu Pengaturan (lihat [supabase/README.md](../supabase/README.md)). Tanpa database, pindahkan ke aplikasi web lewat Bagikan, lalu "Muat file (.JSON)" di halaman Pemain & Data.

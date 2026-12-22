@@ -3,6 +3,7 @@ import {
   COMMON_SHOTS, CORE_DIRECTIONAL_ERRORS, OTHER_SHOTS, SERVICE_DOUBLE_FAULT_ERRORS, TECHNICAL_RULE_FAULTS,
   type CourtSlot, type ErrorDirection, type MatchRecord, type PointOutcome,
 } from '../../../src/types/padel';
+import { hasDatabase } from '../../../src/data/db';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import type { Store } from '../App';
 import {
@@ -71,7 +72,7 @@ export function Score({ match, store }: { match: MatchRecord; store: Store }) {
       <Board match={match} pos={pos} server={pos.finished ? null : server} />
 
       {pos.finished ? (
-        <Finished match={match} pos={pos} onUndo={() => save(undoPoint(match))} />
+        <Finished match={match} pos={pos} sent={hasDatabase && !store.dirty.has(match.id)} onUndo={() => save(undoPoint(match))} />
       ) : (
         <>
           <Court
@@ -189,8 +190,8 @@ export function DeleteSheet({ match, onClose, onDelete }: { match: MatchRecord; 
     <Sheet title={t('Hapus pertandingan?', 'Delete match?')} onClose={onClose}>
       <p>
         {t(
-          `${match.points.length} poin akan hilang dari ponsel ini dan tidak bisa dikembalikan.`,
-          `${match.points.length} points will be gone from this phone for good.`
+          `${match.points.length} poin akan hilang dari ponsel ini${hasDatabase ? ' dan dari database' : ''}, dan tidak bisa dikembalikan.`,
+          `${match.points.length} points will be gone from this phone${hasDatabase ? ' and the database' : ''} for good.`
         )}
       </p>
       <div className="stack">
@@ -396,14 +397,18 @@ function PointSheet({
   );
 }
 
-function Finished({ match, pos, onUndo }: { match: MatchRecord; pos: Position; onUndo: () => void }) {
+function Finished({ match, pos, sent, onUndo }: { match: MatchRecord; pos: Position; sent: boolean; onUndo: () => void }) {
   const { t } = useLanguage();
   const won = setsWon(pos.sets);
   const winner = won.home > won.away ? match.homeTeamName : match.awayTeamName;
   return (
     <main className="finished">
       <h2>{t(`${shortTeam(winner)} menang`, `${shortTeam(winner)} win`)}</h2>
-      <p>{t(`${match.points.length} poin tersimpan di ponsel ini.`, `${match.points.length} points saved on this phone.`)}</p>
+      <p>
+        {sent
+          ? t(`${match.points.length} poin tersimpan di database.`, `${match.points.length} points saved in the database.`)
+          : t(`${match.points.length} poin tersimpan di ponsel ini.`, `${match.points.length} points saved on this phone.`)}
+      </p>
       <div className="stack">
         <a className="button primary" href={`#/match/${match.id}`}>{t('Lihat statistik', 'See stats')}</a>
         <button type="button" className="button" onClick={onUndo}>

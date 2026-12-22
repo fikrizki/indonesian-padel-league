@@ -119,7 +119,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onNewMatc
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-serif-display text-lg sm:text-2xl font-semibold text-[#1E2420]">
-            {match.round}, {match.fixture}
+            {[match.round, match.fixture].filter(Boolean).join(', ')}
           </h1>
           <p className="text-sm text-[#68706A]">
             {match.category}, {match.points.length} {t('poin', 'points')}

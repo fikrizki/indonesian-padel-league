@@ -3,18 +3,18 @@ import {
   Activity,
   Award,
   Compass,
-  Globe,
   LayoutDashboard,
   Radio,
   Scale,
   Trophy,
 } from 'lucide-react';
-import type { CoachStudyBookmark, MatchRecord, UpcomingLeagueFixture } from './types/padel';
+import type { CoachStudyBookmark, UpcomingLeagueFixture } from './types/padel';
 import {
   INITIAL_COACH_BOOKMARKS,
   INITIAL_IPL_MATCHES,
-  IPL_TEAMS,
 } from './data/iplSeedData';
+import { hasDatabase, useLeague } from './data/db';
+import { openMatchStore, useMatchStore } from './data/useMatchStore';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { DashboardView } from './components/DashboardView';
 import { MatchAnalyzerView } from './components/MatchAnalyzerView';
@@ -23,6 +23,7 @@ import { TeamScoutingView } from './components/TeamScoutingView';
 import { LeagueStandingsView } from './components/LeagueStandingsView';
 import { PlayersDataCenterView } from './components/PlayersDataCenterView';
 import { FipRulesGuideView } from './components/FipRulesGuideView';
+import { DatabaseButton } from './components/DatabaseButton';
 
 type ActiveModule =
   | 'DASHBOARD'
@@ -35,6 +36,8 @@ type ActiveModule =
 
 const STORAGE_KEY_MATCHES = 'ipl_2026_strict_verbatim_v4';
 const STORAGE_KEY_BOOKMARKS = 'ipl_2026_strict_verbatim_bm_v4';
+
+const matchStore = openMatchStore(STORAGE_KEY_MATCHES);
 
 const LEGACY_STORAGE_KEYS = [
   'ipl_2026_official_skorapp_v3',
@@ -52,18 +55,9 @@ const AppShell: React.FC = () => {
     return params.get('match') ? 'MATCH_ANALYZER' : 'DASHBOARD';
   });
 
-  const [matches, setMatches] = useState<MatchRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_MATCHES);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // Fallback
-    }
-    return INITIAL_IPL_MATCHES;
-  });
+  const { teams } = useLeague();
+  const { user, ...sync } = useMatchStore(matchStore);
+  const { matches } = sync;
 
   const [bookmarks, setBookmarks] = useState<CoachStudyBookmark[]>(() => {
     try {
@@ -102,34 +96,15 @@ const AppShell: React.FC = () => {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY_MATCHES, JSON.stringify(matches));
-    } catch {
-      // Ignore
-    }
-  }, [matches]);
-
-  useEffect(() => {
-    try {
       localStorage.setItem(STORAGE_KEY_BOOKMARKS, JSON.stringify(bookmarks));
     } catch {
       // Ignore
     }
   }, [bookmarks]);
 
-  const handleSaveOrUpdateMatch = (updated: MatchRecord) => {
-    setMatches((prev) => {
-      const idx = prev.findIndex((m) => m.id === updated.id);
-      if (idx === -1) return [updated, ...prev];
-      const copy = [...prev];
-      copy[idx] = updated;
-      return copy;
-    });
-  };
-
   const handleUpdateMatchVideoUrl = (matchId: string, videoUrl: string | undefined) => {
-    setMatches((prev) =>
-      prev.map((m) => (m.id === matchId ? { ...m, videoUrl } : m))
-    );
+    const match = matches.find((m) => m.id === matchId);
+    if (match) matchStore.save({ ...match, videoUrl });
   };
 
   const handleAddBookmark = (bm: Omit<CoachStudyBookmark, 'id' | 'createdAt'>) => {
@@ -145,20 +120,20 @@ const AppShell: React.FC = () => {
     setBookmarks((prev) => prev.filter((b) => b.id !== id));
   };
 
-  const handleImportMatchesJson = (imported: MatchRecord[]) => {
-    setMatches((prev) => {
-      const map = new Map(prev.map((m) => [m.id, m]));
-      for (const im of imported) {
-        map.set(im.id, im);
-      }
-      return Array.from(map.values());
-    });
-  };
-
   const handleResetSeedData = () => {
-    localStorage.removeItem(STORAGE_KEY_MATCHES);
+    if (
+      sync.dirty.size > 0 &&
+      !window.confirm(
+        t(
+          `${sync.dirty.size} laga hanya ada di perangkat ini dan akan hilang. Lanjutkan?`,
+          `${sync.dirty.size} matches are only on this device and will be lost. Continue?`
+        )
+      )
+    ) {
+      return;
+    }
+    matchStore.reset();
     localStorage.removeItem(STORAGE_KEY_BOOKMARKS);
-    setMatches(INITIAL_IPL_MATCHES);
     setBookmarks(INITIAL_COACH_BOOKMARKS);
     setSelectedMatchId(INITIAL_IPL_MATCHES[0].id);
   };
@@ -222,17 +197,17 @@ const AppShell: React.FC = () => {
               onClick={() => setActiveTab('DASHBOARD')}
               className="flex items-center gap-3 cursor-pointer group"
             >
-              <div className="w-9 h-9 rounded-full bg-[#214232] text-[#FAF8F4] flex items-center justify-center font-serif-display font-semibold text-sm tracking-tight shadow-xs group-hover:bg-[#193326] transition-colors">
+              <div className="shrink-0 w-9 h-9 rounded-full bg-[#214232] text-[#FAF8F4] flex items-center justify-center font-serif-display font-semibold text-sm tracking-tight shadow-xs group-hover:bg-[#193326] transition-colors">
                 ipl
               </div>
               <div>
                 <div className="font-serif-display font-semibold text-base sm:text-lg text-[#1E2420] leading-tight flex items-center gap-2">
                   <span>Indonesian Padel League</span>
-                  <span className="text-[11px] font-heading font-semibold px-2 py-0.5 rounded-full bg-[#EFEAE0] text-[#5B635D]">
+                  <span className="hidden sm:inline text-[11px] font-heading font-semibold px-2 py-0.5 rounded-full bg-[#EFEAE0] text-[#5B635D]">
                     2026
                   </span>
                 </div>
-                <div className="text-xs text-[#68706A]">
+                <div className="hidden sm:block text-xs text-[#68706A]">
                   {t(
                     'Buku catatan pertandingan & ruang belajar taktik klub',
                     'Match notebook & club tactical study room'
@@ -242,7 +217,8 @@ const AppShell: React.FC = () => {
             </div>
 
             {/* Mobile/Tablet Language Switcher */}
-            <div className="xl:hidden">
+            <div className="xl:hidden shrink-0 flex items-center gap-2">
+              {hasDatabase && <DatabaseButton state={sync} user={user} />}
               <div
                 role="group"
                 aria-label="Language selector"
@@ -287,13 +263,13 @@ const AppShell: React.FC = () => {
                       if (item.key !== 'LIVE_RECORDER') setPrefilledFixture(null);
                       setActiveTab(item.key);
                     }}
-                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 xl:px-2.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                       active
                         ? 'bg-[#214232] text-[#FAF8F4] shadow-xs'
                         : 'text-[#525A54] hover:bg-[#EFEAE0] hover:text-[#1E2420]'
                     }`}
                   >
-                    {item.icon}
+                    <span className="xl:hidden">{item.icon}</span>
                     <span>{item.label}</span>
                     {item.isLiveDot && (
                       <span
@@ -320,8 +296,8 @@ const AppShell: React.FC = () => {
             </nav>
 
             {/* Desktop Bilingual ID / EN Switcher */}
-            <div className="hidden xl:flex items-center gap-1.5 pl-2 border-l border-[#E8E2D8]">
-              <Globe className="w-3.5 h-3.5 text-[#68706A]" />
+            <div className="hidden xl:flex shrink-0 items-center gap-2 pl-2 border-l border-[#E8E2D8]">
+              {hasDatabase && <DatabaseButton state={sync} user={user} />}
               <div
                 role="group"
                 aria-label="Language selector"
@@ -336,7 +312,7 @@ const AppShell: React.FC = () => {
                       : 'text-[#68706A] hover:text-[#1E2420]'
                   }`}
                 >
-                  Indonesia
+                  ID
                 </button>
                 <button
                   type="button"
@@ -347,7 +323,7 @@ const AppShell: React.FC = () => {
                       : 'text-[#68706A] hover:text-[#1E2420]'
                   }`}
                 >
-                  English
+                  EN
                 </button>
               </div>
             </div>
@@ -359,7 +335,7 @@ const AppShell: React.FC = () => {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-9">
         {activeTab === 'DASHBOARD' && (
           <DashboardView
-            teams={IPL_TEAMS}
+            teams={teams}
             matches={matches}
             bookmarks={bookmarks}
             onOpenMatchAnalysis={(mId) => {
@@ -381,9 +357,10 @@ const AppShell: React.FC = () => {
             matches={matches}
             selectedMatchId={selectedMatchId}
             onSelectMatchId={setSelectedMatchId}
-            teams={IPL_TEAMS}
+            teams={teams}
             bookmarks={bookmarks}
             onAddBookmark={handleAddBookmark}
+            canEditVideo={matchStore.canEdit}
             onUpdateMatchVideoUrl={handleUpdateMatchVideoUrl}
             onJumpToTeamScouting={(homeId, awayId) => {
               setScoutingTeams({ my: homeId, opp: awayId });
@@ -395,10 +372,11 @@ const AppShell: React.FC = () => {
         {activeTab === 'LIVE_RECORDER' && (
           <LiveMatchRecorderView
             key={prefilledFixture?.id || 'default-recorder'}
-            teams={IPL_TEAMS}
+            teams={teams}
             matches={matches}
             prefilledFixture={prefilledFixture}
-            onSaveOrUpdateMatch={handleSaveOrUpdateMatch}
+            canEdit={matchStore.canEdit}
+            onSaveOrUpdateMatch={matchStore.save}
             onOpenMatchAnalysis={(mId) => {
               setSelectedMatchId(mId);
               setActiveTab('MATCH_ANALYZER');
@@ -408,7 +386,7 @@ const AppShell: React.FC = () => {
 
         {activeTab === 'TEAM_SCOUTING' && (
           <TeamScoutingView
-            teams={IPL_TEAMS}
+            teams={teams}
             matches={matches}
             initialMyTeamId={scoutingTeams.my}
             initialOpponentId={scoutingTeams.opp}
@@ -423,14 +401,14 @@ const AppShell: React.FC = () => {
 
         {activeTab === 'STANDINGS' && (
           <LeagueStandingsView
-            teams={IPL_TEAMS}
+            teams={teams}
             matches={matches}
             onOpenMatch={(mId) => {
               setSelectedMatchId(mId);
               setActiveTab('MATCH_ANALYZER');
             }}
             onOpenTeamStudy={(teamId) => {
-              const other = IPL_TEAMS.find((t) => t.id !== teamId)?.id || 'yasika';
+              const other = teams.find((t) => t.id !== teamId)?.id || 'yasika';
               setScoutingTeams({ my: teamId, opp: other });
               setActiveTab('TEAM_SCOUTING');
             }}
@@ -444,8 +422,8 @@ const AppShell: React.FC = () => {
         {activeTab === 'PLAYERS_DATA' && (
           <PlayersDataCenterView
             matches={matches}
-            teams={IPL_TEAMS}
-            onImportMatchesJson={handleImportMatchesJson}
+            teams={teams}
+            onImportMatchesJson={matchStore.addMany}
             onResetSeedData={handleResetSeedData}
           />
         )}

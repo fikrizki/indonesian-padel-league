@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Tv } from 'lucide-react';
 import type { ClubTeam, CourtSlot, MatchRecord, UpcomingLeagueFixture } from '../types/padel';
 import { parseClockInputToSeconds, parseYouTubeUrl } from '../utils/youtubeUtils';
@@ -10,20 +10,25 @@ interface LiveMatchRecorderViewProps {
   teams: ClubTeam[];
   matches: MatchRecord[];
   prefilledFixture?: UpcomingLeagueFixture | null;
+  /** False for matches someone else is scoring. */
+  canEdit: (matchId: string) => boolean;
   onSaveOrUpdateMatch: (match: MatchRecord) => void;
   onOpenMatchAnalysis: (matchId: string) => void;
 }
+
+const SCORING_HERE = 'ipl_scoring_here';
 
 export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
   teams,
   matches,
   prefilledFixture,
+  canEdit,
   onSaveOrUpdateMatch,
   onOpenMatchAnalysis,
 }) => {
   const { t } = useLanguage();
 
-  const liveMatches = matches.filter((m) => m.status === 'LIVE');
+  const liveMatches = matches.filter((m) => m.status === 'LIVE' && canEdit(m.id));
   const [activeId, setActiveId] = useState<string | null>(() => {
     const resumed = prefilledFixture
       ? liveMatches.find(
@@ -33,10 +38,15 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
             m.round === prefilledFixture.round &&
             m.category === prefilledFixture.division
         )
-      : liveMatches[0];
+      : // With several courts running, only reopen the one scored on this device.
+        liveMatches.find((m) => m.id === localStorage.getItem(SCORING_HERE));
     return resumed?.id ?? null;
   });
-  const activeMatch = matches.find((m) => m.id === activeId);
+  const activeMatch = matches.find((m) => m.id === activeId && canEdit(m.id));
+
+  useEffect(() => {
+    if (activeId) localStorage.setItem(SCORING_HERE, activeId);
+  }, [activeId]);
 
   const initialHomeId = prefilledFixture?.homeTeamId || 'yasika';
   const initialAwayId = prefilledFixture?.awayTeamId || 'aubry';
@@ -212,7 +222,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                     {m.homeTeamName} vs {m.awayTeamName}
                   </strong>
                   <span className="text-[#68706A]">
-                    {m.round}, {positionOf(m).sets.map((s) => `${s.homeGames}–${s.awayGames}`).join(' ')}
+                    {m.round && `${m.round}, `}{positionOf(m).sets.map((s) => `${s.homeGames}–${s.awayGames}`).join(' ')}
                   </span>
                 </span>
                 <button

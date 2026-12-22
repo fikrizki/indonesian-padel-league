@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, Calendar, CheckCircle2, Plus, Users } from 'lucide-react';
 import type { ClubTeam, MatchRecord, UpcomingLeagueFixture } from '../types/padel';
-import { SKORAPP_VERIFIED_RESULTS, UPCOMING_IPL_FIXTURES } from '../data/iplSeedData';
+import { useLeague } from '../data/db';
 import { computeLeagueStandings, computePeriodTeamComparison } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -21,6 +21,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
   onRecordUpcomingFixture,
 }) => {
   const { lang, t } = useLanguage();
+  const { results, fixtures } = useLeague();
   const [division, setDivision] = useState<'MEN' | 'WOMEN'>('MEN');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [selectedRosterClubId, setSelectedRosterClubId] = useState<string>('aubry');
@@ -54,9 +55,9 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
   }, [matches, categoryFilter]);
 
   const filteredSkorAppResults = useMemo(() => {
-    if (categoryFilter === 'ALL') return SKORAPP_VERIFIED_RESULTS;
-    return SKORAPP_VERIFIED_RESULTS.filter((r) => r.division === categoryFilter);
-  }, [categoryFilter]);
+    if (categoryFilter === 'ALL') return results;
+    return results.filter((r) => r.division === categoryFilter);
+  }, [categoryFilter, results]);
 
   const rosterClub = useMemo(
     () => teams.find((tm) => tm.id === selectedRosterClubId) || teams[0],
@@ -399,7 +400,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
                   <div>
                     <div className="flex items-center justify-between text-xs text-[#68706A] mb-1.5">
                       <span>
-                        {m.round} · {m.fixture} · {m.category}
+                        {[m.round, m.fixture, m.category].filter(Boolean).join(' · ')}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#E5DFD3] text-[#1E2420] font-medium">
                         {m.points.length} {t('poin', 'pts')}
@@ -513,7 +514,7 @@ export const LeagueStandingsView: React.FC<LeagueStandingsViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {UPCOMING_IPL_FIXTURES.map((fx) => {
+          {fixtures.map((fx) => {
             const hClub = teams.find((tm) => tm.id === fx.homeTeamId)!;
             const aClub = teams.find((tm) => tm.id === fx.awayTeamId)!;
             return (

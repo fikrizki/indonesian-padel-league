@@ -61,7 +61,7 @@ export default defineConfig({
   base: './',
   plugins: [react(), offlineWorker()],
   // League data, types and the stats engine are imported from the web app's ../src.
-  resolve: { dedupe: ['react', 'react-dom'] },
+  resolve: { dedupe: ['react', 'react-dom', '@supabase/supabase-js'] },
   server: { host: true, port: 5180, fs: { allow: [here('..')] } },
   preview: { port: 5181 },
 });

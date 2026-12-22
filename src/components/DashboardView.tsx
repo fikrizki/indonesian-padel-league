@@ -17,7 +17,7 @@ import {
   type MatchRecord,
   type ShotType,
 } from '../types/padel';
-import { SKORAPP_VERIFIED_RESULTS } from '../data/iplSeedData';
+import { useLeague } from '../data/db';
 import {
   computeLeaguePlayerLeaderboard,
   computeLeagueStandings,
@@ -47,6 +47,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenPlayersData,
 }) => {
   const { lang, t, formatErrorReason } = useLanguage();
+  const { results } = useLeague();
   const [selectedClubView, setSelectedClubView] = useState<string>('ALL');
 
   const standings = useMemo(() => computeLeagueStandings(teams, matches), [teams, matches]);
@@ -63,11 +64,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [matches, selectedClubView]);
 
   const scopedSkorAppResults = useMemo(() => {
-    if (selectedClubView === 'ALL') return SKORAPP_VERIFIED_RESULTS.slice(0, 6);
-    return SKORAPP_VERIFIED_RESULTS.filter(
+    if (selectedClubView === 'ALL') return results.slice(0, 6);
+    return results.filter(
       (r) => r.homeTeamId === selectedClubView || r.awayTeamId === selectedClubView
     );
-  }, [selectedClubView]);
+  }, [selectedClubView, results]);
 
   const activeClub = useMemo(
     () => teams.find((tm) => tm.id === selectedClubView) || null,
@@ -459,7 +460,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <div className="flex items-center justify-between gap-2 text-xs text-[#68706A]">
                       <span className="flex items-center gap-2 font-medium">
                         <span>
-                          {m.round} · {m.fixture}
+                          {[m.round, m.fixture].filter(Boolean).join(' · ')}
                         </span>
                         {m.videoUrl && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBEAE5] text-[#B84A32] text-[10px] font-semibold">

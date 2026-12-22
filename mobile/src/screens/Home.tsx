@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SKORAPP_VERIFIED_RESULTS, UPCOMING_IPL_FIXTURES } from '../../../src/data/iplSeedData';
+import { useLeague } from '../../../src/data/db';
 import type { MatchRecord, SkorAppMatchResult } from '../../../src/types/padel';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import { shortTeam, teamById } from '../store';
@@ -39,8 +39,9 @@ export function Result({ r }: { r: SkorAppMatchResult }) {
   );
 }
 
-export function Home({ matches }: { matches: MatchRecord[] }) {
+export function Home({ matches, canEdit }: { matches: MatchRecord[]; canEdit: (id: string) => boolean }) {
   const { t } = useLanguage();
+  const { fixtures, results } = useLeague();
   const [division, setDivision] = useState<'IPL - Men' | 'IPL - Women'>('IPL - Men');
   const live = matches.filter((m) => m.status === 'LIVE');
   const finished = matches.filter((m) => m.status === 'FINISHED');
@@ -48,9 +49,9 @@ export function Home({ matches }: { matches: MatchRecord[] }) {
   return (
     <>
       {live.map((m) => (
-        <a key={m.id} className="live" href={`#/score/${m.id}`}>
+        <a key={m.id} className="live" href={`#/${canEdit(m.id) ? 'score' : 'match'}/${m.id}`}>
           <span className="live-top">
-            <b>{t('Lanjutkan mencatat', 'Continue scoring')}</b>
+            <b>{canEdit(m.id) ? t('Lanjutkan mencatat', 'Continue scoring') : t('Sedang berlangsung', 'Playing now')}</b>
             <span className="live-points">{m.currentPointScore.home}–{m.currentPointScore.away}</span>
           </span>
           <Scoreline match={m} />
@@ -71,7 +72,7 @@ export function Home({ matches }: { matches: MatchRecord[] }) {
       <section>
         <h2>{t('Jadwal berikutnya', 'Coming up')}</h2>
         <ul className="rows">
-          {UPCOMING_IPL_FIXTURES.map((f) => (
+          {fixtures.map((f) => (
             <li key={f.id}>
               <a className="fixture" href={`#/new/${f.id}`}>
                 <span className="fixture-round">{f.round.replace(/\D/g, '')}</span>
@@ -116,7 +117,7 @@ export function Home({ matches }: { matches: MatchRecord[] }) {
           onChange={setDivision}
         />
         <ul className="rows">
-          {SKORAPP_VERIFIED_RESULTS.filter((r) => r.division === division).map((r) => <Result key={r.id} r={r} />)}
+          {results.filter((r) => r.division === division).map((r) => <Result key={r.id} r={r} />)}
         </ul>
         <p className="hint">{t('Sumber: SkorApp. Hanya sebagian ronde.', 'Source: SkorApp. Selected rounds only.')}</p>
       </section>

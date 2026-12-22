@@ -11,7 +11,7 @@ import {
   type CoachStudyBookmark,
   type MatchRecord,
 } from '../types/padel';
-import { SKORAPP_VERIFIED_RESULTS } from '../data/iplSeedData';
+import { useLeague } from '../data/db';
 import { computeTeamTacticalDossier } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -35,6 +35,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
   onJumpToMatchPoint,
 }) => {
   const { lang, t, formatErrorReason, formatBookmarkTag } = useLanguage();
+  const { results } = useLeague();
   const [myTeamId, setMyTeamId] = useState(initialMyTeamId);
   const [oppTeamId, setOppTeamId] = useState(
     initialOpponentId === initialMyTeamId ? 'yasika' : initialOpponentId
@@ -72,7 +73,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
 
   const relatedSkorAppTies = useMemo(
     () =>
-      SKORAPP_VERIFIED_RESULTS.filter(
+      results.filter(
         (r) =>
           r.homeTeamId === myTeam.id ||
           r.awayTeamId === myTeam.id ||

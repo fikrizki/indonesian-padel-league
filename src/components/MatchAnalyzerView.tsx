@@ -50,6 +50,8 @@ interface MatchAnalyzerViewProps {
   teams: ClubTeam[];
   bookmarks: CoachStudyBookmark[];
   onAddBookmark: (bm: Omit<CoachStudyBookmark, 'id' | 'createdAt'>) => void;
+  /** False for matches this visitor can only read. */
+  canEditVideo: (matchId: string) => boolean;
   onUpdateMatchVideoUrl: (matchId: string, videoUrl: string | undefined) => void;
   onJumpToTeamScouting: (homeTeamId: string, awayTeamId: string) => void;
 }
@@ -61,6 +63,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
   teams,
   bookmarks,
   onAddBookmark,
+  canEditVideo,
   onUpdateMatchVideoUrl,
   onJumpToTeamScouting,
 }) => {
@@ -350,7 +353,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
               >
                 <div className="flex items-center gap-2 text-[11px] opacity-80">
                   <span>
-                    {m.round} · {m.fixture}
+                    {[m.round, m.fixture].filter(Boolean).join(' · ')}
                   </span>
                   {m.videoUrl && (
                     <span className="px-1.5 py-0.2 rounded-full bg-[#C85A32] text-white text-[9px] font-semibold">
@@ -384,7 +387,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
           <div className="space-y-1.5">
             <div className="text-xs font-medium text-[#68706A]">
-              {match.competition} · {match.round} · {match.fixture} · {match.matchLabel}
+              {[match.competition, match.round, match.fixture, match.matchLabel].filter(Boolean).join(' · ')}
             </div>
             <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] leading-snug">
               {match.homeTeamName}{' '}
@@ -911,6 +914,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                 </label>
               </div>
 
+              {canEditVideo(match.id) && (
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
                   <Link2 className="w-3.5 h-3.5 text-[#68706A] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -949,6 +953,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   )}
                 </div>
               </div>
+              )}
 
               {parsedYouTube ? (
                 <div className="space-y-2">

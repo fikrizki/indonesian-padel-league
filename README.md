@@ -25,6 +25,10 @@ Aplikasi web analitik pertandingan, perekam skor per poin (*Live Match Scorer*),
 4. **Klasemen Liga, Peringkat Pemain & Pusat Data Terbuka (`CSV / JSON`)**
    - Klasemen resmi 8 klub peserta IPL 2026, arsip rekaman pertandingan lintas kategori, peringkat MVP pemain, serta ekspor/impor dataset `.CSV` dan `.JSON`.
 
+## Database
+
+Klub, jadwal, hasil dan pertandingan dibaca dari Supabase. Cara memasangnya ada di [supabase/README.md](supabase/README.md). Selama kunci di `src/data/dbConfig.ts` kosong, aplikasi memakai data bawaan.
+
 ## Cara Menjalankan
 
 ```bash

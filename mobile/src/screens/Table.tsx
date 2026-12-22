@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IPL_TEAMS, SKORAPP_VERIFIED_RESULTS, UPCOMING_IPL_FIXTURES } from '../../../src/data/iplSeedData';
+import { useLeague } from '../../../src/data/db';
 import { computeLeagueStandings, computeTeamTacticalDossier } from '../../../src/utils/analyticsEngine';
 import type { MatchRecord } from '../../../src/types/padel';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
@@ -11,8 +11,9 @@ const signed = (n: number) => (n > 0 ? `+${n}` : String(n).replace('-', '−'));
 
 export function Table({ matches }: { matches: MatchRecord[] }) {
   const { t } = useLanguage();
+  const { teams } = useLeague();
   const [division, setDivision] = useState<'MEN' | 'WOMEN'>('MEN');
-  const rows = computeLeagueStandings(IPL_TEAMS, matches, division);
+  const rows = computeLeagueStandings(teams, matches, division);
   const added = matches.filter(
     (m) =>
       m.status === 'FINISHED' && !isOfficial(m.id) && teamById(m.homeTeamId) && teamById(m.awayTeamId) &&
@@ -68,6 +69,7 @@ export function Table({ matches }: { matches: MatchRecord[] }) {
 
 export function Team({ teamId, matches }: { teamId: string; matches: MatchRecord[] }) {
   const { t } = useLanguage();
+  const league = useLeague();
   const team = teamById(teamId);
   if (!team) return <TopBar title={t('Klub tidak ditemukan', 'Club not found')} />;
 
@@ -75,8 +77,8 @@ export function Team({ teamId, matches }: { teamId: string; matches: MatchRecord
     x.homeTeamId === team.id || x.awayTeamId === team.id;
   const recorded = matches.filter((m) => has(m) && m.status === 'FINISHED');
   const d = computeTeamTacticalDossier(team, recorded);
-  const next = UPCOMING_IPL_FIXTURES.filter(has);
-  const results = SKORAPP_VERIFIED_RESULTS.filter(has);
+  const next = league.fixtures.filter(has);
+  const results = league.results.filter(has);
 
   return (
     <div className="page">
