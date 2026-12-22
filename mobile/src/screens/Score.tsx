@@ -10,9 +10,11 @@ import {
   addPoint, canSwapServer, confirmResult, gameScore, otherSide, partnerOf, positionOf, reopen, serverOf, setServer, setsWon,
   sideChoosingServer, sideOf, slotsOf, undoPoint, type PointInput, type Position,
 } from '../../../src/utils/padelScoring';
+import { livePlayers } from '../../../src/utils/livePlayers';
 import { useWakeLock } from '../../../src/utils/useWakeLock';
 import { shareMatches, shortTeam } from '../store';
 import { Crest, Icon, Segments, Sheet, go } from '../ui';
+import { LivePlayers } from './LivePlayers';
 import { ShareStats } from './ShareStats';
 import { round, tie } from './Home';
 
@@ -26,7 +28,7 @@ export function Score({ match, store }: { match: MatchRecord; store: Store }) {
   const { t, formatErrorReason } = useLanguage();
   const [picked, setPicked] = useState<CourtSlot | null>(null);
   const [attempt, setAttempt] = useState<1 | 2>(1);
-  const [sheet, setSheet] = useState<'menu' | 'double' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'menu' | 'double' | 'delete' | 'players' | null>(null);
   const [mirror, setMirror] = useState(() => sessionStorage.getItem(`mirror-${match.id}`) === '1');
 
   const pos = positionOf(match);
@@ -93,7 +95,14 @@ export function Score({ match, store }: { match: MatchRecord; store: Store }) {
             onTap={(slot) => (server ? setPicked(slot) : save(setServer(match, slot)))}
           />
           <footer className="score-actions">
-            <p role="status">{lastText}</p>
+            <div className="score-last">
+              <p role="status">{lastText}</p>
+              {last && (
+                <button type="button" className="link" onClick={() => setSheet('players')}>
+                  {t('Statistik pemain', 'Player stats')}
+                </button>
+              )}
+            </div>
             <button type="button" className="button" disabled={!last} onClick={() => save(undoPoint(match))}>
               <Icon name="undo" />
               {t('Batal', 'Undo')}
@@ -119,6 +128,10 @@ export function Score({ match, store }: { match: MatchRecord; store: Store }) {
       )}
 
       {picked && <PointSheet match={match} slot={picked} onClose={() => setPicked(null)} onPoint={point} />}
+
+      {sheet === 'players' && (
+        <LivePlayers match={match} setNumber={pos.sets.length} onClose={() => setSheet(null)} />
+      )}
 
       {sheet === 'double' && server && (
         <Sheet title={t('Kenapa double fault?', 'Why the double fault?')} onClose={() => setSheet(null)}>
@@ -290,6 +303,7 @@ function Court({
                 ? t('Servis kedua', 'Second serve')
                 : '';
   const chooser = sideChoosingServer(match);
+  const tally = livePlayers(match);
 
   return (
     <div className="court" role="group" aria-label={t('Lapangan', 'Court')}>
@@ -305,6 +319,7 @@ function Court({
       <div className="net">{note && <span role="status">{note}</span>}</div>
       {order.map((slot) => {
         const p = match.players[slot];
+        const { winners, errors } = tally.find((x) => x.slot === slot)!;
         const [given, ...rest] = (p.shortName || p.name).split(' ');
         return (
           <button
@@ -316,6 +331,11 @@ function Court({
           >
             <b>{given}</b>
             {rest.length > 0 && <span>{rest.join(' ')}</span>}
+            {match.points.length > 0 && (
+              <span className="spot-tally">
+                {t(`${winners} winner, ${errors} error`, `${winners} winners, ${errors} errors`)}
+              </span>
+            )}
             {slot === server && <em>{attempt === 2 ? t('servis kedua', 'second serve') : t('servis', 'serving')}</em>}
           </button>
         );

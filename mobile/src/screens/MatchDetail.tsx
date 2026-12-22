@@ -5,6 +5,7 @@ import {
 } from '../../../src/utils/analyticsEngine';
 import type { CourtSlot, MatchPeriod, MatchRecord, ShotType } from '../../../src/types/padel';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
+import { signed } from '../../../src/utils/livePlayers';
 import type { Store } from '../App';
 import { isOfficial, shareMatches, shortTeam } from '../store';
 import { Icon, Scoreline, Segments, Sheet, TopBar } from '../ui';
@@ -13,7 +14,6 @@ import { ShareStats } from './ShareStats';
 import { round } from './Home';
 
 const SLOTS: CourtSlot[] = ['HOME_LEFT', 'HOME_RIGHT', 'AWAY_LEFT', 'AWAY_RIGHT'];
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n).replace('-', '−'));
 
 export function MatchDetail({ match, store }: { match: MatchRecord; store: Store }) {
   const { t, formatErrorReason } = useLanguage();

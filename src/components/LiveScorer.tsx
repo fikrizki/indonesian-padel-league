@@ -40,6 +40,7 @@ import {
 } from '../utils/padelScoring';
 import { useWakeLock } from '../utils/useWakeLock';
 import { buildYouTubeEmbedUrl, parseYouTubeUrl } from '../utils/youtubeUtils';
+import { LivePlayers } from './LivePlayers';
 import { ShareStats } from './ShareStats';
 import { useLanguage } from '../i18n/LanguageContext';
 import { PadelCourtVisualizer } from './PadelCourtVisualizer';
@@ -304,11 +305,15 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onDiscard
           )}
         </section>
 
-        <div className="lg:col-span-5 space-y-5">
-          <VideoCard match={match} onSave={onSave} videoRef={videoRef} />
+        <div className="lg:col-span-5 flex flex-col gap-5">
+          {/* Someone scoring from a video needs it next to the court, so there the players come second. */}
+          <div className={match.videoUrl ? '' : 'order-1'}>
+            <VideoCard match={match} onSave={onSave} videoRef={videoRef} />
+          </div>
+          <LivePlayers match={match} setNumber={pos.sets.length} ended={ended} />
 
           {last && (
-            <section className="card-human rounded-3xl p-5">
+            <section className="order-1 card-human rounded-3xl p-5">
               <h2 className="font-serif-display font-semibold text-base mb-1">
                 {t('Poin terakhir', 'Latest points')}
               </h2>
@@ -327,7 +332,9 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onDiscard
             </section>
           )}
 
-          <RefereeCard match={match} pos={pos} onSave={onSave} />
+          <div className="order-1">
+            <RefereeCard match={match} pos={pos} onSave={onSave} />
+          </div>
         </div>
       </div>
     </div>
