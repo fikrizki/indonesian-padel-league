@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { MatchRecord } from '../../src/types/padel';
 import { useLanguage } from '../../src/i18n/LanguageContext';
-import { setsWon } from './scoring';
+import { setsWon } from '../../src/utils/padelScoring';
 import { shortTeam, teamById } from './store';
 
 export const go = (path: string) => {

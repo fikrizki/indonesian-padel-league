@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { CourtSlot, MatchRecord, TeamSide } from '../../src/types/padel';
 import {
-  addPoint, canSwapServer, gameScore, positionOf, replay, serverOf, setServer, undoPoint,
-} from '../src/scoring.ts';
+  addPoint, askServer, canSwapServer, gameScore, positionOf, replay, serverChoices, serverOf, setServer, undoPoint,
+} from '../../src/utils/padelScoring.ts';
 
 const H: TeamSide = 'HOME';
 const A: TeamSide = 'AWAY';
@@ -131,4 +131,38 @@ test('undo returns to the previous state across a game, a set and a server swap'
   assert.deepEqual(undoPoint(m), beforeSet);
   assert.equal(serverOf(undoPoint(win(swapped, H))), 'HOME_RIGHT');
   assert.equal(serverOf(undoPoint(swapped)), beforeSet.points.at(-1)!.serverSlot);
+});
+
+test('best of five: three sets win it', () => {
+  const two = games(...rep(H, 12));
+  assert.equal(replay(two, 'STAR_POINT').finished, true);
+  const five = replay(two, 'STAR_POINT', 5);
+  assert.equal(five.finished, false);
+  assert.equal(five.sets.length, 3);
+  assert.equal(replay([...two, ...games(...rep(H, 6))], 'STAR_POINT', 5).finished, true);
+});
+
+test('asking for the server again mid-game keeps the score and rebuilds the rotation', () => {
+  let m = setServer(play(match(), game(H)), 'AWAY_LEFT');
+  m = play(m, [H, A, H]);
+  const asked = askServer(m);
+  assert.equal(serverOf(asked), null);
+  assert.deepEqual(asked.currentPointScore, m.currentPointScore);
+  assert.equal(serverChoices(asked).length, 4);
+  let fixed = setServer(asked, 'AWAY_RIGHT');
+  assert.equal(serverOf(fixed), 'AWAY_RIGHT');
+  fixed = play(fixed, [H, H]);
+  assert.equal(serverOf(fixed), null);
+  assert.deepEqual(serverChoices(fixed), ['HOME_LEFT', 'HOME_RIGHT']);
+});
+
+test('optional details are stored only when given, and never replace scored facts', () => {
+  const plain = win(match(), H).points[0];
+  assert.equal('rallyLength' in plain || 'coords' in plain || 'tacticalZone' in plain, false);
+  const m = addPoint(match(), {
+    slot: 'HOME_LEFT', outcome: 'WINNER', shot: 'Smash', serveAttempt: 1, elapsed: 5,
+    details: { rallyLength: 9, letCount: 1 },
+  });
+  assert.equal(m.points[0].rallyLength, 9);
+  assert.equal(m.points[0].pointWinnerSide, 'HOME');
 });

@@ -1,5 +1,5 @@
 /**
- * Padel scoring, derived entirely from the list of points.
+ * Padel scoring, derived entirely from the list of points. Used by both the web app and mobile/.
  *
  * Nothing about the running score is kept outside the match record, so closing
  * the app, reloading or undoing always lands on the right score.
@@ -13,7 +13,7 @@ import type {
   SetScoreSummary,
   ShotType,
   TeamSide,
-} from '../../src/types/padel';
+} from '../types/padel';
 
 type Rule = MatchRecord['scoringRule'];
 type Tally = { home: number; away: number };
@@ -41,9 +41,22 @@ export interface PointInput {
   error?: ErrorDirection;
   forcedBy?: CourtSlot;
   serveAttempt: 1 | 2;
-  /** Seconds since the first ball. */
+  /** Seconds since the first ball, or the position in the video being scored. */
   elapsed: number;
+  /** Optional observations, stored only when the scorer entered them. */
+  details?: PointDetails;
 }
+
+export type PointDetails = Pick<
+  MatchPointEvent,
+  | 'letCount'
+  | 'serveTarget'
+  | 'serveFormation'
+  | 'goldenPointReceiverChoice'
+  | 'tacticalZone'
+  | 'rallyLength'
+  | 'coords'
+>;
 
 export const sideOf = (slot: CourtSlot): TeamSide => (slot.startsWith('HOME') ? 'HOME' : 'AWAY');
 export const otherSide = (side: TeamSide): TeamSide => (side === 'HOME' ? 'AWAY' : 'HOME');
@@ -51,8 +64,6 @@ export const partnerOf = (slot: CourtSlot): CourtSlot =>
   `${sideOf(slot)}_${slot.endsWith('LEFT') ? 'RIGHT' : 'LEFT'}` as CourtSlot;
 export const slotsOf = (side: TeamSide): CourtSlot[] =>
   side === 'HOME' ? ['HOME_LEFT', 'HOME_RIGHT'] : ['AWAY_LEFT', 'AWAY_RIGHT'];
-
-const SETS_TO_WIN = 2;
 
 export const setsWon = (sets: SetScoreSummary[]): Tally => ({
   home: sets.filter((s) => s.homeGames > s.awayGames).length,
@@ -68,7 +79,8 @@ const isDeciderAt = (raw: Tally, deuces: number, rule: Rule, tieBreak: boolean) 
   raw.home === raw.away &&
   (rule === 'GOLDEN_POINT' || (rule === 'STAR_POINT' && deuces >= 3));
 
-export function replay(winners: TeamSide[], rule: Rule): Position {
+export function replay(winners: TeamSide[], rule: Rule, bestOf: 3 | 5 = 3): Position {
+  const setsToWin = bestOf === 5 ? 3 : 2;
   const sets: SetScoreSummary[] = [{ setNumber: 1, homeGames: 0, awayGames: 0 }];
   let raw: Tally = { home: 0, away: 0 };
   let deuces = 0;
@@ -105,8 +117,8 @@ export function replay(winners: TeamSide[], rule: Rule): Position {
 
     if (isSetOver(set)) {
       const won = setsWon(sets);
-      if (won.home === SETS_TO_WIN || won.away === SETS_TO_WIN) finished = true;
-      else sets.push({ setNumber: (sets.length + 1) as 1 | 2 | 3, homeGames: 0, awayGames: 0 });
+      if (won.home === setsToWin || won.away === setsToWin) finished = true;
+      else sets.push({ setNumber: (sets.length + 1) as SetScoreSummary['setNumber'], homeGames: 0, awayGames: 0 });
     }
   }
 
@@ -125,7 +137,7 @@ export function replay(winners: TeamSide[], rule: Rule): Position {
 }
 
 export const positionOf = (match: MatchRecord): Position =>
-  replay(match.points.map((p) => p.pointWinnerSide), match.scoringRule);
+  replay(match.points.map((p) => p.pointWinnerSide), match.scoringRule, match.bestOf);
 
 export function gameScore(pos: Position): { home: string; away: string } {
   const { home: h, away: a } = pos.raw;
@@ -182,6 +194,17 @@ export function setServer(match: MatchRecord, slot: CourtSlot): MatchRecord {
   return sync({ ...match, serviceOrder: order });
 }
 
+/** Clears the order so the scorer can say again who serves; recorded points keep their server. */
+export const askServer = (match: MatchRecord): MatchRecord =>
+  sync({ ...match, serviceOrder: [null, null, null, null] });
+
+/** Slots that may serve the next point: one pair once the other has served, else anyone. */
+export function serverChoices(match: MatchRecord): CourtSlot[] {
+  const last = match.points[match.points.length - 1];
+  if (!match.serviceOrder?.some(Boolean)) return [...slotsOf('HOME'), ...slotsOf('AWAY')];
+  return last ? slotsOf(sideChoosingServer(match)) : [];
+}
+
 export const clock = (sec: number) =>
   [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), Math.floor(sec % 60)]
     .map((n) => String(n).padStart(2, '0'))
@@ -197,12 +220,13 @@ export function addPoint(match: MatchRecord, input: PointInput): MatchRecord {
   const winner = input.outcome === 'WINNER' ? actingSide : otherSide(actingSide);
   const set = pos.sets[pos.sets.length - 1];
   const before = gameScore(pos);
-  const after = replay([...match.points.map((p) => p.pointWinnerSide), winner], match.scoringRule);
+  const after = replay([...match.points.map((p) => p.pointWinnerSide), winner], match.scoringRule, match.bestOf);
   const [serving, receiving] =
     servingSide === 'HOME' ? [pos.raw.home, pos.raw.away] : [pos.raw.away, pos.raw.home];
   const index = match.points.length + 1;
 
   const point: MatchPointEvent = {
+    ...input.details,
     id: `${match.id}-pt-${index}`,
     pointIndex: index,
     displayNumber: index,

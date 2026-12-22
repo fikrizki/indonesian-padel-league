@@ -4,7 +4,7 @@ import type { CourtSlot, MatchRecord, MatchSlotPlayer } from '../../../src/types
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import { shortTeam, teamById } from '../store';
 import { Crest, Segments, TopBar } from '../ui';
-import { sideOf, slotsOf } from '../scoring';
+import { sideOf, slotsOf } from '../../../src/utils/padelScoring';
 
 const SLOTS: CourtSlot[] = ['HOME_LEFT', 'HOME_RIGHT', 'AWAY_LEFT', 'AWAY_RIGHT'];
 const COLORS: Record<CourtSlot, string> = {

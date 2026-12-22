@@ -103,7 +103,7 @@ export interface MatchPointEvent {
   displayNumber: number;
   timestamp: string;
   videoSeconds: number;
-  setNumber: 1 | 2 | 3;
+  setNumber: 1 | 2 | 3 | 4 | 5;
   gameNumber: number;
   isTieBreak?: boolean;
   homeGamesBefore: number;
@@ -146,7 +146,7 @@ export interface MatchSlotPlayer {
 }
 
 export interface SetScoreSummary {
-  setNumber: 1 | 2 | 3;
+  setNumber: 1 | 2 | 3 | 4 | 5;
   homeGames: number;
   awayGames: number;
   tieBreakScore?: { home: number; away: number };
@@ -216,6 +216,8 @@ export interface MatchRecord {
   officialScorer: string;
   status: 'FINISHED' | 'LIVE';
   scoringRule: 'GOLDEN_POINT' | 'ADVANTAGE' | 'STAR_POINT';
+  /** Match length in sets; 3 when absent. */
+  bestOf?: 3 | 5;
   outOfCourtAllowed?: boolean;
   serviceOrder?: Array<CourtSlot | null>;
   homeTeamId: string;
@@ -230,6 +232,8 @@ export interface MatchRecord {
   };
   currentServerSlot: CourtSlot;
   videoUrl?: string;
+  /** Where the first ball is in the video, so point times line up with it. */
+  videoStartSeconds?: number;
   incidents?: MatchIncidentLog[];
   points: MatchPointEvent[];
 }
@@ -302,6 +306,16 @@ export const SHOT_GROUPS: Array<{
 ];
 
 export const SHOT_TYPES: ShotType[] = SHOT_GROUPS.flatMap((g) => g.shots);
+
+/** The shots that end most rallies, offered first when recording a point. */
+export const COMMON_SHOTS: ShotType[] = [
+  'Smash', 'Smash for 3', 'Smash for 4', 'Vibora', 'Bandeja', 'Bajada',
+  'Forehand Volley', 'Backhand Volley', 'Lob', 'Forehand', 'Backhand', 'Service Return',
+];
+
+export const OTHER_SHOTS: ShotType[] = SHOT_TYPES.filter(
+  (s) => !COMMON_SHOTS.includes(s) && s !== 'Ace (Saque Directo)' && s !== 'Serve Fault / Technical'
+);
 
 export const SHOT_CATEGORY_MAP: Record<ShotType, ShotCategory> = {
   'Ace (Saque Directo)': 'SERVE_RETURN',

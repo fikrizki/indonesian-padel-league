@@ -1,48 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
-  CORE_DIRECTIONAL_ERRORS, SERVICE_DOUBLE_FAULT_ERRORS, SHOT_TYPES, TECHNICAL_RULE_FAULTS,
-  type CourtSlot, type ErrorDirection, type MatchRecord, type PointOutcome, type ShotType,
+  COMMON_SHOTS, CORE_DIRECTIONAL_ERRORS, OTHER_SHOTS, SERVICE_DOUBLE_FAULT_ERRORS, TECHNICAL_RULE_FAULTS,
+  type CourtSlot, type ErrorDirection, type MatchRecord, type PointOutcome,
 } from '../../../src/types/padel';
 import { useLanguage } from '../../../src/i18n/LanguageContext';
 import type { Store } from '../App';
 import {
   addPoint, canSwapServer, gameScore, otherSide, partnerOf, positionOf, serverOf, setServer, setsWon,
   sideChoosingServer, sideOf, slotsOf, undoPoint, type PointInput, type Position,
-} from '../scoring';
+} from '../../../src/utils/padelScoring';
+import { useWakeLock } from '../../../src/utils/useWakeLock';
 import { shareMatches, shortTeam } from '../store';
 import { Crest, Icon, Segments, Sheet, go } from '../ui';
 import { round, tie } from './Home';
-
-const COMMON: ShotType[] = [
-  'Smash', 'Smash for 3', 'Smash for 4', 'Vibora', 'Bandeja', 'Bajada',
-  'Forehand Volley', 'Backhand Volley', 'Lob', 'Forehand', 'Backhand', 'Service Return',
-];
-const RARE = SHOT_TYPES.filter(
-  (s) => !COMMON.includes(s) && s !== 'Ace (Saque Directo)' && s !== 'Serve Fault / Technical'
-);
-
-/** Keeps the screen on while a match is being scored. */
-function useWakeLock(active: boolean) {
-  useEffect(() => {
-    if (!active || !('wakeLock' in navigator)) return;
-    let lock: WakeLockSentinel | undefined;
-    let gone = false;
-    const ask = () => {
-      if (document.visibilityState !== 'visible') return;
-      navigator.wakeLock.request('screen').then(
-        (l) => (gone ? void l.release() : (lock = l)),
-        () => {} // Low battery mode refuses; the phone then sleeps as usual.
-      );
-    };
-    ask();
-    document.addEventListener('visibilitychange', ask);
-    return () => {
-      gone = true;
-      document.removeEventListener('visibilitychange', ask);
-      void lock?.release();
-    };
-  }, [active]);
-}
 
 const elapsedFor = (match: MatchRecord) => {
   const started = Number(match.id.match(/(\d{13})/)?.[1]);
@@ -411,7 +381,7 @@ function PointSheet({
         <>
           <h3>{t('Pilih pukulan untuk menyimpan poin', 'Pick the shot to save the point')}</h3>
           <div className="shots">
-            {(all ? [...COMMON, ...RARE] : COMMON).map((shot) => (
+            {(all ? [...COMMON_SHOTS, ...OTHER_SHOTS] : COMMON_SHOTS).map((shot) => (
               <button key={shot} type="button" onClick={() => onPoint({ slot, outcome, shot, error, forcedBy })}>{shot}</button>
             ))}
           </div>

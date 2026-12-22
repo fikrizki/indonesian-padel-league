@@ -117,6 +117,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
     [match.points]
   );
 
+  const setColumns = [1, 2, 3, 4, 5].slice(0, Math.max(3, match.sets.length));
   const hasSet3 = useMemo(() => match.points.some((p) => p.setNumber === 3), [match.points]);
 
   const filteredPoints = useMemo(() => {
@@ -464,9 +465,9 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
             <thead>
               <tr className="bg-[#FAF8F4] border-b border-[#E8E2D8] text-xs font-medium text-[#68706A]">
                 <th className="py-3 px-4 sm:px-5">{t('Tim', 'Team')}</th>
-                <th className="py-3 px-4 text-center w-20">Set 1</th>
-                <th className="py-3 px-4 text-center w-20">Set 2</th>
-                <th className="py-3 px-4 text-center w-20">Set 3</th>
+                {setColumns.map((sNum) => (
+                  <th key={sNum} className="py-3 px-4 text-center w-20">Set {sNum}</th>
+                ))}
                 <th className="py-3 px-5 text-center w-24 bg-[#214232] text-[#FAF8F4]">
                   {t('Poin', 'Point')}
                 </th>
@@ -482,7 +483,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   />
                   <span className="text-[#1E2420]">{match.homeTeamName}</span>
                 </td>
-                {[1, 2, 3].map((sNum) => {
+                {setColumns.map((sNum) => {
                   const s = match.sets.find((x) => x.setNumber === sNum);
                   const wonSet = s && s.homeGames > s.awayGames;
                   return (
@@ -510,7 +511,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   />
                   <span className="text-[#1E2420]">{match.awayTeamName}</span>
                 </td>
-                {[1, 2, 3].map((sNum) => {
+                {setColumns.map((sNum) => {
                   const s = match.sets.find((x) => x.setNumber === sNum);
                   const wonSet = s && s.awayGames > s.homeGames;
                   return (
