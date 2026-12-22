@@ -96,7 +96,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
     prefilledFixture?.tieLabel.split(' · ')[0] || 'TIE 1'
   );
   const [category, setCategory] = useState<MatchRecord['category']>(initialDiv);
-  const [venue, setVenue] = useState(prefilledFixture?.venue || 'Bandeja Padel Arena, Jakarta');
+  const [venue, setVenue] = useState('Bandeja Padel Arena, Jakarta');
   const [scoringRule, setScoringRule] = useState<'GOLDEN_POINT' | 'ADVANTAGE' | 'STAR_POINT'>(
     'GOLDEN_POINT'
   );
@@ -273,7 +273,6 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
       matchLabel: 'MATCH 1',
       category,
       venue,
-      city: hTeam.city,
       session: 'Live Scorer Session',
       date: '2026-12-21',
       officialScorer: 'IPL Match Scorer',
@@ -293,7 +292,6 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
           slot: 'HOME_LEFT',
           side: 'HOME',
           courtSideLabel: 'HOME LEFT',
-          tacticalRole: 'Revés (Left)',
           color: '#EA580C',
         },
         HOME_RIGHT: {
@@ -303,7 +301,6 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
           slot: 'HOME_RIGHT',
           side: 'HOME',
           courtSideLabel: 'HOME RIGHT',
-          tacticalRole: 'Drive (Right)',
           color: '#7C3AED',
         },
         AWAY_LEFT: {
@@ -313,7 +310,6 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
           slot: 'AWAY_LEFT',
           side: 'AWAY',
           courtSideLabel: 'AWAY LEFT',
-          tacticalRole: 'Revés (Left)',
           color: '#2563EB',
         },
         AWAY_RIGHT: {
@@ -323,7 +319,6 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
           slot: 'AWAY_RIGHT',
           side: 'AWAY',
           courtSideLabel: 'AWAY RIGHT',
-          tacticalRole: 'Drive (Right)',
           color: '#059669',
         },
       },
@@ -881,7 +876,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
       ...activeMatch,
       status: 'LIVE',
       sets: restoredSets,
-      currentServerSlot: lastRemoved.serverSlot,
+      currentServerSlot: lastRemoved.serverSlot ?? activeMatch.currentServerSlot,
       currentPointScore: formatPadelGameScore(gHome, gAway, activeMatch.scoringRule, isTB, 0),
       points: prevPoints,
     };
@@ -1678,7 +1673,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                           </span>
                         </div>
                         <div className="text-xs text-[#68706A] mt-0.5">
-                          {pl.courtSideLabel} · {pl.tacticalRole}
+                          {pl.courtSideLabel} · {pl.slot.endsWith('LEFT') ? 'Revés (Left)' : 'Drive (Right)'}
                         </div>
                       </button>
                     );
@@ -2193,7 +2188,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                         )}
                       </div>
                       <div className="font-mono-num text-[#68706A]">
-                        {activeMatch.players[pt.serverSlot].shortName} (
+                        {activeMatch.players[pt.serverSlot ?? activeMatch.currentServerSlot].shortName} (
                         {pt.serveAttempt === 2 ? '2nd' : '1st'}) · S{pt.setNumber} G{pt.gameNumber}
                       </div>
                     </div>
