@@ -1,0 +1,15 @@
+# IPL Courtside
+
+Aplikasi ponsel pendamping Indonesian Padel League: catat skor per poin dari pinggir lapangan, lihat klasemen, statistik pertandingan dan skuad klub. Bisa dipasang ke layar utama dan tetap jalan tanpa sinyal.
+
+```bash
+npm install
+npm run dev      # http://localhost:5180
+npm test         # aturan skor, servis, tie-break, batal
+npm run build    # hasil di dist/
+npm run preview  # http://localhost:5181, termasuk mode offline
+```
+
+Data liga, tipe, terjemahan dan mesin statistik diimpor langsung dari `../src` milik aplikasi web, jadi folder ini harus tetap berada di dalam repo.
+
+Pemasangan ke layar utama dan mode offline butuh HTTPS (atau localhost). Rekaman hanya tersimpan di ponsel; pindahkan ke aplikasi web lewat Bagikan, lalu "Muat file (.JSON)" di halaman Pemain & Data.
