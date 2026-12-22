@@ -68,7 +68,7 @@ export function App() {
   return (
     <div className="tabbed">
       <header className="masthead">
-        <h1>{current[1]}</h1>
+        <h1>{current[0] === '' ? <>Midnight<span className="outlined">Stats</span></> : current[1]}</h1>
         <button type="button" className="icon-button" onClick={() => setMenu(true)} aria-label={t('Menu', 'Menu')}>
           <Icon name="more" />
         </button>
@@ -113,8 +113,8 @@ function Menu({ store, onClose }: { store: Store; onClose: () => void }) {
     } catch {
       setMessage(
         t(
-          'File ini tidak berisi rekaman pertandingan. Pilih file JSON dari Courtside atau aplikasi web IPL.',
-          'This file has no match records. Choose a JSON file from Courtside or the IPL web app.'
+          'File ini tidak berisi rekaman pertandingan. Pilih file JSON dari MidnightStats.',
+          'This file has no match records. Choose a JSON file from MidnightStats.'
         )
       );
     }
@@ -135,8 +135,8 @@ function Menu({ store, onClose }: { store: Store; onClose: () => void }) {
       <p className="hint">
         {!hasDatabase && t('Rekaman tersimpan di ponsel ini saja. ', 'Recordings stay on this phone only. ')}
         {t(
-          'File JSON bisa dibuka di aplikasi web IPL dan sebaliknya.',
-          'JSON files open in the IPL web app, and the other way round.'
+          'File JSON bisa dibuka di MidnightStats versi web dan sebaliknya.',
+          'JSON files open in MidnightStats on the web, and the other way round.'
         )}
       </p>
       <div className="stack">
@@ -144,7 +144,7 @@ function Menu({ store, onClose }: { store: Store; onClose: () => void }) {
           type="button"
           className="button"
           disabled={!store.matches.length}
-          onClick={() => shareMatches(store.matches, 'ipl-courtside')}
+          onClick={() => shareMatches(store.matches, 'midnightstats')}
         >
           {t(`Bagikan semua rekaman (${store.matches.length})`, `Share all recordings (${store.matches.length})`)}
         </button>

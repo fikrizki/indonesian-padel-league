@@ -2,7 +2,7 @@
  * Home court of each club, used to fill in the venue when a match is set up.
  *
  * SkorApp only lists one venue for the whole event, so these come from press reports
- * (looked up 22 December 2026). A club with no source is left out: never guess one here.
+ * and the clubs themselves (looked up 22 December 2026). A club with no source is left out: never guess one here.
  */
 export interface HomeVenue {
   name: string;
@@ -17,11 +17,13 @@ const HOME_VENUES: Record<string, HomeVenue> = {
   yasika: { name: 'The Sphere, Bali', confirmed: true },
   // "Blacksteel Home Venue, PadelBox": news.detik.com/berita/d-8720779, 23 Oct 2026 (no city given)
   blacksteel: { name: 'PadelBox', confirmed: true },
+  // "Homebase baru: Padel Cult": the club's own social media guideline, December 2026
+  belio: { name: 'Padel Cult, Tangerang Selatan', confirmed: true },
   // The club's own courts, host of FIP Bronze Banten in July 2026: padelfip.com
   dewa: { name: 'Dewa United Padel Club, Tangerang', confirmed: false },
   // Padel courts of the same name in the club's home province: metronews.co
   aubry: { name: 'Aubry Arena, Samarinda', confirmed: false },
-  // No source found for: belio, rosiade, aas (based in Makassar), asc, exodia
+  // No source found for: rosiade, aas (based in Makassar), asc, exodia
 };
 
 export const homeVenueOf = (teamId: string): HomeVenue | undefined => HOME_VENUES[teamId];

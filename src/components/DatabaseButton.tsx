@@ -6,7 +6,7 @@ import { roleName, signInProblem, syncText } from '../data/syncText';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const PRIMARY =
-  'min-h-11 px-5 rounded-full bg-[#214232] text-[#FAF8F4] text-sm font-semibold hover:bg-[#183326] disabled:opacity-50 cursor-pointer';
+  'min-h-11 px-5 rounded-md bg-gold text-midnight text-sm font-semibold hover:bg-gold-light disabled:opacity-50 cursor-pointer';
 
 /** Header button for signing in, which also shows whether recordings reached the database. */
 export const DatabaseButton: React.FC<{ state: MatchState; account: Account }> = ({ state, account }) => {
@@ -37,13 +37,13 @@ export const DatabaseButton: React.FC<{ state: MatchState; account: Account }> =
         type="button"
         title={text}
         onClick={() => dialog.current?.showModal()}
-        className="relative shrink-0 inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full border border-[#DCD5C7] bg-white text-xs font-semibold text-[#1E2420] hover:bg-[#F3EFE7] cursor-pointer"
+        className="relative shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3 rounded-md border border-edge bg-night text-xs font-semibold text-ivory hover:bg-line cursor-pointer"
       >
-        <CircleUser className="w-3.5 h-3.5" aria-hidden="true" />
-        {user ? roleName(t, account.role) : t('Masuk', 'Sign in')}
+        <CircleUser className="w-4 h-4" aria-hidden="true" />
+        <span className={user ? 'max-sm:sr-only' : ''}>{user ? roleName(t, account.role) : t('Masuk', 'Sign in')}</span>
         {(trouble || !guest) && (
           <span
-            className={`w-2 h-2 rounded-full ${trouble ? 'bg-[#C85A32]' : 'bg-[#216E4E]'}`}
+            className={`w-2 h-2 rounded-full ${trouble ? 'bg-loss' : 'bg-win'}`}
             aria-hidden="true"
           />
         )}
@@ -53,31 +53,31 @@ export const DatabaseButton: React.FC<{ state: MatchState; account: Account }> =
         ref={dialog}
         aria-label={t('Akun', 'Account')}
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl bg-white p-0 text-[#1E2420] backdrop:bg-black/45"
+        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl bg-night p-0 text-ivory backdrop:bg-black/45"
       >
         <div className="p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif-display text-xl font-semibold">{t('Akun', 'Account')}</h2>
+            <h2 className="font-display text-3xl">{t('Akun', 'Account')}</h2>
             <button
               type="button"
               aria-label={t('Tutup', 'Close')}
               onClick={() => dialog.current?.close()}
-              className="grid place-items-center w-11 h-11 -mr-2 rounded-full hover:bg-[#F3EFE7] cursor-pointer"
+              className="grid place-items-center w-11 h-11 -mr-2 rounded-md hover:bg-line cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
-          <p role="status" className="text-sm text-[#525A54]">{text}</p>
+          <p role="status" className="text-sm text-sand">{text}</p>
           {user ? (
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="min-w-0">
                 <strong className="block truncate">{user}</strong>
-                <span className="text-[#68706A]">{roleName(t, account.role)}</span>
+                <span className="text-stone">{roleName(t, account.role)}</span>
               </span>
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="min-h-11 px-4 rounded-full bg-[#F3EFE7] font-semibold hover:bg-[#E6E0D4] cursor-pointer"
+                className="min-h-11 px-4 rounded-md bg-line font-semibold hover:bg-raise cursor-pointer"
               >
                 {t('Keluar', 'Sign out')}
               </button>
@@ -85,18 +85,18 @@ export const DatabaseButton: React.FC<{ state: MatchState; account: Account }> =
           ) : (
             <form onSubmit={submit} className="space-y-3">
               {(['email', 'password'] as const).map((name) => (
-                <label key={name} className="block text-sm font-medium text-[#525A54]">
+                <label key={name} className="block text-sm font-medium text-sand">
                   {name === 'email' ? 'Email' : 'Password'}
                   <input
                     name={name}
                     type={name}
                     required
                     autoComplete={name === 'email' ? 'username' : 'current-password'}
-                    className="mt-1 w-full min-h-11 px-3 rounded-xl border border-[#DCD5C7] bg-[#FAF8F4] text-base text-[#1E2420]"
+                    className="mt-1 w-full min-h-11 px-3 rounded-xl border border-edge bg-dusk text-base text-ivory"
                   />
                 </label>
               ))}
-              {problem && <p role="alert" className="text-sm font-medium text-[#B84A32]">{problem}</p>}
+              {problem && <p role="alert" className="text-sm font-medium text-loss">{problem}</p>}
               <button type="submit" disabled={busy} className={PRIMARY}>
                 {busy ? t('Memeriksa…', 'Checking…') : t('Masuk', 'Sign in')}
               </button>

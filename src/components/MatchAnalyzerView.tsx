@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { SlotKey } from './SlotKey';
 import {
-  ArrowRight,
   Bookmark,
   BookmarkCheck,
   Check,
@@ -216,7 +216,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `ipl-stats-${match.homeTeamId}-vs-${match.awayTeamId}.csv`;
+    link.download = `midnightstats-${match.homeTeamId}-vs-${match.awayTeamId}.csv`;
     link.click();
   };
 
@@ -270,31 +270,23 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
     const awayWins = invertBetter ? awayNumeric < homeNumeric : awayNumeric > homeNumeric;
 
     return (
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center py-3.5 border-b border-[#F0EBE1] last:border-b-0">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center py-3.5 border-b border-line last:border-b-0">
         <div className="flex justify-start">
           <span
-            className={`inline-flex items-center justify-center font-semibold text-sm transition-all ${
-              homeWins
-                ? 'bg-[#214232] text-[#FAF8F4] px-3.5 py-1 rounded-full min-w-[44px]'
-                : 'text-[#1E2420] px-1.5 py-1'
-            }`}
+            className={`font-display text-2xl ${homeWins ? 'text-ivory' : 'text-stone'}`}
           >
             {homeDisplay}
           </span>
         </div>
 
         <div className="text-center px-3">
-          <div className="text-xs font-medium text-[#525A54]">{label}</div>
-          {subHint && <div className="text-[10px] text-[#88908A]">{subHint}</div>}
+          <div className="text-xs font-medium text-sand">{label}</div>
+          {subHint && <div className="text-xs text-stone">{subHint}</div>}
         </div>
 
         <div className="flex justify-end">
           <span
-            className={`inline-flex items-center justify-center font-semibold text-sm transition-all ${
-              awayWins
-                ? 'bg-[#214232] text-[#FAF8F4] px-3.5 py-1 rounded-full min-w-[44px]'
-                : 'text-[#1E2420] px-1.5 py-1'
-            }`}
+            className={`font-display text-2xl ${awayWins ? 'text-ivory' : 'text-stone'}`}
           >
             {awayDisplay}
           </span>
@@ -310,12 +302,14 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
       : undefined;
   }, [errorDirectionComparison.home]);
 
+  const sideName = (slot: CourtSlot) => (slot.endsWith('LEFT') ? t('kiri', 'left') : t('kanan', 'right'));
+
   return (
-    <div className="space-y-7">
+    <div className="space-y-14">
       {/* Match Notebook Switcher */}
-      <div className="card-human rounded-2xl p-4">
+      <div className="panel rounded-2xl p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
-          <span className="text-xs font-medium text-[#68706A]">
+          <span className="text-xs font-medium text-stone">
             {t(
               `Pilih catatan pertandingan (${matches.length} laga tersimpan)`,
               `Switch match notebook (${matches.length} recorded matches)`
@@ -324,12 +318,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
           <button
             type="button"
             onClick={() => onJumpToTeamScouting(match.homeTeamId, match.awayTeamId)}
-            className="text-xs font-semibold text-[#214232] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            className="text-xs font-semibold text-gold hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <span>
               {t('Bandingkan kedua klub di ruang studi', 'Compare both clubs in scouting room')}
             </span>
-            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -346,23 +339,23 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   setSelectedPoint(null);
                   setSelectedSlotFilter('ALL');
                 }}
-                className={`shrink-0 text-left px-4 py-2.5 rounded-2xl border transition-all cursor-pointer ${
+                className={`shrink-0 text-left px-4 py-2.5 rounded-2xl border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#214232] text-[#FAF8F4] border-[#214232]'
-                    : 'bg-[#FAF8F4] text-[#1E2420] border-[#E8E2D8] hover:bg-[#F2EDE4]'
+                    ? 'bg-ivory text-midnight border-gold'
+                    : 'bg-dusk text-ivory border-line hover:bg-line'
                 }`}
               >
-                <div className="flex items-center gap-2 text-[11px] opacity-80">
+                <div className="flex items-center gap-2 text-xs opacity-80">
                   <span>
-                    {[m.round, m.fixture].filter(Boolean).join(' · ')}
+                    {[m.round, m.fixture].filter(Boolean).join(', ')}
                   </span>
                   {m.videoUrl && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-[#C85A32] text-white text-[9px] font-semibold">
+                    <span className="px-1.5 py-0.5 rounded-md bg-loss text-midnight text-xs font-semibold">
                       YouTube
                     </span>
                   )}
                   {m.status === 'LIVE' && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-[#C85A32] text-white text-[9px] font-semibold">
+                    <span className="px-1.5 py-0.5 rounded-md bg-loss text-midnight text-xs font-semibold">
                       Live
                     </span>
                   )}
@@ -371,11 +364,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   {m.homeTeamName} vs {m.awayTeamName}
                 </div>
                 <div
-                  className={`text-[11px] font-mono-num mt-0.5 ${
-                    active ? 'text-[#DCE7DF]' : 'text-[#68706A]'
+                  className={`text-xs font-num mt-0.5 ${
+                    active ? 'text-midnight' : 'text-stone'
                   }`}
                 >
-                  {scoreStr} · {m.points.length} {t('poin', 'pts')}
+                  {scoreStr}, {m.points.length} {t('poin', 'pts')}
                 </div>
               </button>
             );
@@ -384,36 +377,18 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
       </div>
 
       {/* Match Header & Scoreboard */}
-      <section className="card-human rounded-3xl p-6 sm:p-8">
+      <section>
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
-          <div className="space-y-1.5">
-            <div className="text-xs font-medium text-[#68706A]">
-              {[match.competition, match.round, match.fixture, match.matchLabel].filter(Boolean).join(' · ')}
-            </div>
-            <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] leading-snug">
-              {match.homeTeamName}{' '}
-              <span className="text-[#88908A] font-normal text-xl mx-1">vs</span>{' '}
-              {match.awayTeamName}
+          <div className="space-y-2">
+            <p className="text-sm text-stone">
+              {[match.category, match.round, match.fixture, match.venue, match.date].filter(Boolean).join(', ')}
+            </p>
+            <h1 className="font-display text-5xl sm:text-6xl">
+              {match.homeTeamName} <span className="vs">vs</span> {match.awayTeamName}
             </h1>
-            <div className="text-xs sm:text-sm text-[#525A54] flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-semibold text-[#214232]">{match.category}</span>
-              {match.venue && (
-                <>
-                  <span>·</span>
-                  <span>{match.venue}</span>
-                </>
-              )}
-              {match.session && (
-                <>
-                  <span>·</span>
-                  <span>{match.session}</span>
-                </>
-              )}
-              <span>·</span>
-              <span className="text-[#68706A]">
-                {t('Pencatat:', 'Scorer:')} <strong>{match.officialScorer}</strong>
-              </span>
-            </div>
+            <p className="text-sm text-stone">
+              {t('Pencatat:', 'Scorer:')} {match.officialScorer}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -422,17 +397,17 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                 href={parsedYouTube.canonicalWatchUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#FBEAE5] text-[#B84A32] hover:bg-[#F6DAD1] transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold bg-loss/12 text-loss hover:bg-loss/20 transition-colors"
               >
                 <Tv className="w-3.5 h-3.5" /> YouTube
               </a>
             )}
 
             <span
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold ${
                 match.status === 'LIVE'
-                  ? 'bg-[#FBEAE5] text-[#B84A32]'
-                  : 'bg-[#F3EFE7] text-[#525A54]'
+                  ? 'bg-loss/12 text-loss'
+                  : 'bg-line text-sand'
               }`}
             >
               {match.status === 'LIVE'
@@ -442,16 +417,16 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
 
             <ShareStats
               match={match}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#214232] text-[#FAF8F4] hover:bg-[#183326] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold bg-gold text-midnight hover:bg-gold-light transition-colors cursor-pointer"
             />
 
             <button
               type="button"
               onClick={handleCopyMatchLink}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
                 copiedLink
-                  ? 'bg-[#DCE7DF] text-[#1D402E] border-[#B8D0C0]'
-                  : 'bg-white text-[#1E2420] border-[#DCD5C7] hover:bg-[#FAF8F4]'
+                  ? 'bg-win/12 text-win border-line'
+                  : 'bg-night text-ivory border-edge hover:bg-line'
               }`}
             >
               {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
@@ -461,7 +436,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
             <button
               type="button"
               onClick={handleExportMatchCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#DCD5C7] bg-white text-[#1E2420] hover:bg-[#FAF8F4] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold border border-edge bg-night text-ivory hover:bg-line transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> CSV
             </button>
@@ -475,35 +450,37 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   setSelectedSlotFilter('ALL');
                   onDeleteMatch(match.id);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#E3C2B8] bg-white text-[#B84A32] hover:bg-[#FBEAE5] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold border border-loss/40 bg-night text-loss hover:bg-loss/12 transition-colors cursor-pointer"
               />
             )}
           </div>
         </div>
 
         {/* Clean Humanized Set Scoreboard */}
-        <div className="overflow-x-auto rounded-2xl border border-[#E8E2D8]">
+        <div className="overflow-x-auto rounded-2xl border border-line">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#FAF8F4] border-b border-[#E8E2D8] text-xs font-medium text-[#68706A]">
+              <tr className="bg-dusk border-b border-line text-xs font-medium text-stone">
                 <th className="py-3 px-4 sm:px-5">{t('Tim', 'Team')}</th>
                 {setColumns.map((sNum) => (
-                  <th key={sNum} className="py-3 px-4 text-center w-20">Set {sNum}</th>
+                  <th key={sNum} className="py-3 px-1 sm:px-4 text-center whitespace-nowrap w-11 sm:w-20">Set {sNum}</th>
                 ))}
-                <th className="py-3 px-5 text-center w-24 bg-[#214232] text-[#FAF8F4]">
+                <th className="py-3 px-3 sm:px-5 text-center w-16 sm:w-24">
                   {t('Poin', 'Point')}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0EBE1] text-sm font-semibold">
-              <tr className={matchWinnerSide === 'HOME' ? 'bg-[#FCFBF8]' : 'bg-white'}>
-                <td className="py-3.5 px-4 sm:px-5 flex items-center gap-2.5">
+            <tbody className="divide-y divide-line text-sm font-semibold">
+              <tr>
+                <td className="py-3.5 px-3 sm:px-5">
+                  <span className="flex items-center gap-2.5">
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${
-                      servingPlayer.side === 'HOME' ? 'bg-[#216E4E]' : 'bg-transparent'
+                      servingPlayer.side === 'HOME' ? 'bg-gold-light' : 'bg-transparent'
                     }`}
                   />
-                  <span className="text-[#1E2420]">{match.homeTeamName}</span>
+                  <span className="text-ivory">{match.homeTeamName}</span>
+                </span>
                 </td>
                 {setColumns.map((sNum) => {
                   const s = match.sets.find((x) => x.setNumber === sNum);
@@ -511,27 +488,29 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   return (
                     <td
                       key={sNum}
-                      className={`py-3.5 px-4 text-center font-serif-display text-lg ${
-                        wonSet ? 'text-[#214232] font-semibold' : 'text-[#88908A]'
+                      className={`py-2 px-1 sm:px-4 text-center font-display text-4xl sm:text-5xl ${
+                        wonSet ? 'text-ivory' : 'text-stone'
                       }`}
                     >
-                      {s ? s.homeGames : '—'}
+                      {s ? s.homeGames : '-'}
                     </td>
                   );
                 })}
-                <td className="py-3.5 px-5 text-center font-mono-num text-base bg-[#F3EFE7] text-[#1E2420]">
+                <td className="py-2 px-3 sm:px-5 text-center font-display text-4xl sm:text-5xl text-gold">
                   {match.currentPointScore.home}
                 </td>
               </tr>
 
-              <tr className={matchWinnerSide === 'AWAY' ? 'bg-[#FCFBF8]' : 'bg-white'}>
-                <td className="py-3.5 px-4 sm:px-5 flex items-center gap-2.5">
+              <tr>
+                <td className="py-3.5 px-3 sm:px-5">
+                  <span className="flex items-center gap-2.5">
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${
-                      servingPlayer.side === 'AWAY' ? 'bg-[#216E4E]' : 'bg-transparent'
+                      servingPlayer.side === 'AWAY' ? 'bg-gold-light' : 'bg-transparent'
                     }`}
                   />
-                  <span className="text-[#1E2420]">{match.awayTeamName}</span>
+                  <span className="text-ivory">{match.awayTeamName}</span>
+                </span>
                 </td>
                 {setColumns.map((sNum) => {
                   const s = match.sets.find((x) => x.setNumber === sNum);
@@ -539,33 +518,33 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   return (
                     <td
                       key={sNum}
-                      className={`py-3.5 px-4 text-center font-serif-display text-lg ${
-                        wonSet ? 'text-[#214232] font-semibold' : 'text-[#88908A]'
+                      className={`py-2 px-1 sm:px-4 text-center font-display text-4xl sm:text-5xl ${
+                        wonSet ? 'text-ivory' : 'text-stone'
                       }`}
                     >
-                      {s ? s.awayGames : '—'}
+                      {s ? s.awayGames : '-'}
                     </td>
                   );
                 })}
-                <td className="py-3.5 px-5 text-center font-mono-num text-base bg-[#F3EFE7] text-[#1E2420]">
+                <td className="py-2 px-3 sm:px-5 text-center font-display text-4xl sm:text-5xl text-gold">
                   {match.currentPointScore.away}
                 </td>
               </tr>
             </tbody>
           </table>
-          <div className="bg-[#FAF8F4] px-4 sm:px-5 py-2.5 border-t border-[#E8E2D8] flex flex-wrap items-center justify-between gap-2 text-xs text-[#68706A]">
+          <div className="bg-dusk px-4 sm:px-5 py-2.5 border-t border-line flex flex-wrap items-center justify-between gap-2 text-xs text-stone">
             <span>
               {t('Giliran servis:', 'Serving:')}{' '}
-              <strong className="text-[#1E2420]">
-                {servingPlayer.name} ({servingPlayer.courtSideLabel})
+              <strong className="text-ivory">
+                {servingPlayer.name} ({sideName(servingPlayer.slot)})
               </strong>
             </span>
             <span>
               {match.points.length} {t('poin tercatat', 'points logged')}
               {teamStats.hasRallyLengthData && (
                 <>
-                  {' '}
-                  · {t('Rata-rata reli', 'Avg rally')} <strong>{teamStats.avgRallyLength}</strong>{' '}
+                  {' '},
+                  {t('Rata-rata reli', 'Avg rally')} <strong>{teamStats.avgRallyLength}</strong>{' '}
                   {t('pukulan', 'shots')}
                 </>
               )}
@@ -575,25 +554,25 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
       </section>
 
       {/* Warm Sand Analytical Section (Players + Evolution + Stats) */}
-      <section className="surface-warm rounded-3xl p-5 sm:p-8 space-y-8">
+      <section className="space-y-12">
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
+            <h2 className="font-display text-2xl text-ivory">
               {t('Kontribusi keempat pemain di lapangan', 'Players on court')}
             </h2>
             {selectedSlotFilter !== 'ALL' && (
               <button
                 type="button"
                 onClick={() => setSelectedSlotFilter('ALL')}
-                className="text-xs font-semibold text-[#214232] bg-white px-3.5 py-1 rounded-full border border-[#DCD5C7] cursor-pointer"
+                className="text-xs font-semibold text-gold bg-night px-3.5 py-1 rounded-md border border-edge cursor-pointer"
               >
                 {t('Tampilkan semua pemain', 'Show all players')} (
-                {match.players[selectedSlotFilter].shortName}) ✕
+                {match.players[selectedSlotFilter].shortName})
               </button>
             )}
           </div>
 
-          <div className="card-human rounded-2xl p-4 sm:p-5">
+          <div className="panel rounded-2xl p-4 sm:p-5">
             <PlayerBalance
               match={match}
               players={livePlayers(match)}
@@ -612,7 +591,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
         </div>
 
         {/* 2-Column Evolution + Stats */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <PerformanceEvolutionChart
             match={match}
             period={evolutionPeriod}
@@ -621,17 +600,17 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
           />
 
           <div className="flex flex-col">
-            <h2 className="font-serif-display text-lg font-semibold text-[#1E2420] mb-3">
+            <h2 className="font-display text-2xl text-ivory mb-3">
               {t('Perbandingan angka kedua pasangan', 'Match statistics')}
             </h2>
 
-            <div className="card-human rounded-2xl p-5 flex-1 flex flex-col justify-between">
+            <div className="panel rounded-2xl p-5 flex-1 flex flex-col justify-between">
               <div>
                 <div className="mb-4">
                   <div
                     role="tablist"
                     aria-label="Stats period"
-                    className="inline-flex items-center bg-[#F3EFE7] p-1 rounded-full border border-[#E5DFD3]"
+                    className="inline-flex items-center bg-line p-1 rounded-md border border-line"
                   >
                     {(
                       [
@@ -645,10 +624,10 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                         key={opt.key}
                         type="button"
                         onClick={() => setStatsPeriod(opt.key)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                           statsPeriod === opt.key
-                            ? 'bg-white text-[#1E2420] shadow-xs'
-                            : 'text-[#68706A] hover:text-[#1E2420]'
+                            ? 'bg-ivory text-midnight'
+                            : 'text-stone hover:text-ivory'
                         }`}
                       >
                         {opt.label}
@@ -657,14 +636,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pb-3.5 mb-1 border-b border-[#F0EBE1] text-xs font-medium text-[#3E4640]">
+                <div className="grid grid-cols-2 gap-3 pb-3.5 mb-1 border-b border-line text-xs font-medium text-sand">
                   <div className="space-y-1">
                     {(['HOME_LEFT', 'HOME_RIGHT'] as CourtSlot[]).map((sl) => (
                       <div key={sl} className="flex items-center gap-2 truncate">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: match.players[sl].color }}
-                        />
+                        <SlotKey slot={sl} />
                         <span className="truncate">{match.players[sl].name}</span>
                       </div>
                     ))}
@@ -673,10 +649,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                     {(['AWAY_LEFT', 'AWAY_RIGHT'] as CourtSlot[]).map((sl) => (
                       <div key={sl} className="flex items-center justify-end gap-2 truncate">
                         <span className="truncate">{match.players[sl].name}</span>
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: match.players[sl].color }}
-                        />
+                        <SlotKey slot={sl} />
                       </div>
                     ))}
                   </div>
@@ -782,13 +755,10 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
       </section>
 
       {/* Court Mapping & YouTube / Video Study Workspace */}
-      <section className="card-human rounded-3xl p-6 sm:p-8">
+      <section>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
-            <div className="text-xs font-semibold text-[#214232]">
-              {t('Ruang tonton & diagram lapangan', 'Video review & court diagram')}
-            </div>
-            <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-[#1E2420] mt-0.5">
+            <h2 className="font-display text-3xl sm:text-4xl text-ivory mt-0.5">
               {teamStats.hasCourtCoordsData
                 ? t(
                     'Arah jatuhnya bola di lapangan 20×10m & rekaman siaran',
@@ -802,7 +772,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
           </div>
 
           {teamStats.hasCourtCoordsData && (
-            <div className="inline-flex items-center bg-[#F3EFE7] p-1 rounded-full border border-[#E5DFD3]">
+            <div className="inline-flex items-center bg-line p-1 rounded-md border border-line">
               {(
                 [
                   { key: 'SHOT_MAP', label: t('Arah pukulan', 'Shot paths') },
@@ -814,10 +784,10 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   key={m.key}
                   type="button"
                   onClick={() => setCourtMode(m.key)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                     courtMode === m.key
-                      ? 'bg-white text-[#1E2420] shadow-xs'
-                      : 'text-[#68706A] hover:text-[#1E2420]'
+                      ? 'bg-ivory text-midnight'
+                      : 'text-stone hover:text-ivory'
                   }`}
                 >
                   {m.label}
@@ -828,7 +798,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-          <div className="lg:col-span-5 bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-4">
+          <div className="lg:col-span-5 bg-dusk border border-line rounded-2xl p-4">
             <PadelCourtVisualizer
               match={match}
               points={filteredPoints}
@@ -843,18 +813,18 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
 
           <div className="lg:col-span-7 space-y-5">
             {/* Optional YouTube Live Stream & Local Video Box */}
-            <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-3.5">
+            <div className="bg-dusk border border-line rounded-2xl p-5 space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Tv className="w-4 h-4 text-[#B84A32]" />
-                  <h3 className="font-semibold text-sm text-[#1E2420]">
+                  <Tv className="w-4 h-4 text-stone" />
+                  <h3 className="font-semibold text-sm text-ivory">
                     {t(
                       'Tautan siaran YouTube atau rekaman video (opsional)',
                       'YouTube broadcast link or local video (optional)'
                     )}
                   </h3>
                 </div>
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#DCD5C7] text-xs font-semibold text-[#1E2420] hover:bg-[#F3EFE7] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 min-h-11 focus-within:outline-2 focus-within:outline-gold-light px-3 py-1.5 rounded-md bg-night border border-edge text-xs font-semibold text-ivory hover:bg-line cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   <span>
                     {localVideoUrl
@@ -865,7 +835,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                     type="file"
                     accept="video/*"
                     onChange={handleVideoUpload}
-                    className="hidden"
+                    className="sr-only"
                   />
                 </label>
               </div>
@@ -873,16 +843,17 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
               {canEditVideo(match.id) && (
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
-                  <Link2 className="w-3.5 h-3.5 text-[#68706A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Link2 className="w-3.5 h-3.5 text-stone absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="url"
+                    aria-label={t('Tautan video', 'Video link')}
                     value={youtubeUrlDraft}
                     onChange={(e) => setYoutubeUrlDraft(e.target.value)}
                     placeholder={t(
                       'Tempel link YouTube Live / Replay pertandingan ini...',
                       'Paste YouTube Live / Replay URL for this match...'
                     )}
-                    className="w-full bg-white border border-[#DCD5C7] rounded-xl pl-9 pr-3 py-2 text-xs text-[#1E2420]"
+                    className="w-full bg-night border border-edge rounded-xl pl-9 pr-3 py-2 text-xs text-ivory"
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -891,7 +862,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                     onClick={() =>
                       onUpdateMatchVideoUrl(match.id, youtubeUrlDraft.trim() || undefined)
                     }
-                    className="px-4 py-2 rounded-xl bg-[#214232] text-[#FAF8F4] text-xs font-semibold hover:bg-[#183326] cursor-pointer shrink-0"
+                    className="px-4 py-2 rounded-xl bg-gold text-midnight text-xs font-semibold hover:bg-gold-light cursor-pointer shrink-0"
                   >
                     {t('Simpan tautan', 'Save link')}
                   </button>
@@ -902,7 +873,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                         setYoutubeUrlDraft('');
                         onUpdateMatchVideoUrl(match.id, undefined);
                       }}
-                      className="px-3 py-2 rounded-xl bg-white border border-[#DCD5C7] text-xs font-medium text-[#68706A] hover:text-[#B84A32] cursor-pointer shrink-0"
+                      className="px-3 py-2 rounded-xl bg-night border border-edge text-xs font-medium text-stone hover:text-loss cursor-pointer shrink-0"
                     >
                       {t('Hapus', 'Clear')}
                     </button>
@@ -913,7 +884,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
 
               {parsedYouTube ? (
                 <div className="space-y-2">
-                  <div className="aspect-video w-full rounded-xl overflow-hidden bg-black border border-[#E5DFD3]">
+                  <div className="aspect-video w-full rounded-xl overflow-hidden bg-black border border-line">
                     <iframe
                       key={`${parsedYouTube.videoId}-${youtubeSeekSec ?? parsedYouTube.startSeconds}-${youtubeAutoplay}`}
                       src={buildYouTubeEmbedUrl(
@@ -927,7 +898,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                       className="w-full h-full"
                     />
                   </div>
-                  <div className="text-xs text-[#68706A] flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs text-stone flex flex-wrap items-center justify-between gap-2">
                     <span>
                       {t(
                         'Klik salah satu poin di daftar bawah untuk melompat ke detik reli.',
@@ -941,7 +912,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                       )}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#B84A32] hover:underline"
+                      className="inline-flex items-center gap-1 font-semibold text-loss hover:underline"
                     >
                       {t('Buka di YouTube', 'Open on YouTube')}{' '}
                       {selectedPoint ? `(${selectedPoint.timestamp})` : ''}{' '}
@@ -957,7 +928,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                     controls
                     className="w-full rounded-xl bg-black max-h-[250px]"
                   />
-                  <div className="text-xs text-[#68706A] flex items-center justify-between">
+                  <div className="text-xs text-stone flex items-center justify-between">
                     <span>{localVideoName}</span>
                     <span>
                       {t(
@@ -968,9 +939,9 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl bg-white border border-[#E6E0D4] p-4 flex items-start gap-3">
-                  <Film className="w-4 h-4 text-[#214232] shrink-0 mt-0.5" />
-                  <p className="text-xs text-[#525A54] leading-relaxed">
+                <div className="rounded-xl bg-night border border-line p-4 flex items-start gap-3">
+                  <Film className="w-4 h-4 text-gold shrink-0 mt-0.5" />
+                  <p className="text-xs text-sand leading-relaxed">
                     {t(
                       'Jika pertandingan ini disiarkan melalui live streaming YouTube, tempel tautannya di atas agar tim dapat memutar ulang momen reli langsung berdampingan dengan diagram lapangan.',
                       'If this match was streamed on YouTube Live, paste the link above so players and coaches can review video rallies right next to the court diagram.'
@@ -981,8 +952,8 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
             </div>
 
             {/* Error Directions (+ Rally Length & Zone Breakdown ONLY when recorded) */}
-            <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-4">
-              <h3 className="font-semibold text-sm text-[#1E2420]">
+            <div className="bg-dusk border border-line rounded-2xl p-5 space-y-4">
+              <h3 className="font-semibold text-sm text-ivory">
                 {teamStats.hasRallyLengthData || teamStats.hasZoneData
                   ? t('Rincian arah bola mati & fase reli', 'Miss directions & rally phases')
                   : t('Rincian arah bola mati (Error Directions)', 'Error directions breakdown')}
@@ -1002,15 +973,15 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   return (
                     <div
                       key={dir}
-                      className="bg-white rounded-xl border border-[#EAE4D9] p-3 text-center"
+                      className="bg-night rounded-xl border border-line p-3 text-center"
                     >
-                      <div className="text-[11px] text-[#68706A] truncate">
+                      <div className="text-xs text-stone truncate">
                         {formatErrorReason(dir)}
                       </div>
-                      <div className="mt-1 flex items-baseline justify-center gap-2 font-mono-num">
-                        <span className="text-sm font-semibold text-[#2B6CB0]">{hCount}</span>
-                        <span className="text-[10px] text-[#9A9F9B]">vs</span>
-                        <span className="text-sm font-semibold text-[#216E4E]">{aCount}</span>
+                      <div className="mt-1 flex items-baseline justify-center gap-2 font-num">
+                        <span className="text-sm font-semibold text-gold">{hCount}</span>
+                        <span className="text-xs text-stone">vs</span>
+                        <span className="text-sm font-semibold text-ivory">{aCount}</span>
                       </div>
                     </div>
                   );
@@ -1020,13 +991,13 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
               {(teamStats.hasRallyLengthData || teamStats.hasZoneData) && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {teamStats.hasRallyLengthData && (
-                    <div className="bg-white rounded-xl border border-[#EAE4D9] p-3.5">
-                      <div className="font-semibold text-[#1E2420] mb-2">
+                    <div className="bg-night rounded-xl border border-line p-3.5">
+                      <div className="font-semibold text-ivory mb-2">
                         {t('Poin menang menurut durasi reli', 'Points won by rally length')}
                       </div>
-                      <div className="space-y-1.5 font-mono-num text-[11.5px]">
+                      <div className="space-y-1.5 font-num text-xs">
                         <div className="flex justify-between">
-                          <span className="text-[#68706A]">
+                          <span className="text-stone">
                             {t('Cepat (1–4 pukulan)', 'Quick (1–4 shots)')}
                           </span>
                           <strong>
@@ -1035,7 +1006,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                           </strong>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-[#68706A]">
+                          <span className="text-stone">
                             {t('Menengah (5–8)', 'Medium (5–8)')}
                           </span>
                           <strong>
@@ -1044,7 +1015,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                           </strong>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-[#68706A]">
+                          <span className="text-stone">
                             {t('Panjang (9+ pukulan)', 'Extended (9+ shots)')}
                           </span>
                           <strong>
@@ -1057,27 +1028,27 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   )}
 
                   {teamStats.hasZoneData && (
-                    <div className="bg-white rounded-xl border border-[#EAE4D9] p-3.5">
-                      <div className="font-semibold text-[#1E2420] mb-2">
+                    <div className="bg-night rounded-xl border border-line p-3.5">
+                      <div className="font-semibold text-ivory mb-2">
                         {t('Poin menang menurut zona lapangan', 'Points won by court zone')}
                       </div>
-                      <div className="space-y-1.5 font-mono-num text-[11.5px]">
+                      <div className="space-y-1.5 font-num text-xs">
                         <div className="flex justify-between">
-                          <span className="text-[#68706A]">{t('Depan net', 'Net zone')}</span>
+                          <span className="text-stone">{t('Depan net', 'Net zone')}</span>
                           <strong>
                             {teamStats.zonePointsWon.NET_ZONE.home} –{' '}
                             {teamStats.zonePointsWon.NET_ZONE.away}
                           </strong>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-[#68706A]">{t('Area transisi', 'Transition')}</span>
+                          <span className="text-stone">{t('Area transisi', 'Transition')}</span>
                           <strong>
                             {teamStats.zonePointsWon.TRANSITION_ZONE.home} –{' '}
                             {teamStats.zonePointsWon.TRANSITION_ZONE.away}
                           </strong>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-[#68706A]">
+                          <span className="text-stone">
                             {t('Kaca belakang & luar', 'Back glass & door')}
                           </span>
                           <strong>
@@ -1095,17 +1066,17 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
               )}
 
               {match.serviceOrder && match.serviceOrder.some(Boolean) && (
-                <div className="bg-white rounded-xl border border-[#EAE4D9] p-3.5 text-xs">
-                  <div className="font-semibold text-[#1E2420] mb-1.5">
+                <div className="bg-night rounded-xl border border-line p-3.5 text-xs">
+                  <div className="font-semibold text-ivory mb-1.5">
                     {t('Urutan siklus servis (Serve 1 – 4)', 'Service rotation order (Serve 1 – 4)')}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {match.serviceOrder.map((sl, idx) => (
                       <span
                         key={idx}
-                        className="px-2.5 py-0.5 rounded-full bg-[#F3EFE7] text-[#3E4640] font-medium"
+                        className="px-2.5 py-0.5 rounded-md bg-line text-sand font-medium"
                       >
-                        {idx + 1}. {sl ? match.players[sl].shortName : '—'}
+                        {idx + 1}. {sl ? match.players[sl].shortName : '-'}
                       </span>
                     ))}
                   </div>
@@ -1115,11 +1086,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
 
             {/* Conversational Takeaways */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="bg-[#F3F7FA] border border-[#D7E3EE] rounded-2xl p-4">
-                <div className="text-xs font-semibold text-[#2B6CB0] mb-1">
+              <div className="bg-dusk border border-line rounded-2xl p-4">
+                <div className="text-xs font-semibold text-gold mb-1">
                   {match.homeTeamName}
                 </div>
-                <p className="text-xs text-[#374B5E] leading-relaxed">
+                <p className="text-xs text-sand leading-relaxed">
                   {t(
                     `Menghasilkan ${teamStats.winners.home} winner (${teamStats.overheadWinners.home} dari pukulan atas), dengan ${teamStats.unforcedErrors.home} salah sendiri${mostFrequentHomeErr ? ` (paling sering: ${formatErrorReason(mostFrequentHomeErr)})` : ''}. Poin servis terjaga di ${teamStats.pointsWonOnServePct.home}%.`,
                     `Produced ${teamStats.winners.home} winners (${teamStats.overheadWinners.home} overheads) against ${teamStats.unforcedErrors.home} unforced errors${mostFrequentHomeErr ? ` (most frequent: ${formatErrorReason(mostFrequentHomeErr)})` : ''}. Won ${teamStats.pointsWonOnServePct.home}% of service points.`
@@ -1127,11 +1098,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                 </p>
               </div>
 
-              <div className="bg-[#F3F8F5] border border-[#D4E4DA] rounded-2xl p-4">
-                <div className="text-xs font-semibold text-[#216E4E] mb-1">
+              <div className="bg-dusk border border-line rounded-2xl p-4">
+                <div className="text-xs font-semibold text-ivory mb-1">
                   {match.awayTeamName}
                 </div>
-                <p className="text-xs text-[#2B4739] leading-relaxed">
+                <p className="text-xs text-sand leading-relaxed">
                   {t(
                     `Mengamankan ${teamStats.pointsWonOnServePct.away}% poin saat servis (${teamStats.serviceGamesWon.awayLabel} service game) dengan selisih bersih ${teamStats.diff.away > 0 ? `+${teamStats.diff.away}` : teamStats.diff.away} dan konversi break ${teamStats.breakPoints.awayLabel}.`,
                     `Captured ${teamStats.pointsWonOnServePct.away}% of points on serve (${teamStats.serviceGamesWon.awayLabel} service games), posting a ${teamStats.diff.away > 0 ? `+${teamStats.diff.away}` : teamStats.diff.away} net diff and ${teamStats.breakPoints.awayLabel} break points.`
@@ -1144,13 +1115,13 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
       </section>
 
       {/* Per-Player Shot Breakdown */}
-      <section className="card-human rounded-3xl p-6 sm:p-8">
+      <section>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">
+            <h2 className="font-display text-3xl text-ivory">
               {t('Rincian pukulan tiap pemain', 'Shot breakdown by player')}
             </h2>
-            <p className="text-xs text-[#68706A] mt-0.5">
+            <p className="text-xs text-stone mt-0.5">
               {t(
                 'Perbandingan pukulan yang menghasilkan poin dan pukulan yang berujung salah sendiri.',
                 'Side-by-side look at each player’s point-winning shots and unforced errors.'
@@ -1161,10 +1132,10 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
           <button
             type="button"
             onClick={() => setShowShotStats((prev) => !prev)}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               showShotStats
-                ? 'bg-[#214232] text-[#FAF8F4]'
-                : 'bg-[#F3EFE7] text-[#1E2420] hover:bg-[#E6E0D4]'
+                ? 'bg-ivory text-midnight'
+                : 'bg-line text-ivory hover:bg-raise'
             }`}
           >
             <span>{t('Rincian pukulan', 'Shot statistics')}</span>
@@ -1199,18 +1170,15 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
               return (
                 <div
                   key={slot}
-                  className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-4"
+                  className="bg-dusk border border-line rounded-2xl p-5 space-y-4"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE4D9] pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                     <div className="flex items-center gap-2.5">
-                      <span
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: ps.color }}
-                      />
+                      <SlotKey slot={ps.slot} />
                       <div>
-                        <div className="font-semibold text-sm text-[#1E2420]">{ps.name}</div>
-                        <div className="text-xs text-[#68706A]">
-                          {ps.courtSideLabel} · Diff {ps.diff > 0 ? `+${ps.diff}` : ps.diff}
+                        <div className="font-semibold text-sm text-ivory">{ps.name}</div>
+                        <div className="text-xs text-stone">
+                          {sideName(ps.slot)}, {t('selisih', 'net')} {ps.diff > 0 ? `+${ps.diff}` : ps.diff}
                         </div>
                       </div>
                     </div>
@@ -1222,7 +1190,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                         return (
                           <span
                             key={ed}
-                            className="px-2 py-0.5 rounded-full bg-[#FAF2EE] text-[#9E4731] text-[10.5px] font-medium"
+                            className="px-2 py-0.5 rounded-md bg-loss/12 text-loss text-xs font-medium"
                           >
                             {formatErrorReason(ed)}: {cnt}
                           </span>
@@ -1233,21 +1201,21 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <div className="text-xs font-semibold text-[#216E4E] mb-2">
+                      <div className="text-xs font-semibold text-win mb-2">
                         {t('Pukulan winner', 'Winner shots')} ({ps.winners})
                       </div>
                       <div className="space-y-2">
                         {winnerList.map((item) => (
                           <div key={item.shot} className="text-xs">
-                            <div className="flex justify-between text-[#3E4640] mb-0.5">
+                            <div className="flex justify-between text-sand mb-0.5">
                               <span>{item.shot}</span>
-                              <span className="font-mono-num font-semibold text-[#216E4E]">
+                              <span className="font-num font-semibold text-win">
                                 {item.count}
                               </span>
                             </div>
-                            <div className="h-1.5 bg-[#EAE4D9] rounded-full overflow-hidden">
+                            <div className="h-1.5 bg-line overflow-hidden">
                               <div
-                                className="h-full bg-[#216E4E] rounded-full"
+                                className="h-full bg-win"
                                 style={{ width: `${(item.count / maxShotCount) * 100}%` }}
                               />
                             </div>
@@ -1257,21 +1225,21 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                     </div>
 
                     <div>
-                      <div className="text-xs font-semibold text-[#B84A32] mb-2">
+                      <div className="text-xs font-semibold text-loss mb-2">
                         {t('Kesalahan sendiri', 'Unforced errors')} ({ps.unforcedErrors})
                       </div>
                       <div className="space-y-2">
                         {errorList.map((item) => (
                           <div key={item.shot} className="text-xs">
-                            <div className="flex justify-between text-[#3E4640] mb-0.5">
+                            <div className="flex justify-between text-sand mb-0.5">
                               <span>{item.shot}</span>
-                              <span className="font-mono-num font-semibold text-[#B84A32]">
+                              <span className="font-num font-semibold text-loss">
                                 {item.count}
                               </span>
                             </div>
-                            <div className="h-1.5 bg-[#EAE4D9] rounded-full overflow-hidden">
+                            <div className="h-1.5 bg-line overflow-hidden">
                               <div
-                                className="h-full bg-[#C85A32] rounded-full"
+                                className="h-full bg-loss"
                                 style={{ width: `${(item.count / maxShotCount) * 100}%` }}
                               />
                             </div>
@@ -1288,13 +1256,13 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
       </section>
 
       {/* Chronological Rally Log */}
-      <section className="card-human rounded-3xl p-6 sm:p-8">
+      <section>
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
           <div>
-            <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">
+            <h2 className="font-display text-3xl text-ivory">
               {t('Catatan reli berurutan', 'Point-by-point rally log')} ({filteredPoints.length})
             </h2>
-            <p className="text-xs text-[#68706A] mt-0.5">
+            <p className="text-xs text-stone mt-0.5">
               {t(
                 'Klik baris mana saja untuk memutar animasi arah bola dan melompat ke detik video, atau simpan ke catatan pelatih.',
                 'Click any rally to animate its trajectory and jump to the video timestamp, or save a coaching note.'
@@ -1303,7 +1271,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 text-[#68706A] font-medium mr-1">
+            <span className="inline-flex items-center gap-1 text-stone font-medium mr-1">
               <Filter className="w-3.5 h-3.5" /> {t('Saring:', 'Filter:')}
             </span>
 
@@ -1311,7 +1279,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
               aria-label={t('Filter hasil poin', 'Filter outcome')}
               value={outcomeFilter}
               onChange={(e) => setOutcomeFilter(e.target.value as typeof outcomeFilter)}
-              className="bg-[#FAF8F4] border border-[#DCD5C7] rounded-full px-3.5 py-1.5 font-medium text-[#1E2420]"
+              className="bg-dusk border border-edge rounded-md px-3.5 py-1.5 font-medium text-ivory"
             >
               <option value="ALL">{t('Semua hasil', 'All outcomes')}</option>
               <option value="WINNER">{t('Pukulan winner', 'Winner shot')}</option>
@@ -1324,7 +1292,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
               aria-label={t('Filter jenis pukulan', 'Filter shot type')}
               value={shotFilter}
               onChange={(e) => setShotFilter(e.target.value as ShotType | 'ALL')}
-              className="bg-[#FAF8F4] border border-[#DCD5C7] rounded-full px-3.5 py-1.5 font-medium text-[#1E2420]"
+              className="bg-dusk border border-edge rounded-md px-3.5 py-1.5 font-medium text-ivory"
             >
               <option value="ALL">{t('Semua pukulan', 'All strokes')}</option>
               {SHOT_TYPES.map((st) => (
@@ -1337,10 +1305,10 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
             <button
               type="button"
               onClick={() => setOnlyBreakPoints((prev) => !prev)}
-              className={`px-3.5 py-1.5 rounded-full font-semibold border transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-md font-semibold border transition-colors cursor-pointer ${
                 onlyBreakPoints
-                  ? 'bg-[#214232] text-[#FAF8F4] border-[#214232]'
-                  : 'bg-[#FAF8F4] text-[#525A54] border-[#DCD5C7]'
+                  ? 'bg-ivory text-midnight border-gold'
+                  : 'bg-dusk text-sand border-edge'
               }`}
             >
               Break point
@@ -1350,9 +1318,9 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
 
         {/* Bookmark Composer */}
         {bookmarkingPoint && (
-          <div className="mb-5 surface-warm rounded-2xl p-4 space-y-3">
+          <div className="mb-5 panel-plain rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-xs font-semibold text-[#214232]">
+              <div className="text-xs font-semibold text-gold">
                 {t(
                   `Tandai reli #${bookmarkingPoint.displayNumber} (${bookmarkingPoint.timestamp}) untuk diskusi tim`,
                   `Bookmark rally #${bookmarkingPoint.displayNumber} (${bookmarkingPoint.timestamp}) for team review`
@@ -1361,21 +1329,21 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
               <button
                 type="button"
                 onClick={() => setBookmarkingPoint(null)}
-                className="text-xs font-medium text-[#68706A] hover:text-[#1E2420] cursor-pointer"
+                className="text-xs font-medium text-stone hover:text-ivory cursor-pointer"
               >
-                {t('Tutup', 'Close')} ✕
+                {t('Tutup', 'Close')}
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block font-medium text-[#525A54] mb-1">
+                <label className="block font-medium text-sand mb-1">
                   {t('Untuk klub', 'For club')}
                 </label>
                 <select
                   value={bmTeamId}
                   onChange={(e) => setBmTeamId(e.target.value)}
-                  className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-semibold"
+                  className="w-full bg-night border border-edge rounded-xl px-3 py-2 font-semibold"
                 >
                   {teams.map((tm) => (
                     <option key={tm.id} value={tm.id}>
@@ -1385,13 +1353,13 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block font-medium text-[#525A54] mb-1">
+                <label className="block font-medium text-sand mb-1">
                   {t('Topik evaluasi', 'Review topic')}
                 </label>
                 <select
                   value={bmTag}
                   onChange={(e) => setBmTag(e.target.value as CoachStudyBookmark['tag'])}
-                  className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-semibold"
+                  className="w-full bg-night border border-edge rounded-xl px-3 py-2 font-semibold"
                 >
                   {(
                     [
@@ -1419,7 +1387,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   'Tulis catatan singkat untuk pemain...',
                   'Write a short coaching note for players...'
                 )}
-                className="flex-1 bg-white border border-[#DCD5C7] rounded-xl px-3.5 py-2 text-xs"
+                className="flex-1 bg-night border border-edge rounded-xl px-3.5 py-2 text-xs"
               />
               <button
                 type="button"
@@ -1435,7 +1403,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                   setBmNote('');
                   setBookmarkingPoint(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-[#214232] text-[#FAF8F4] text-xs font-semibold hover:bg-[#183326] cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-gold text-midnight text-xs font-semibold hover:bg-gold-light cursor-pointer"
               >
                 {t('Simpan catatan', 'Save note')}
               </button>
@@ -1443,7 +1411,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
           </div>
         )}
 
-        <div className="divide-y divide-[#F0EBE1]">
+        <div className="divide-y divide-line">
           {visibleLogPoints.map((pt) => {
             const actor = match.players[pt.actingSlot];
             const isSaved = bookmarks.some((b) => b.matchId === match.id && b.pointId === pt.id);
@@ -1454,42 +1422,42 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                 key={pt.id}
                 onClick={() => handleInspectPointOnCourt(pt)}
                 className={`py-3.5 px-3 -mx-3 rounded-2xl transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
-                  isActive ? 'bg-[#F3EFE7]' : 'hover:bg-[#FAF8F4]'
+                  isActive ? 'bg-line' : 'hover:bg-raise'
                 }`}
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                      className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
                         pt.outcome === 'WINNER'
-                          ? 'bg-[#DCE7DF] text-[#1D402E]'
+                          ? 'bg-win/12 text-win'
                           : pt.outcome === 'FORCED_ERROR'
-                            ? 'bg-[#DCEAF5] text-[#23538A]'
+                            ? 'bg-gold/12 text-gold'
                             : pt.outcome === 'RULE_FAULT'
-                              ? 'bg-[#EAE0F2] text-[#5B3B73]'
-                              : 'bg-[#FBEAE5] text-[#B84A32]'
+                              ? 'bg-gold/12 text-gold'
+                              : 'bg-loss/12 text-loss'
                       }`}
                     >
                       {formatOutcome(pt.outcome)}
                     </span>
 
-                    <span className="font-semibold text-sm text-[#1E2420]">{actor.name}</span>
+                    <span className="font-semibold text-sm text-ivory">{actor.name}</span>
 
                     {pt.isBreakPoint && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#FDF4E3] text-[#9A6B19] text-[10.5px] font-semibold">
+                      <span className="px-2 py-0.5 rounded-md bg-gold/12 text-gold text-xs font-semibold">
                         Break point
                       </span>
                     )}
                   </div>
 
-                  <div className="text-xs text-[#68706A]">
-                    <strong className="text-[#1E2420] font-medium">{pt.shotType}</strong>
-                    {pt.errorDirection ? ` · ${formatErrorReason(pt.errorDirection)}` : ''}
+                  <div className="text-xs text-stone">
+                    <strong className="text-ivory font-medium">{pt.shotType}</strong>
+                    {pt.errorDirection ? `, ${formatErrorReason(pt.errorDirection)}` : ''}
                     {pt.outcome === 'FORCED_ERROR' && pt.forcedBySlot
-                      ? ` · ${t('Tekanan oleh', 'Forced by')} ${match.players[pt.forcedBySlot].shortName}`
+                      ? `, ${t('Tekanan oleh', 'Forced by')} ${match.players[pt.forcedBySlot].shortName}`
                       : ''}
-                    {pt.serveAttempt ? ` · ${pt.serveAttempt === 1 ? '1st' : '2nd'} serve` : ''} ·{' '}
-                    {pt.actingSide} → {pt.pointWinnerSide} · Set {pt.setNumber} · Game{' '}
+                    {pt.serveAttempt ? `, ${pt.serveAttempt === 1 ? '1st' : '2nd'} serve` : ''},{' '}
+                    {t('poin untuk', 'point to')} {pt.pointWinnerSide === 'HOME' ? match.homeTeamName : match.awayTeamName}, Set {pt.setNumber}, Game{' '}
                     {pt.gameNumber}
                     {pt.homePointScoreBefore !== undefined && pt.awayPointScoreBefore !== undefined
                       ? ` (${pt.homePointScoreBefore}–${pt.awayPointScoreBefore})`
@@ -1498,7 +1466,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2 self-end sm:self-center">
-                  <span className="font-mono-num text-xs text-[#68706A]">
+                  <span className="font-num text-xs text-stone">
                     #{pt.displayNumber} &nbsp;{pt.timestamp}
                   </span>
 
@@ -1509,7 +1477,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                       handleInspectPointOnCourt(pt);
                     }}
                     title={t('Lihat arah bola', 'Replay rally')}
-                    className="p-1.5 rounded-xl bg-[#F3EFE7] text-[#214232] hover:bg-[#E6E0D4] cursor-pointer"
+                    className="grid place-items-center w-11 h-11 rounded-md bg-line text-gold hover:bg-raise cursor-pointer"
                   >
                     <Play className="w-3.5 h-3.5" />
                   </button>
@@ -1522,10 +1490,10 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                       setBmTeamId(match.homeTeamId);
                     }}
                     title={t('Tandai reli ini', 'Bookmark rally')}
-                    className={`p-1.5 rounded-xl border cursor-pointer ${
+                    className={`grid place-items-center w-11 h-11 rounded-md border cursor-pointer ${
                       isSaved
-                        ? 'bg-[#DCE7DF] border-[#B8D0C0] text-[#1D402E]'
-                        : 'bg-white border-[#E8E2D8] text-[#68706A] hover:text-[#1E2420]'
+                        ? 'bg-win/12 border-line text-gold'
+                        : 'bg-night border-line text-stone hover:text-ivory'
                     }`}
                   >
                     {isSaved ? (
@@ -1541,11 +1509,11 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
         </div>
 
         {reversePoints.length > 6 && (
-          <div className="mt-5 pt-4 border-t border-[#F0EBE1] flex justify-center">
+          <div className="mt-5 pt-4 border-t border-line flex justify-center">
             <button
               type="button"
               onClick={() => setShowAllPoints((prev) => !prev)}
-              className="px-6 py-2.5 rounded-full text-xs font-semibold bg-[#F3EFE7] text-[#1E2420] hover:bg-[#E6E0D4] transition-colors cursor-pointer"
+              className="px-6 py-2.5 rounded-md text-xs font-semibold bg-line text-ivory hover:bg-raise transition-colors cursor-pointer"
             >
               {showAllPoints
                 ? t('Ringkas daftar poin', 'Show fewer points')
@@ -1559,8 +1527,8 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
       </section>
 
       {copiedLink && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#1E2420] text-[#FAF8F4] px-4 py-3 rounded-2xl shadow-lg text-xs font-medium flex items-center gap-2.5">
-          <Check className="w-4 h-4 text-[#86EFAC]" />
+        <div className="fixed bottom-5 right-5 z-50 bg-midnight text-ivory px-4 py-3 rounded-2xl text-xs font-medium flex items-center gap-2.5">
+          <Check className="w-4 h-4 text-win" />
           <span>
             {t(
               'Tautan pertandingan berhasil disalin.',

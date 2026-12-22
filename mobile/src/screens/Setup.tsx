@@ -68,7 +68,7 @@ export function Setup({ fixtureId, onStart }: { fixtureId: string; onStart: (m: 
       category,
       venue: venue.trim(),
       date: today(),
-      officialScorer: 'IPL Courtside',
+      officialScorer: 'MidnightStats',
       status: 'LIVE',
       scoringRule: 'STAR_POINT', // The league plays FIP star point only.
       serviceOrder: [first, null, null, null],

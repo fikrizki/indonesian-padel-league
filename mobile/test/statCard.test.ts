@@ -23,7 +23,7 @@ test('the card repeats what was recorded, and nothing else', () => {
   assert.equal(Number(errors.away), by('AWAY', (o) => o !== 'WINNER' && o !== 'FORCED_ERROR'));
   assert.equal([...card.players.home, ...card.players.away].filter((p) => p.mvp).length, 1);
   for (const r of card.rows) for (const b of [r.homeBar, r.awayBar]) assert.ok(b >= 0 && b <= 1, r.label);
-  assert.match(card.fileName, /^ipl-[a-z0-9-]+-vs-[a-z0-9-]+\.png$/);
+  assert.match(card.fileName, /^midnightstats-[a-z0-9-]+-vs-[a-z0-9-]+\.png$/);
 });
 
 test('a running match is marked as such, and gets no MVP yet', () => {

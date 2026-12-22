@@ -4,7 +4,7 @@ import { hasDatabase } from '../data/db';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { MatchRecord } from '../types/padel';
 
-const ACTION = 'inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-full text-sm font-semibold cursor-pointer transition-colors';
+const ACTION = 'inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-md text-sm font-semibold cursor-pointer transition-colors';
 
 /** Button that deletes a recorded match, after asking once. */
 export function DeleteMatch({ match, onDelete, className }: { match: MatchRecord; onDelete: () => void; className: string }) {
@@ -37,14 +37,14 @@ function Confirm({ match, onDelete, onClose }: { match: MatchRecord; onDelete: (
         onClose();
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-3xl bg-white p-0 text-left text-[#1E2420] backdrop:bg-black/45"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-3xl bg-night p-0 text-left text-ivory backdrop:bg-black/45"
     >
       <div className="p-6 space-y-4">
-        <h2 id="delete-match-title" className="font-serif-display text-xl font-semibold">
+        <h2 id="delete-match-title" className="font-display text-3xl">
           {t('Hapus laga ini?', 'Delete this match?')}
         </h2>
-        <p className="text-sm text-[#525A54] leading-relaxed">
-          <strong className="block text-[#1E2420]">{match.homeTeamName} vs {match.awayTeamName}</strong>
+        <p className="text-sm text-sand leading-relaxed">
+          <strong className="block text-ivory">{match.homeTeamName} vs {match.awayTeamName}</strong>
           {match.status === 'LIVE' && t('Laga ini masih berlangsung. ', 'This match is still being played. ')}
           {hasDatabase
             ? t(
@@ -57,10 +57,10 @@ function Confirm({ match, onDelete, onClose }: { match: MatchRecord; onDelete: (
               )}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className={`${ACTION} border border-[#DCD5C7] hover:bg-[#F3EFE7]`} onClick={onClose}>
+          <button type="button" className={`${ACTION} border border-edge hover:bg-line`} onClick={onClose}>
             {t('Batal', 'Cancel')}
           </button>
-          <button type="button" className={`${ACTION} bg-[#B84A32] text-white hover:bg-[#9E3D28]`} onClick={onDelete}>
+          <button type="button" className={`${ACTION} bg-loss text-midnight hover:bg-loss/80`} onClick={onDelete}>
             {t('Hapus laga', 'Delete match')}
           </button>
         </div>

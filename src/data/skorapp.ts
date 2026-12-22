@@ -49,7 +49,7 @@ export interface League {
 /** Some names on SkorApp carry invisible characters or double spaces. */
 const clean = (s: string) => s.replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+/g, ' ').trim();
 const divisionOf = (name: string): 'IPL - Men' | 'IPL - Women' => (/women/i.test(name) ? 'IPL - Women' : 'IPL - Men');
-const pair = (names: string[]) => names.map(clean).join(' / ') || '—';
+const pair = (names: string[]) => names.map(clean).join(' / ') || '-';
 
 const NO_STANDING: OfficialDivisionStanding = {
   rank: 0, totalPlay: 0, wins: 0, losses: 0, points: 0, matchDiff: 0, setDiff: 0,

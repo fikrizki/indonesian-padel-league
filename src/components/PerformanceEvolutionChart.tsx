@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { SlotKey, slotLine } from './SlotKey';
 import type { CourtSlot, MatchPeriod, MatchPointEvent, MatchRecord } from '../types/padel';
 import { computePerformanceEvolution } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -118,17 +119,17 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
 
   return (
     <div className="flex flex-col">
-      <h2 className="font-serif-display text-lg font-semibold text-[#1E2420] mb-3">
+      <h2 className="font-display text-2xl text-ivory mb-3">
         {t('Perjalanan momentum permainan', 'Performance evolution')}
       </h2>
 
-      <div className="card-human rounded-2xl p-5 flex-1 flex flex-col justify-between">
+      <div className="panel rounded-2xl p-5 flex-1 flex flex-col justify-between">
         {/* Filter Pills Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div
             role="tablist"
             aria-label="Match period"
-            className="inline-flex items-center bg-[#F3EFE7] p-1 rounded-full border border-[#E5DFD3]"
+            className="inline-flex items-center bg-line p-1 rounded-md border border-line"
           >
             {periodOptions.map((opt) => {
               if (opt.disabled) return null;
@@ -141,10 +142,10 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                     onPeriodChange(opt.key);
                     setHoverIdx(null);
                   }}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-white text-[#1E2420] shadow-xs'
-                      : 'text-[#68706A] hover:text-[#1E2420]'
+                      ? 'bg-ivory text-midnight'
+                      : 'text-stone hover:text-ivory'
                   }`}
                 >
                   {opt.label}
@@ -156,15 +157,15 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
           <div
             role="tablist"
             aria-label="Analysis perspective"
-            className="inline-flex items-center bg-[#F3EFE7] p-1 rounded-full border border-[#E5DFD3]"
+            className="inline-flex items-center bg-line p-1 rounded-md border border-line"
           >
             <button
               type="button"
               onClick={() => setPerspective('INDIVIDUAL')}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 perspective === 'INDIVIDUAL'
-                  ? 'bg-white text-[#1E2420] shadow-xs'
-                  : 'text-[#68706A] hover:text-[#1E2420]'
+                  ? 'bg-ivory text-midnight'
+                  : 'text-stone hover:text-ivory'
               }`}
             >
               {t('Individu', 'Individual')}
@@ -172,10 +173,10 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
             <button
               type="button"
               onClick={() => setPerspective('PAIR')}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 perspective === 'PAIR'
-                  ? 'bg-white text-[#1E2420] shadow-xs'
-                  : 'text-[#68706A] hover:text-[#1E2420]'
+                  ? 'bg-ivory text-midnight'
+                  : 'text-stone hover:text-ivory'
               }`}
             >
               {t('Pasangan', 'Pair')}
@@ -205,7 +206,7 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                     y1={y}
                     x2={width - padRight}
                     y2={y}
-                    stroke={isZero ? '#CFC8B8' : '#EFEBE2'}
+                    stroke={isZero ? 'var(--color-edge)' : 'var(--color-line)'}
                     strokeWidth={isZero ? 1.3 : 1}
                     strokeDasharray={isZero ? '4 3' : undefined}
                   />
@@ -213,7 +214,7 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                     x={padLeft - 8}
                     y={y + 4}
                     textAnchor="end"
-                    className="fill-[#7A827C] text-[10.5px] font-mono-num"
+                    className="fill-stone text-xs font-num"
                   >
                     {tick > 0 ? `+${tick}` : tick}
                   </text>
@@ -230,14 +231,14 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                     y1={padTop}
                     x2={x}
                     y2={height - padBottom}
-                    stroke="#F4F0E7"
+                    stroke="var(--color-dusk)"
                     strokeWidth={1}
                   />
                   <text
                     x={x}
                     y={height - 10}
                     textAnchor="middle"
-                    className="fill-[#88908A] text-[10.5px] font-mono-num"
+                    className="fill-stone text-xs font-num"
                   >
                     #{xt}
                   </text>
@@ -250,14 +251,14 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                 <path
                   d={buildSteppedPath((d) => d.homePairDiff)}
                   fill="none"
-                  stroke="#2B6CB0"
+                  stroke="var(--color-gold)"
                   strokeWidth={2.2}
                   strokeLinejoin="round"
                 />
                 <path
                   d={buildSteppedPath((d) => d.awayPairDiff)}
                   fill="none"
-                  stroke="#216E4E"
+                  stroke="var(--color-ivory)"
                   strokeWidth={2.2}
                   strokeLinejoin="round"
                 />
@@ -268,7 +269,7 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                   key={slot}
                   d={buildSteppedPath((d) => d.playerDiffs[slot])}
                   fill="none"
-                  stroke={match.players[slot].color}
+                  {...slotLine(slot)}
                   strokeWidth={2.3}
                   strokeLinejoin="round"
                 />
@@ -282,7 +283,7 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                   y1={padTop}
                   x2={toX(hoverIdx)}
                   y2={height - padBottom}
-                  stroke="#A8A295"
+                  stroke="var(--color-stone)"
                   strokeWidth={1.2}
                 />
                 {perspective === 'PAIR' ? (
@@ -291,16 +292,16 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                       cx={toX(hoverIdx)}
                       cy={toY(hoveredData.homePairDiff)}
                       r={4.5}
-                      fill="#2B6CB0"
-                      stroke="#FFFFFF"
+                      fill="var(--color-gold)"
+                      stroke="var(--color-midnight)"
                       strokeWidth={1.8}
                     />
                     <circle
                       cx={toX(hoverIdx)}
                       cy={toY(hoveredData.awayPairDiff)}
                       r={4.5}
-                      fill="#216E4E"
-                      stroke="#FFFFFF"
+                      fill="var(--color-ivory)"
+                      stroke="var(--color-midnight)"
                       strokeWidth={1.8}
                     />
                   </>
@@ -311,8 +312,8 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                       cx={toX(hoverIdx)}
                       cy={toY(hoveredData.playerDiffs[sl])}
                       r={4}
-                      fill={match.players[sl].color}
-                      stroke="#FFFFFF"
+                      fill={slotLine(sl).stroke}
+                      stroke="var(--color-midnight)"
                       strokeWidth={1.5}
                     />
                   ))
@@ -328,40 +329,40 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                 left: hoverIdx / maxStep > 0.56 ? '8%' : '42%',
                 top: '16%',
               }}
-              className="pointer-events-none absolute z-20 bg-white/97 backdrop-blur-xs border border-[#E5DFD3] rounded-2xl px-3.5 py-2.5 shadow-md min-w-[235px] text-xs"
+              className="pointer-events-none absolute z-20 bg-midnight border border-edge rounded-2xl px-3.5 py-2.5 min-w-[235px] text-xs"
             >
-              <div className="font-semibold text-[#1E2420] mb-0.5 flex items-center justify-between gap-3">
+              <div className="font-semibold text-ivory mb-0.5 flex items-center justify-between gap-3">
                 <span>
-                  {t('Poin', 'Point')} #{hoverIdx} · Set {hoveredPt.setNumber}, Game{' '}
+                  {t('Poin', 'Point')} #{hoverIdx}, Set {hoveredPt.setNumber}, Game{' '}
                   {hoveredPt.gameNumber}
                 </span>
-                <span className="font-mono-num text-[10px] text-[#68706A]">
+                <span className="font-num text-xs text-stone">
                   {hoveredPt.timestamp}
                 </span>
               </div>
-              <div className="text-[#4A524C] mb-1.5">
-                {match.players[hoveredPt.actingSlot].name} ·{' '}
+              <div className="text-sand mb-1.5">
+                {match.players[hoveredPt.actingSlot].name},{' '}
                 <span
                   className={
                     hoveredPt.outcome === 'WINNER'
-                      ? 'text-[#216E4E] font-semibold'
-                      : 'text-[#B84A32] font-semibold'
+                      ? 'text-win font-semibold'
+                      : 'text-loss font-semibold'
                   }
                 >
                   {formatOutcome(hoveredPt.outcome)}
                 </span>{' '}
-                <span className="text-[#68706A]">({hoveredPt.shotType})</span>
+                <span className="text-stone">({hoveredPt.shotType})</span>
               </div>
 
               {perspective === 'PAIR' ? (
-                <div className="space-y-0.5 border-t border-[#F0EBE1] pt-1.5 text-[11px] font-semibold">
-                  <div className="text-[#2B6CB0]">
+                <div className="space-y-0.5 border-t border-line pt-1.5 text-xs font-semibold">
+                  <div className="text-gold">
                     {match.homeTeamName}:{' '}
                     {hoveredData.homePairDiff > 0
                       ? `+${hoveredData.homePairDiff}`
                       : hoveredData.homePairDiff}
                   </div>
-                  <div className="text-[#216E4E]">
+                  <div className="text-ivory">
                     {match.awayTeamName}:{' '}
                     {hoveredData.awayPairDiff > 0
                       ? `+${hoveredData.awayPairDiff}`
@@ -369,18 +370,18 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
                   </div>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 border-t border-[#F0EBE1] pt-1.5 text-[11px] font-semibold">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 border-t border-line pt-1.5 text-xs font-semibold">
                   {(['HOME_LEFT', 'HOME_RIGHT', 'AWAY_LEFT', 'AWAY_RIGHT'] as CourtSlot[]).map((sl) => {
                     const val = hoveredData.playerDiffs[sl];
                     return (
-                      <div key={sl} style={{ color: match.players[sl].color }} className="truncate">
-                        {match.players[sl].shortName}: {val > 0 ? `+${val}` : val}
+                      <div key={sl} className="flex items-center gap-1.5 truncate text-sand">
+                        <SlotKey slot={sl} /> {match.players[sl].shortName}: {val > 0 ? `+${val}` : val}
                       </div>
                     );
                   })}
                 </div>
               )}
-              <div className="mt-1 text-[10px] text-[#68706A]">
+              <div className="mt-1 text-xs text-stone">
                 {t('Klik grafik untuk melihat arah bola di lapangan', 'Click to view shot trajectory on court')}
               </div>
             </div>
@@ -388,26 +389,23 @@ export const PerformanceEvolutionChart: React.FC<PerformanceEvolutionChartProps>
         </div>
 
         {/* Chart Legend */}
-        <div className="mt-3 pt-3 border-t border-[#F0EBE1]">
+        <div className="mt-3 pt-3 border-t border-line">
           {perspective === 'PAIR' ? (
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 text-xs font-medium text-[#4A524C]">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 text-xs font-medium text-sand">
               <div className="flex items-center gap-2">
-                <span className="w-3.5 h-1 rounded-full bg-[#2B6CB0] inline-block" />
+                <span className="w-3.5 h-1 rounded-full bg-gold inline-block" />
                 <span>{match.homeTeamName}</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-3.5 h-1 rounded-full bg-[#216E4E] inline-block" />
+                <span className="w-3.5 h-1 rounded-full bg-ivory inline-block" />
                 <span>{match.awayTeamName}</span>
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2 text-xs font-medium text-[#4A524C]">
+            <div className="grid grid-cols-2 gap-2 text-xs font-medium text-sand">
               {(['HOME_LEFT', 'HOME_RIGHT', 'AWAY_LEFT', 'AWAY_RIGHT'] as CourtSlot[]).map((sl) => (
                 <div key={sl} className="flex items-center gap-2 truncate">
-                  <span
-                    className="w-3 h-1 rounded-full shrink-0 inline-block"
-                    style={{ backgroundColor: match.players[sl].color }}
-                  />
+                  <SlotKey slot={sl} />
                   <span className="truncate">{match.players[sl].name}</span>
                 </div>
               ))}

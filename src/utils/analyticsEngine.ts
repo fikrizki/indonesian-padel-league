@@ -19,7 +19,6 @@ export interface PlayerMatchStatSummary {
   shortName: string;
   side: 'HOME' | 'AWAY';
   courtSideLabel: string;
-  color: string;
   winners: number;
   aces: number;
   forcedErrorsInduced: number;
@@ -142,7 +141,6 @@ export function computePlayerMatchStats(
       shortName: pl.shortName,
       side: pl.side,
       courtSideLabel: pl.courtSideLabel,
-      color: pl.color,
       winners: 0,
       aces: 0,
       forcedErrorsInduced: 0,

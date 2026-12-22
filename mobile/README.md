@@ -1,6 +1,6 @@
-# IPL Courtside
+# MidnightStats di ponsel
 
-Aplikasi ponsel pendamping Indonesian Padel League: catat skor per poin dari pinggir lapangan, lihat klasemen, statistik pertandingan dan skuad klub. Bisa dipasang ke layar utama dan tetap jalan tanpa sinyal.
+Aplikasi ponsel MidnightStats untuk Indonesian Padel League: catat skor per poin dari pinggir lapangan, lihat klasemen, statistik pertandingan dan skuad klub. Bisa dipasang ke layar utama dan tetap jalan tanpa sinyal.
 
 ```bash
 npm install

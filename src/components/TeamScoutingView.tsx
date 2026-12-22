@@ -1,8 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ArrowUpRight,
-  BookOpen,
-  Info,
   Trash2,
 } from 'lucide-react';
 import {
@@ -14,6 +11,7 @@ import {
 import { useLeague } from '../data/db';
 import { computeTeamTacticalDossier } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
+import { OfficialResults } from './Scoreboard';
 import { shortTeam } from '../utils/statCard';
 
 interface TeamScoutingViewProps {
@@ -179,7 +177,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
           : []),
         {
           badge: 'Recorded service & break numbers',
-          title: `Service points won: ${oppDossier.servePointsWonPct}% · Break conversion: ${oppDossier.breakPointConversionPct}%`,
+          title: `Service points won: ${oppDossier.servePointsWonPct}%, Break conversion: ${oppDossier.breakPointConversionPct}%`,
           detail: `${oppTeam.name} won ${oppDossier.servePointsWonPct}% of points on serve (${oppDossier.serviceGamesHoldPct}% service games held)${myDossier.hasPointLog ? `, compared with ${myTeam.name} at ${myDossier.servePointsWonPct}% on serve and ${myDossier.breakPointConversionPct}% break conversion.` : '.'}`,
         },
       ];
@@ -211,102 +209,51 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
         : []),
       {
         badge: 'Angka servis & break tercatat',
-        title: `Poin servis menang: ${oppDossier.servePointsWonPct}% · Konversi break: ${oppDossier.breakPointConversionPct}%`,
+        title: `Poin servis menang: ${oppDossier.servePointsWonPct}%, Konversi break: ${oppDossier.breakPointConversionPct}%`,
         detail: `${oppTeam.name} memenangkan ${oppDossier.servePointsWonPct}% poin saat servis (hold ${oppDossier.serviceGamesHoldPct}%)${myDossier.hasPointLog ? `, dibanding ${myTeam.name} sebesar ${myDossier.servePointsWonPct}% saat servis dan konversi break ${myDossier.breakPointConversionPct}%.` : '.'}`,
       },
     ];
   }, [oppDossier, myDossier, oppTeam.name, myTeam.name, lang, formatErrorReason]);
 
   return (
-    <div className="space-y-8">
-      {/* Warm Editorial Team Pairing Header */}
-      <section className="surface-warm rounded-3xl p-6 sm:p-9">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-2">
-            <div className="text-xs font-semibold text-[#214232]">
-              {t('Ruang studi klub berbasis data faktual', 'Factual club study room')}
-            </div>
-            <h1 className="font-serif-display text-2xl sm:text-4xl font-semibold text-[#1E2420] leading-snug">
-              {t(
-                'Bandingkan rekor resmi SkorApp & statistik pukulan.',
-                'Compare official SkorApp records & stroke statistics.'
-              )}
-            </h1>
-            <p className="text-sm text-[#525A54] leading-relaxed">
-              {t(
-                'Tidak ada angka estimasi atau asumsi: analisa pukulan per poin hanya ditampilkan bagi klub yang laganya sudah dicatat.',
-                'Zero estimated or assumed figures: stroke-level analytics appear strictly for clubs with recorded matches.'
-              )}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-[300px] lg:min-w-[440px]">
-            <div className="bg-white border border-[#E5DFD3] rounded-2xl p-3.5">
-              <label className="block text-xs font-medium text-[#216E4E] mb-1">
-                {t('Klub pertama', 'First club')}
+    <div className="space-y-12">
+      <section>
+        <h1 className="font-display text-6xl sm:text-8xl">{t('Studi tim', 'Team study')}</h1>
+        <div className="mt-6 grid sm:grid-cols-[1fr_auto_1fr] items-end gap-x-5 gap-y-3">
+          {([
+            [t('Klub pertama', 'First club'), myTeamId, setMyTeamId, myDossier.matchesCount, 'border-gold'],
+            [t('Klub kedua (lawan)', 'Second club (opponent)'), oppTeamId, setOppTeamId, oppDossier.matchesCount, 'border-ivory'],
+          ] as const).map(([label, value, choose, count, edge], i) => (
+            <React.Fragment key={label}>
+              {i === 1 && <span aria-hidden="true" className="vs text-3xl sm:pb-9 text-center">vs</span>}
+              <label className="block text-sm text-stone">
+                {label}
+                <select
+                  value={value}
+                  onChange={(e) => choose(e.target.value)}
+                  className={`mt-1 block w-full min-h-14 px-3 rounded-md border-2 ${edge} bg-night font-display text-2xl text-ivory`}
+                >
+                  {teams.map((tm) => (
+                    <option key={tm.id} value={tm.id}>
+                      {tm.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="block mt-1.5">{count} {t('laga tercatat', 'matches recorded')}</span>
               </label>
-              <select
-                aria-label={t('Pilih klub Anda', 'Choose your club')}
-                value={myTeamId}
-                onChange={(e) => setMyTeamId(e.target.value)}
-                className="w-full bg-[#FAF8F4] text-[#1E2420] border border-[#DCD5C7] rounded-xl px-3 py-2 text-xs font-semibold"
-              >
-                {teams.map((tm) => (
-                  <option key={tm.id} value={tm.id}>
-                    {tm.name}
-                  </option>
-                ))}
-              </select>
-              <div className="text-[11px] text-[#68706A] mt-1.5">
-                {myDossier.matchesCount}{' '}
-                {t('laga tercatat', 'matches recorded')}
-              </div>
-            </div>
-
-            <div className="bg-white border border-[#E5DFD3] rounded-2xl p-3.5">
-              <label className="block text-xs font-medium text-[#B84A32] mb-1">
-                {t('Klub kedua (lawan)', 'Second club (opponent)')}
-              </label>
-              <select
-                aria-label={t('Pilih lawan', 'Choose opponent')}
-                value={oppTeamId}
-                onChange={(e) => setOppTeamId(e.target.value)}
-                className="w-full bg-[#FAF8F4] text-[#1E2420] border border-[#DCD5C7] rounded-xl px-3 py-2 text-xs font-semibold"
-              >
-                {teams.map((tm) => (
-                  <option key={tm.id} value={tm.id}>
-                    {tm.name}
-                  </option>
-                ))}
-              </select>
-              <div className="text-[11px] text-[#68706A] mt-1.5">
-                {oppDossier.matchesCount}{' '}
-                {t('laga tercatat', 'matches recorded')}
-              </div>
-            </div>
-          </div>
+            </React.Fragment>
+          ))}
         </div>
       </section>
 
-      {/* Honest Notice when one or both clubs have no recorded matches */}
       {!bothHavePointLog && (
-        <section className="bg-[#FDFBF6] border border-[#E5DEC9] rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <Info className="w-5 h-5 text-[#8C7A4B] shrink-0 mt-0.5" />
-            <div className="text-xs sm:text-sm text-[#4A463B] leading-relaxed">
-              <strong className="text-[#1E2420] block mb-0.5">
-                {t(
-                  'Statistik pukulan belum tersedia untuk kedua klub ini sekaligus',
-                  'Stroke statistics are not yet available for both selected clubs'
-                )}
-              </strong>
-              {t(
-                `Statistik terisi setelah laga keduanya dicatat lewat Input Skor. Di bawah ini ditampilkan perbandingan rekor resmi SkorApp untuk ${myTeam.name} dan ${oppTeam.name} tanpa mengarang statistik pukulan.`,
-                `They fill in once matches of both clubs are recorded in the Scorer. Below is the official SkorApp comparison for ${myTeam.name} and ${oppTeam.name} with zero fabricated stroke stats.`
-              )}
-            </div>
-          </div>
-
+        <section className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-t border-line pt-5">
+          <p className="max-w-2xl text-sand">
+            {t(
+              'Winner dan error muncul setelah laga kedua klub dicatat lewat Input Skor. Sampai saat itu, di sini hanya ada data resmi SkorApp.',
+              'Winners and errors appear once matches of both clubs are recorded in the Scorer. Until then this page shows official SkorApp data only.'
+            )}
+          </p>
           {recorded && (
             <button
               type="button"
@@ -314,7 +261,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
                 setMyTeamId(recorded.homeTeamId);
                 setOppTeamId(recorded.awayTeamId);
               }}
-              className="shrink-0 px-4 py-2.5 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold hover:bg-[#183326] cursor-pointer"
+              className="shrink-0 px-4 py-2.5 rounded-md bg-gold text-midnight text-xs font-semibold hover:bg-gold-light cursor-pointer"
             >
               {t('Bandingkan', 'Compare')} {shortTeam(recorded.homeTeamName)} vs {shortTeam(recorded.awayTeamName)}
             </button>
@@ -322,146 +269,57 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
         </section>
       )}
 
-      {/* Official SkorApp Comparison (Always factual for all 10 clubs!) */}
-      <section className="card-human rounded-3xl p-6 sm:p-7 space-y-5">
-        <div>
-          <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-            {t(
-              'Perbandingan klasemen & skuad resmi (Sumber: SkorApp)',
-              'Official standings & squad comparison (Source: SkorApp)'
-            )}
-          </h2>
-          <p className="text-xs text-[#68706A] mt-0.5">
-            {t(
-              'Data Squad Battle Divisi Putra & Putri serta daftar pemain terdaftar dari event.skorapp.id.',
-              'Men’s & Women’s Squad Battle standings and registered player rosters from event.skorapp.id.'
-            )}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {[
-            { club: myTeam, accent: '#214232', badgeBg: 'bg-[#E7EFEA] text-[#214232]' },
-            { club: oppTeam, accent: '#C85A32', badgeBg: 'bg-[#FBEAE5] text-[#B84A32]' },
-          ].map(({ club, badgeBg }) => (
-            <div
-              key={club.id}
-              className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-4 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="font-serif-display text-base font-semibold text-[#1E2420]">
-                  {club.name}
-                </div>
-                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeBg}`}>
-                  {club.monogram}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-white border border-[#E5DFD3] rounded-xl p-3">
-                  <div className="text-[11px] text-[#68706A] font-medium">IPL - Men</div>
-                  <div className="font-serif-display text-lg font-semibold text-[#1E2420] mt-0.5">
-                    #{club.officialMen.rank} · {club.officialMen.points} {t('poin', 'pts')}
-                  </div>
-                  <div className="font-mono-num text-[11px] text-[#525A54] mt-0.5">
-                    {club.officialMen.wins}W–{club.officialMen.losses}L · Diff{' '}
-                    {club.officialMen.matchDiff > 0
-                      ? `+${club.officialMen.matchDiff}`
-                      : club.officialMen.matchDiff}
-                  </div>
-                </div>
-
-                <div className="bg-white border border-[#E5DFD3] rounded-xl p-3">
-                  <div className="text-[11px] text-[#68706A] font-medium">IPL - Women</div>
-                  <div className="font-serif-display text-lg font-semibold text-[#1E2420] mt-0.5">
-                    #{club.officialWomen.rank} · {club.officialWomen.points} {t('poin', 'pts')}
-                  </div>
-                  <div className="font-mono-num text-[11px] text-[#525A54] mt-0.5">
-                    {club.officialWomen.wins}W–{club.officialWomen.losses}L · Diff{' '}
-                    {club.officialWomen.matchDiff > 0
-                      ? `+${club.officialWomen.matchDiff}`
-                      : club.officialWomen.matchDiff}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <div className="font-semibold text-[#1E2420] mb-1.5">
-                  {t('Skuad Putra', 'Men’s Roster')} ({club.menRoster.length})
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {club.menRoster.map((p) => (
-                    <span
-                      key={p}
-                      className="px-2.5 py-0.5 rounded-full bg-white border border-[#E5DFD3] text-[11px] text-[#3E4640]"
-                    >
-                      {p}
-                    </span>
+      <section>
+        <h2 className="font-display text-4xl mb-5">{t('Rekor resmi SkorApp', 'Official SkorApp record')}</h2>
+        <div className="grid md:grid-cols-2 gap-x-12 gap-y-8">
+          {[myTeam, oppTeam].map((club, i) => (
+            <div key={i} className={`border-t-2 pt-4 ${i === 0 ? 'border-gold' : 'border-ivory'}`}>
+              <h3 className="font-display text-3xl">{club.name}</h3>
+              <table className="w-full mt-3 text-left">
+                <thead>
+                  <tr className="text-sm text-stone">
+                    <th className="py-1.5 font-normal">{t('Divisi', 'Division')}</th>
+                    <th className="py-1.5 font-normal text-center">{t('Peringkat', 'Rank')}</th>
+                    <th className="py-1.5 font-normal text-center">{t('Menang', 'Won')}</th>
+                    <th className="py-1.5 font-normal text-center">{t('Kalah', 'Lost')}</th>
+                    <th className="py-1.5 font-normal text-right">{t('Poin', 'Points')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line border-y border-line">
+                  {([[t('Putra', 'Men'), club.officialMen], [t('Putri', 'Women'), club.officialWomen]] as const).map(([label, row]) => (
+                    <tr key={label}>
+                      <th scope="row" className="py-2 font-normal">{label}</th>
+                      <td className="py-2 text-center font-display text-4xl">{row.rank}</td>
+                      <td className="py-2 text-center font-display text-2xl text-sand">{row.wins}</td>
+                      <td className="py-2 text-center font-display text-2xl text-sand">{row.losses}</td>
+                      <td className="py-2 text-right font-display text-2xl text-sand">{row.points}</td>
+                    </tr>
                   ))}
-                </div>
-              </div>
-
-              <div>
-                <div className="font-semibold text-[#1E2420] mb-1.5">
-                  {t('Skuad Putri', 'Women’s Roster')} ({club.womenRoster.length})
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {club.womenRoster.map((p) => (
-                    <span
-                      key={p}
-                      className="px-2.5 py-0.5 rounded-full bg-white border border-[#E5DFD3] text-[11px] text-[#3E4640]"
-                    >
-                      {p}
-                    </span>
-                  ))}
-                </div>
-              </div>
+                </tbody>
+              </table>
+              <p className="mt-4 text-sand"><span className="text-stone">{t('Putra', 'Men')}:</span> {club.menRoster.join(', ')}</p>
+              <p className="mt-2 text-sand"><span className="text-stone">{t('Putri', 'Women')}:</span> {club.womenRoster.join(', ')}</p>
             </div>
           ))}
         </div>
-
-        {relatedSkorAppTies.length > 0 && (
-          <div className="pt-3 border-t border-[#EFEAE0]">
-            <div className="text-xs font-semibold text-[#525A54] mb-2.5">
-              {t(
-                'Hasil skor set tercatat di SkorApp untuk klub yang dipilih:',
-                'Verified SkorApp set-score results involving selected clubs:'
-              )}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-              {relatedSkorAppTies.slice(0, 6).map((tie) => (
-                <div
-                  key={tie.id}
-                  className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-xl p-3 space-y-1"
-                >
-                  <div className="text-[11px] text-[#68706A]">
-                    {tie.round} · {tie.tieLabel} · {tie.division}
-                  </div>
-                  <div className="font-semibold text-[#1E2420]">
-                    {tie.homeTeamName} vs {tie.awayTeamName}
-                  </div>
-                  <div className="text-[11px] text-[#68706A]">
-                    {tie.homePair} vs {tie.awayPair}
-                  </div>
-                  <div className="font-mono-num font-semibold text-[#214232]">
-                    {tie.setsScoreLabel}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </section>
+
+      {relatedSkorAppTies.length > 0 && (
+        <section>
+          <h2 className="font-display text-3xl mb-3">{t('Hasil resmi kedua klub', 'Official results of both clubs')}</h2>
+          <OfficialResults results={relatedSkorAppTies.slice(0, 6)} />
+        </section>
+      )}
 
       {/* Radar & Per-Match Numbers — ONLY when both clubs have recorded matches */}
       {bothHavePointLog && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <section className="lg:col-span-5 card-human rounded-3xl p-6 sm:p-7 flex flex-col justify-between">
+          <section className="lg:col-span-5 panel rounded-3xl p-6 sm:p-7 flex flex-col justify-between">
             <div>
-              <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
+              <h2 className="font-display text-2xl text-ivory">
                 {t('Proporsi metrik laga tercatat', 'Recorded metric ratios')}
               </h2>
-              <p className="text-xs text-[#68706A] mt-0.5">
+              <p className="text-xs text-stone mt-0.5">
                 {t(
                   'Persentase murni dari poin yang benar-benar tercatat (0–100%).',
                   'Exact 0–100% ratios computed directly from logged points.'
@@ -486,7 +344,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
                       key={lvl}
                       points={ringPts}
                       fill="none"
-                      stroke="#E8E2D8"
+                      stroke="var(--color-line)"
                       strokeWidth="1"
                     />
                   );
@@ -500,12 +358,12 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
                   const yLbl = cy + Math.sin(angle) * (maxR + 18);
                   return (
                     <g key={cfg.key}>
-                      <line x1={cx} y1={cy} x2={xEnd} y2={yEnd} stroke="#E8E2D8" strokeWidth="1" />
+                      <line x1={cx} y1={cy} x2={xEnd} y2={yEnd} stroke="var(--color-line)" strokeWidth="1" />
                       <text
                         x={xLbl}
                         y={yLbl + 3}
                         textAnchor="middle"
-                        className="fill-[#4A524C] text-[9px] font-medium"
+                        className="fill-sand text-xs font-medium"
                       >
                         {cfg.label}
                       </text>
@@ -515,40 +373,40 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
 
                 <polygon
                   points={buildPolygonPoints(oppDossier.radarAxes)}
-                  fill="#C85A32"
-                  fillOpacity="0.15"
-                  stroke="#C85A32"
+                  fill="var(--color-ivory)"
+                  fillOpacity="0.12"
+                  stroke="var(--color-ivory)"
                   strokeWidth="2"
                 />
 
                 <polygon
                   points={buildPolygonPoints(myDossier.radarAxes)}
-                  fill="#214232"
-                  fillOpacity="0.2"
-                  stroke="#214232"
+                  fill="var(--color-gold)"
+                  fillOpacity="0.25"
+                  stroke="var(--color-gold)"
                   strokeWidth="2.2"
                 />
               </svg>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-semibold border-t border-[#EFEAE0] pt-3">
-              <span className="inline-flex items-center gap-2 text-[#214232]">
-                <span className="w-3 h-3 rounded-full bg-[#214232] inline-block" />
+            <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-semibold border-t border-line pt-3">
+              <span className="inline-flex items-center gap-2 text-gold">
+                <span className="w-3 h-3 bg-gold inline-block" />
                 {myTeam.name}
               </span>
-              <span className="inline-flex items-center gap-2 text-[#C85A32]">
-                <span className="w-3 h-3 rounded-full bg-[#C85A32] inline-block" />
+              <span className="inline-flex items-center gap-2 text-ivory">
+                <span className="w-3 h-3 bg-ivory inline-block" />
                 {oppTeam.name}
               </span>
             </div>
           </section>
 
-          <section className="lg:col-span-7 card-human rounded-3xl p-6 sm:p-7 space-y-6">
+          <section className="lg:col-span-7 panel rounded-3xl p-6 sm:p-7 space-y-6">
             <div>
-              <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
+              <h2 className="font-display text-2xl text-ivory">
                 {t('Angka rekaman pertandingan', 'Recorded match figures')}
               </h2>
-              <p className="text-xs text-[#68706A] mt-0.5">
+              <p className="text-xs text-stone mt-0.5">
                 {t(
                   'Hijau menunjukkan angka klub pertama, terakota menunjukkan angka klub lawan.',
                   'Forest green shows the first club; terracotta shows the opponent.'
@@ -597,24 +455,24 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
               ].map((card) => (
                 <div
                   key={card.label}
-                  className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-4"
+                  className="bg-dusk border border-line rounded-2xl p-4"
                 >
-                  <div className="text-xs text-[#68706A]">{card.label}</div>
+                  <div className="text-xs text-stone">{card.label}</div>
                   <div className="mt-2 flex items-baseline justify-between gap-2">
                     <div>
-                      <div className="font-serif-display text-xl font-semibold text-[#214232]">
+                      <div className="font-display text-3xl text-gold">
                         {card.myVal}
                       </div>
-                      <div className="text-[10px] font-medium text-[#68706A]">
+                      <div className="text-xs font-medium text-stone">
                         {myTeam.monogram}
                       </div>
                     </div>
-                    <span className="text-[11px] text-[#9A9F9B]">vs</span>
+                    <span className="text-xs text-stone">vs</span>
                     <div className="text-right">
-                      <div className="font-serif-display text-xl font-semibold text-[#C85A32]">
+                      <div className="font-display text-3xl text-ivory">
                         {card.oppVal}
                       </div>
-                      <div className="text-[10px] font-medium text-[#68706A]">
+                      <div className="text-xs font-medium text-stone">
                         {oppTeam.monogram}
                       </div>
                     </div>
@@ -624,24 +482,24 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
             </div>
 
             {/* Left vs Right Balance */}
-            <div className="surface-warm rounded-2xl p-4 space-y-3">
-              <div className="text-xs font-semibold text-[#1E2420]">
+            <div className="panel-plain rounded-2xl p-4 space-y-3">
+              <div className="text-xs font-semibold text-ivory">
                 {t(
                   `Kontribusi sisi lapangan tercatat (${oppTeam.name})`,
                   `Recorded court-side split (${oppTeam.name})`
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="bg-white border border-[#E5DFD3] rounded-xl p-3.5">
-                  <div className="font-semibold text-[#1E2420]">
+                <div className="bg-night border border-line rounded-xl p-3.5">
+                  <div className="font-semibold text-ivory">
                     {t('Slot Kiri (Left)', 'Left Slot')}
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between font-mono-num">
-                    <span className="text-[#216E4E] font-semibold">
+                  <div className="mt-1.5 flex items-center justify-between font-num">
+                    <span className="text-win font-semibold">
                       {oppDossier.leftSideWinners}W
                     </span>
-                    <span className="text-[#B84A32] font-semibold">{oppDossier.leftSideUE}UE</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#F3EFE7] font-semibold text-[#1E2420]">
+                    <span className="text-loss font-semibold">{oppDossier.leftSideUE}UE</span>
+                    <span className="px-2.5 py-0.5 rounded-md bg-line font-semibold text-ivory">
                       {oppDossier.leftSideWinners - oppDossier.leftSideUE >= 0
                         ? `+${oppDossier.leftSideWinners - oppDossier.leftSideUE}`
                         : oppDossier.leftSideWinners - oppDossier.leftSideUE}
@@ -649,16 +507,16 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
                   </div>
                 </div>
 
-                <div className="bg-white border border-[#E5DFD3] rounded-xl p-3.5">
-                  <div className="font-semibold text-[#1E2420]">
+                <div className="bg-night border border-line rounded-xl p-3.5">
+                  <div className="font-semibold text-ivory">
                     {t('Slot Kanan (Right)', 'Right Slot')}
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between font-mono-num">
-                    <span className="text-[#216E4E] font-semibold">
+                  <div className="mt-1.5 flex items-center justify-between font-num">
+                    <span className="text-win font-semibold">
                       {oppDossier.rightSideWinners}W
                     </span>
-                    <span className="text-[#B84A32] font-semibold">{oppDossier.rightSideUE}UE</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#F3EFE7] font-semibold text-[#1E2420]">
+                    <span className="text-loss font-semibold">{oppDossier.rightSideUE}UE</span>
+                    <span className="px-2.5 py-0.5 rounded-md bg-line font-semibold text-ivory">
                       {oppDossier.rightSideWinners - oppDossier.rightSideUE >= 0
                         ? `+${oppDossier.rightSideWinners - oppDossier.rightSideUE}`
                         : oppDossier.rightSideWinners - oppDossier.rightSideUE}
@@ -674,8 +532,8 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
       {/* Opponent Weapons vs Error Habits — ONLY when opponent has recorded matches */}
       {oppDossier.hasPointLog && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <section className="card-human rounded-3xl p-6 sm:p-7">
-            <h3 className="font-serif-display text-lg font-semibold text-[#1E2420] mb-4">
+          <section className="panel rounded-3xl p-6 sm:p-7">
+            <h3 className="font-display text-2xl text-ivory mb-4">
               {t(
                 `Pukulan winner tercatat ${oppTeam.name}`,
                 `${oppTeam.name}'s recorded winning shots`
@@ -687,14 +545,14 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
                 return (
                   <div key={w.shot}>
                     <div className="flex justify-between text-xs font-medium mb-1">
-                      <span className="text-[#1E2420]">{w.shot}</span>
-                      <span className="font-mono-num font-semibold text-[#216E4E]">
+                      <span className="text-ivory">{w.shot}</span>
+                      <span className="font-num font-semibold text-win">
                         {w.count} {t('winner', 'winners')}
                       </span>
                     </div>
-                    <div className="h-2 bg-[#EFEAE0] rounded-full overflow-hidden">
+                    <div className="h-2 bg-line overflow-hidden">
                       <div
-                        className="h-full bg-[#214232] rounded-full"
+                        className="h-full bg-gold"
                         style={{ width: `${(w.count / max) * 100}%` }}
                       />
                     </div>
@@ -704,8 +562,8 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
             </div>
           </section>
 
-          <section className="card-human rounded-3xl p-6 sm:p-7">
-            <h3 className="font-serif-display text-lg font-semibold text-[#1E2420] mb-4">
+          <section className="panel rounded-3xl p-6 sm:p-7">
+            <h3 className="font-display text-2xl text-ivory mb-4">
               {t(
                 `Kesalahan sendiri tercatat ${oppTeam.name}`,
                 `${oppTeam.name}'s recorded unforced errors`
@@ -717,14 +575,14 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
                 return (
                   <div key={e.shot}>
                     <div className="flex justify-between text-xs font-medium mb-1">
-                      <span className="text-[#1E2420]">{e.shot}</span>
-                      <span className="font-mono-num font-semibold text-[#B84A32]">
+                      <span className="text-ivory">{e.shot}</span>
+                      <span className="font-num font-semibold text-loss">
                         {e.count} {t('error', 'errors')}
                       </span>
                     </div>
-                    <div className="h-2 bg-[#EFEAE0] rounded-full overflow-hidden">
+                    <div className="h-2 bg-line overflow-hidden">
                       <div
-                        className="h-full bg-[#C85A32] rounded-full"
+                        className="h-full bg-loss"
                         style={{ width: `${(e.count / max) * 100}%` }}
                       />
                     </div>
@@ -733,12 +591,12 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
               })}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-[#EFEAE0] flex flex-wrap gap-2">
+            <div className="mt-4 pt-3 border-t border-line flex flex-wrap gap-2">
               {ERROR_DIRECTIONS.filter((ed) => (oppDossier.errorDirections[ed] || 0) > 0).map(
                 (ed) => (
                   <span
                     key={ed}
-                    className="px-2.5 py-1 rounded-full bg-[#FAF2EE] text-[#9E4731] text-xs font-medium"
+                    className="px-2.5 py-1 rounded-md bg-loss/12 text-loss text-xs font-medium"
                   >
                     {formatErrorReason(ed)}: {oppDossier.errorDirections[ed]}×
                   </span>
@@ -751,12 +609,12 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
 
       {/* Factual Observations Summary — ONLY when opponent has recorded matches */}
       {oppDossier.hasPointLog && factualSummaryCards.length > 0 && (
-        <section className="card-human rounded-3xl p-6 sm:p-7">
+        <section className="panel rounded-3xl p-6 sm:p-7">
           <div className="mb-5">
-            <div className="text-xs font-semibold text-[#214232] mb-1">
+            <div className="text-xs font-semibold text-gold mb-1">
               {t('Temuan faktual dari laga tercatat', 'Factual findings from recorded matches')}
             </div>
-            <h2 className="font-serif-display text-xl sm:text-2xl font-semibold text-[#1E2420]">
+            <h2 className="font-display text-3xl sm:text-4xl text-ivory">
               {t(
                 `Ringkasan data tercatat ${oppTeam.name}`,
                 `Recorded data summary for ${oppTeam.name}`
@@ -768,22 +626,22 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
             {factualSummaryCards.map((item) => (
               <div
                 key={item.title}
-                className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-2"
+                className="bg-dusk border border-line rounded-2xl p-5 space-y-2"
               >
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E7EFEA] text-[#214232] text-[11px] font-semibold">
+                <span className="inline-block px-2.5 py-0.5 rounded-md bg-gold/12 text-gold text-xs font-semibold">
                   {item.badge}
                 </span>
-                <h3 className="font-serif-display font-semibold text-base text-[#1E2420]">
+                <h3 className="font-display text-xl text-ivory">
                   {item.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-[#525A54] leading-relaxed">{item.detail}</p>
+                <p className="text-xs sm:text-sm text-sand leading-relaxed">{item.detail}</p>
               </div>
             ))}
           </div>
 
           {h2hMatches.length > 0 && (
-            <div className="mt-5 pt-4 border-t border-[#EFEAE0] flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-[#525A54]">
+            <div className="mt-5 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-sand">
                 {t(
                   `Rekaman pertemuan langsung tersedia (${h2hMatches.length} pertandingan):`,
                   `Recorded head-to-head meeting(s) available (${h2hMatches.length}):`
@@ -795,13 +653,12 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => onJumpToMatchPoint(m.id)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold hover:bg-[#183326] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-gold text-midnight text-xs font-semibold hover:bg-gold-light cursor-pointer"
                   >
                     <span>
-                      {m.round} · {m.fixture} (
+                      {m.round}, {m.fixture} (
                       {m.sets.map((s) => `${s.homeGames}–${s.awayGames}`).join(', ')})
                     </span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 ))}
               </div>
@@ -811,16 +668,15 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
       )}
 
       {/* Saved Coach Bookmarks */}
-      <section className="card-human rounded-3xl p-6 sm:p-7">
+      <section>
         <div className="mb-4">
-          <h2 className="font-serif-display text-xl font-semibold text-[#1E2420] flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-[#214232]" />
+          <h2 className="font-display text-3xl text-ivory">
             <span>
               {t('Klip reli & catatan ruang ganti', 'Saved rally clips & locker-room notes')} (
               {teamBookmarks.length})
             </span>
           </h2>
-          <p className="text-xs text-[#68706A] mt-0.5">
+          <p className="text-xs text-stone mt-0.5">
             {t(
               'Hanya berisi momen reli yang benar-benar Anda tandai sendiri dari halaman Catatan Laga.',
               'Contains strictly rallies bookmarked manually by you during match review.'
@@ -829,7 +685,7 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
         </div>
 
         {teamBookmarks.length === 0 ? (
-          <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-6 text-center text-xs text-[#68706A]">
+          <div className="border-t border-line pt-4 text-sand">
             {t(
               'Belum ada reli yang ditandai untuk klub ini. Anda dapat menandai reli mana saja dari halaman Catatan Laga.',
               'No rallies bookmarked for this club yet. You can bookmark any point from the Match Study view.'
@@ -844,43 +700,42 @@ export const TeamScoutingView: React.FC<TeamScoutingViewProps> = ({
               return (
                 <div
                   key={bm.id}
-                  className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-4 flex flex-col justify-between gap-3"
+                  className="bg-dusk border border-line rounded-2xl p-4 flex flex-col justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#E7EFEA] text-[#214232] text-[11px] font-semibold">
+                      <span className="px-2.5 py-0.5 rounded-md bg-gold/12 text-gold text-xs font-semibold">
                         {formatBookmarkTag(bm.tag)}
                       </span>
-                      <span className="text-xs text-[#68706A]">
+                      <span className="text-xs text-stone">
                         {ownerTeam?.name || bm.teamId}
                       </span>
                     </div>
 
                     {m && pt && (
-                      <div className="text-xs font-semibold text-[#1E2420] mb-1">
-                        {m.homeTeamName} vs {m.awayTeamName} · #{pt.displayNumber} ({pt.timestamp}) ·{' '}
-                        <span className="text-[#214232]">{pt.shotType}</span>
+                      <div className="text-xs font-semibold text-ivory mb-1">
+                        {m.homeTeamName} vs {m.awayTeamName}, #{pt.displayNumber} ({pt.timestamp}),{' '}
+                        <span className="text-gold">{pt.shotType}</span>
                       </div>
                     )}
 
-                    <p className="text-xs text-[#525A54] leading-relaxed">{bm.note}</p>
+                    <p className="text-xs text-sand leading-relaxed">{bm.note}</p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2.5 border-t border-[#EAE4D9]">
+                  <div className="flex items-center justify-between pt-2.5 border-t border-line">
                     {m && (
                       <button
                         type="button"
                         onClick={() => onJumpToMatchPoint(m.id)}
-                        className="text-xs font-semibold text-[#214232] hover:underline flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-semibold text-gold hover:underline flex items-center gap-1 cursor-pointer"
                       >
                         {t('Buka pertandingan', 'Open match')}{' '}
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
+                          </button>
                     )}
                     <button
                       type="button"
                       onClick={() => onDeleteBookmark(bm.id)}
-                      className="text-xs text-[#B84A32] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs text-loss hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> {t('Hapus', 'Remove')}
                     </button>

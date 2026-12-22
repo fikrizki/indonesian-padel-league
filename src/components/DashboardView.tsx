@@ -1,14 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Activity,
-  ArrowUpRight,
-  BookOpen,
-  Info,
-  Plus,
-  Star,
-  Tv,
-} from 'lucide-react';
-import {
   ERROR_DIRECTIONS,
   SHOT_TYPES,
   type ClubTeam,
@@ -21,9 +12,11 @@ import { useLeague } from '../data/db';
 import {
   computeLeaguePlayerLeaderboard,
   computeLeagueStandings,
-  computePeriodTeamComparison,
 } from '../utils/analyticsEngine';
 import { useLanguage } from '../i18n/LanguageContext';
+import { MatchCard, OfficialResults, Scoreboard, officialScore } from './Scoreboard';
+
+const LINK = 'min-h-11 min-w-11 text-gold font-semibold hover:underline underline-offset-4 cursor-pointer';
 
 interface DashboardViewProps {
   teams: ClubTeam[];
@@ -155,16 +148,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       .slice(0, 4);
 
     const serveWinPct = servePtsTotal > 0 ? Math.round((servePtsWon / servePtsTotal) * 100) : 0;
-    const bpPct = breakChances > 0 ? Math.round((breakConverted / breakChances) * 100) : 0;
 
     return {
       hasPointData: totalPoints > 0,
       totalPoints,
       winners,
       unforcedErrors,
-      diff: winners - unforcedErrors,
       serveWinPct,
-      bpPct,
       breakLabel: `${breakConverted}/${breakChances}`,
       topWinnerShots,
       topErrorShots,
@@ -187,677 +177,285 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     [standings, selectedClubView]
   );
 
+  const latest = scopedSkorAppResults[0];
+  const share = (n: number) => `${(n / Math.max(telemetry.winners, telemetry.unforcedErrors, 1)) * 100}%`;
+
   return (
-    <div className="space-y-8">
-      {/* Warm Editorial Intro Card */}
-      <section className="surface-warm rounded-3xl p-6 sm:p-9">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-2.5">
-            <div className="text-xs font-semibold text-[#5B635D]">
-              {activeClub
-                ? t(
-                    `Data resmi SkorApp · Peringkat #${activeClub.officialMen.rank} Putra & #${activeClub.officialWomen.rank} Putri`,
-                    `Official SkorApp data · Rank #${activeClub.officialMen.rank} Men & #${activeClub.officialWomen.rank} Women`
-                  )
-                : t(
-                    'Klasemen dan hasil resmi dari SkorApp, statistik dari laga yang dicatat di sini',
-                    'Official standings and results from SkorApp, statistics from matches recorded here'
-                  )}
-            </div>
-
-            <h1 className="font-serif-display text-2xl sm:text-4xl font-semibold text-[#1E2420] tracking-tight leading-snug">
-              {activeClub
-                ? activeClub.name
-                : t(
-                    'Setiap reli direkam apa adanya, tanpa angka asumsi.',
-                    'Every rally recorded verbatim, with zero assumed numbers.'
-                  )}
-            </h1>
-
-            <p className="text-sm text-[#525A54] leading-relaxed">
-              {activeClub
-                ? telemetry.hasPointData
-                  ? t(
-                      `Menampilkan rekaman poin per poin serta rekor resmi SkorApp milik ${activeClub.name}.`,
-                      `Showing recorded point-by-point data and official SkorApp standings for ${activeClub.name}.`
-                    )
-                  : t(
-                      `Saat ini ${activeClub.name} memiliki data klasemen, daftar skuad, dan hasil skor set resmi dari SkorApp, namun belum ada laganya yang dicatat poin per poin.`,
-                      `${activeClub.name} currently has official SkorApp standings, rosters, and set-score results, with no match recorded point by point yet.`
-                    )
-                : t(
-                    'Memuat klasemen & hasil pertandingan resmi 10 klub dari SkorApp, beserta statistik pukulan dari laga yang dicatat poin per poin.',
-                    'Displays official SkorApp standings & match results for all 10 clubs alongside stroke statistics from matches recorded point by point.'
-                  )}
-            </p>
-          </div>
-
-          {/* Perspective Filter & Humanized Action Buttons */}
-          <div className="flex flex-col gap-3 min-w-[280px] sm:min-w-[330px]">
-            <div>
-              <label className="block text-xs font-medium text-[#5B635D] mb-1.5">
-                {t('Sudut pandang data', 'Viewing perspective')}
-              </label>
+    <div className="space-y-14">
+      <section className="grid lg:grid-cols-12 gap-x-12 gap-y-10 items-end">
+        <div className="lg:col-span-6 space-y-5">
+          <h1 className="font-display text-6xl sm:text-8xl">
+            {activeClub ? (
+              activeClub.name
+            ) : (
+              <>
+                {t('Setiap reli', 'Every rally')}{' '}
+                <span className="outlined block">{t('dicatat', 'on record')}</span>
+              </>
+            )}
+          </h1>
+          <p className="max-w-lg text-lg text-sand">
+            {activeClub
+              ? t(
+                  `Peringkat ${activeClub.officialMen.rank} Putra dan ${activeClub.officialWomen.rank} Putri di SkorApp.`,
+                  `Ranked ${activeClub.officialMen.rank} in Men and ${activeClub.officialWomen.rank} in Women on SkorApp.`
+                )
+              : t(
+                  'Hasil resmi liga dari SkorApp, ditambah winner dan error tiap pemain dari laga yang Anda catat.',
+                  'Official league results from SkorApp, plus every player’s winners and errors from the matches you record.'
+                )}
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <button
+              type="button"
+              onClick={onStartLiveRecorder}
+              className="min-h-12 px-6 rounded-md bg-gold text-midnight hover:bg-gold-light font-semibold cursor-pointer"
+            >
+              {t('Catat laga baru', 'Record new match')}
+            </button>
+            <label className="flex-1 min-w-60 max-w-sm text-sm text-stone">
+              {t('Tampilkan data', 'Show data for')}
               <select
-                aria-label={t('Pilih sudut pandang klub', 'Choose club perspective')}
                 value={selectedClubView}
                 onChange={(e) => setSelectedClubView(e.target.value)}
-                className="w-full bg-white text-[#1E2420] border border-[#DCD5C7] rounded-2xl px-3.5 py-2.5 text-sm font-semibold shadow-2xs"
+                className="mt-1 block w-full min-h-12 px-3 rounded-md border border-edge bg-night text-base text-ivory"
               >
-                <option value="ALL">
-                  {t('Seluruh liga (10 klub resmi SkorApp)', 'All league clubs (10 official clubs)')}
-                </option>
+                <option value="ALL">{t('Seluruh liga', 'The whole league')}</option>
                 {teams.map((team) => (
                   <option key={team.id} value={team.id}>
                     {team.name}
                   </option>
                 ))}
               </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={onStartLiveRecorder}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#214232] text-[#FAF8F4] hover:bg-[#183326] text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{t('Catat laga baru', 'Record new match')}</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={matches.length === 0}
-                onClick={() => {
-                  const targetMatch = scopedMatches[0] || matches[0];
-                  if (targetMatch) onOpenMatchAnalysis(targetMatch.id);
-                }}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white border border-[#DCD5C7] hover:bg-[#FAF8F4] text-[#1E2420] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default"
-              >
-                <Activity className="w-3.5 h-3.5 text-[#214232]" />
-                <span>{t('Buka catatan laga', 'Open match study')}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 6 Calm Editorial Summary Figures */}
-      <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <div className="card-human rounded-2xl p-4">
-          <div className="text-xs text-[#68706A]">
-            {activeClub
-              ? t('Rekor Putra (SkorApp)', 'Men’s record (SkorApp)')
-              : t('Laga tercatat', 'Recorded matches')}
-          </div>
-          <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] mt-1">
-            {clubStandingRow
-              ? `${clubStandingRow.wins}–${clubStandingRow.losses}`
-              : scopedMatches.length}
-          </div>
-          <div className="text-xs text-[#68706A] mt-1">
-            {clubStandingRow
-              ? `${clubStandingRow.leaguePoints} ${t('poin liga', 'league pts')}`
-              : t('10 klub resmi di SkorApp', '10 official SkorApp clubs')}
+            </label>
           </div>
         </div>
 
-        <div className="card-human rounded-2xl p-4">
-          <div className="text-xs text-[#68706A]">{t('Poin tercatat', 'Logged points')}</div>
-          <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] mt-1">
-            {telemetry.hasPointData
-              ? telemetry.totalPoints.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US')
-              : '—'}
-          </div>
-          <div className="text-xs text-[#68706A] mt-1">
-            {telemetry.hasPointData
-              ? t('Dari laga yang dicatat', 'From recorded matches')
-              : t('Belum ada laga dicatat', 'No match recorded yet')}
-          </div>
-        </div>
-
-        <div className="card-human rounded-2xl p-4">
-          <div className="text-xs text-[#68706A]">{t('Pukulan winner', 'Clean winners')}</div>
-          <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#216E4E] mt-1">
-            {telemetry.hasPointData ? telemetry.winners : '—'}
-          </div>
-          <div className="text-xs text-[#68706A] mt-1 truncate">
-            {telemetry.topWinnerShots[0] ? (
-              <>
-                {t('Terbanyak:', 'Top:')}{' '}
-                <span className="font-medium text-[#1E2420]">
-                  {telemetry.topWinnerShots[0].shot}
-                </span>
-              </>
-            ) : (
-              t('Belum ada data pukulan', 'No stroke data yet')
-            )}
-          </div>
-        </div>
-
-        <div className="card-human rounded-2xl p-4">
-          <div className="text-xs text-[#68706A]">{t('Kesalahan sendiri', 'Unforced errors')}</div>
-          <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#B84A32] mt-1">
-            {telemetry.hasPointData ? telemetry.unforcedErrors : '—'}
-          </div>
-          <div className="text-xs text-[#68706A] mt-1">
-            {telemetry.hasPointData ? (
-              <>
-                {t('Selisih bersih', 'Net diff')}{' '}
-                <strong className="text-[#1E2420]">
-                  {telemetry.diff > 0 ? `+${telemetry.diff}` : telemetry.diff}
-                </strong>
-              </>
-            ) : (
-              t('Belum ada data error', 'No error data yet')
-            )}
-          </div>
-        </div>
-
-        <div className="card-human rounded-2xl p-4">
-          <div className="text-xs text-[#68706A]">{t('Menang saat servis', 'Won on serve')}</div>
-          <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] mt-1">
-            {telemetry.hasPointData ? `${telemetry.serveWinPct}%` : '—'}
-          </div>
-          <div className="text-xs text-[#68706A] mt-1">
-            {telemetry.hasPointData
-              ? t('Dari rekaman poin servis', 'From logged service points')
-              : t('Belum tersedia', 'Not recorded yet')}
-          </div>
-        </div>
-
-        <div className="card-human rounded-2xl p-4">
-          <div className="text-xs text-[#68706A]">{t('Peluang break', 'Break conversion')}</div>
-          <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420] mt-1">
-            {telemetry.hasPointData ? `${telemetry.bpPct}%` : '—'}
-          </div>
-          <div className="text-xs text-[#68706A] mt-1">
-            {telemetry.hasPointData
-              ? `${telemetry.breakLabel} ${t('terkonversi', 'converted')}`
-              : t('Belum tersedia', 'Not recorded yet')}
-          </div>
-        </div>
-      </section>
-
-      {/* Point-by-Point Match Notebooks */}
-      <section className="card-human rounded-3xl p-6 sm:p-7">
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
-          <div>
-            <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">
-              {t(
-                `Pertandingan dengan data poin lengkap (${scopedMatches.length})`,
-                `Matches with point-by-point data (${scopedMatches.length})`
-              )}
+        {latest && (
+          <div className="lg:col-span-6 border-t-2 border-gold pt-4">
+            <h2 className="text-stone">
+              {t('Hasil terakhir', 'Latest result')}, {latest.division}, {latest.round}
             </h2>
-            <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
-              {t(
-                'Hanya menampilkan pertandingan yang dicatat poin per poin lewat Input Skor.',
-                'Shows only matches recorded point by point in the Scorer.'
-              )}
-            </p>
-          </div>
-
-          {activeClub && (
-            <button
-              type="button"
-              onClick={() => {
-                onOpenTeamScouting(activeClub.id, rivalOf(activeClub.id));
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold hover:bg-[#193326] cursor-pointer"
-            >
-              <span>{t('Buka ruang studi klub', 'Open club study room')}</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        {scopedMatches.length === 0 ? (
-          <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <Info className="w-4 h-4 text-[#8C7A4B] shrink-0 mt-0.5" />
-              <div className="text-xs text-[#525A54] leading-relaxed">
-                <strong className="text-[#1E2420] block mb-0.5">
-                  {activeClub
-                    ? t(`Belum ada laga ${activeClub.name} yang dicatat`, `No ${activeClub.name} match recorded yet`)
-                    : t('Belum ada laga yang dicatat', 'No matches recorded yet')}
-                </strong>
-                {t(
-                  'Catat laga lewat Input Skor, lalu statistiknya muncul di sini.',
-                  'Record a match in the Scorer and its statistics appear here.'
-                )}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onStartLiveRecorder}
-              className="shrink-0 px-4 py-2 rounded-full bg-white border border-[#DCD5C7] text-xs font-semibold text-[#1E2420] hover:bg-[#F3EFE7] cursor-pointer"
-            >
-              {t('Catat laga baru', 'Record new match')}
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {scopedMatches.map((m) => {
-              const comp = computePeriodTeamComparison(m, 'ALL');
-              return (
-                <div
-                  key={m.id}
-                  onClick={() => onOpenMatchAnalysis(m.id)}
-                  className="rounded-2xl border p-5 transition-all cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-0.5 bg-[#FCFBF9] border-[#E8E2D8] hover:bg-[#F5F1E8]"
-                >
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#68706A]">
-                      <span className="flex items-center gap-2 font-medium">
-                        <span>
-                          {[m.round, m.fixture].filter(Boolean).join(' · ')}
-                        </span>
-                        {m.videoUrl && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBEAE5] text-[#B84A32] text-[10px] font-semibold">
-                            <Tv className="w-2.5 h-2.5" /> YouTube
-                          </span>
-                        )}
-                      </span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                          m.status === 'LIVE'
-                            ? 'bg-[#FBEAE5] text-[#B84A32]'
-                            : 'bg-[#EFEAE0] text-[#4A524C]'
-                        }`}
-                      >
-                        {m.status === 'LIVE'
-                          ? t('Sedang berlangsung', 'Live')
-                          : `${m.points.length} ${t('poin', 'pts')}`}
-                      </span>
-                    </div>
-
-                    <div className="font-heading font-bold text-sm sm:text-base text-[#1E2420] leading-snug pt-0.5">
-                      {m.homeTeamName}{' '}
-                      <span className="text-[#88908A] font-normal text-xs mx-0.5">vs</span>{' '}
-                      {m.awayTeamName}
-                    </div>
-                    <div className="text-xs text-[#68706A]">
-                      {m.category}
-                      {m.venue ? ` · ${m.venue}` : ''}
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-[#EAE4D9] flex items-center justify-between text-xs">
-                    <span className="font-mono-num font-semibold text-[#1E2420]">
-                      {m.sets.map((s) => `${s.homeGames}–${s.awayGames}`).join(', ')}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#214232]">
-                      {t('Baca analisa', 'Read study')} ({comp.pointsWon.home}–{comp.pointsWon.away})
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* SkorApp Set-Score Results Strip */}
-        {scopedSkorAppResults.length > 0 && (
-          <div className="mt-6 pt-5 border-t border-[#EFEAE0]">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div className="text-xs font-semibold text-[#525A54]">
-                {t(
-                  'Hasil resmi terbaru dari SkorApp (hanya skor set & pasangan pemain, tanpa rekaman poin)',
-                  'Latest official results from SkorApp (set scores & pairs only, without point logs)'
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={onOpenStandings}
-                className="text-xs font-semibold text-[#214232] hover:underline cursor-pointer"
-              >
-                {t('Lihat semua di Klasemen →', 'See all in Standings →')}
-              </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {scopedSkorAppResults.map((res) => (
-                <div
-                  key={res.id}
-                  className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-3.5 text-xs space-y-1.5"
-                >
-                  <div className="flex items-center justify-between text-[11px] text-[#68706A]">
-                    <span>
-                      {res.round} · {res.tieLabel} · {res.division}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-white border border-[#E5DFD3] text-[10px] font-semibold text-[#525A54]">
-                      SkorApp
-                    </span>
-                  </div>
-                  <div className="font-semibold text-[#1E2420]">
-                    {res.homeTeamName} vs {res.awayTeamName}
-                  </div>
-                  <div className="text-[11px] text-[#68706A]">
-                    {res.homePair} vs {res.awayPair}
-                  </div>
-                  <div className="pt-1 font-mono-num font-semibold text-[#214232]">
-                    {t('Skor set:', 'Sets:')} {res.setsScoreLabel}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <Scoreboard {...officialScore(latest)} large />
           </div>
         )}
       </section>
 
-      {/* Winning Strokes & Error Habits Row — ONLY rendered when actual point data exists */}
       {telemetry.hasPointData && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <section className="card-human rounded-3xl p-6 sm:p-7">
-            <div className="mb-5">
-              <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-                {t('Pukulan yang menghasilkan poin', 'Winning strokes')}
-              </h2>
-              <p className="text-xs text-[#68706A] mt-0.5">
-                {activeClub
-                  ? t(
-                      `Dihitung murni dari rekaman poin ${activeClub.name}.`,
-                      `Counted strictly from ${activeClub.name}'s logged points.`
-                    )
-                  : t(
-                      'Dihitung murni dari laga yang dicatat poin per poin.',
-                      'Counted strictly from matches recorded point by point.'
-                    )}
-              </p>
-            </div>
-
-            <div className="space-y-3.5">
-              {telemetry.topWinnerShots.map((item) => {
-                const max = Math.max(1, telemetry.topWinnerShots[0]?.count || 1);
-                const share = Math.round((item.count / Math.max(1, telemetry.winners)) * 100);
-                return (
-                  <div key={item.shot}>
-                    <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="font-semibold text-[#1E2420]">{item.shot}</span>
-                      <span className="text-[#525A54]">
-                        <strong className="text-[#216E4E] font-mono-num">{item.count}</strong> ·{' '}
-                        {share}%
-                      </span>
-                    </div>
-                    <div className="h-2 bg-[#EFEAE0] rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#214232] rounded-full transition-all"
-                        style={{ width: `${(item.count / max) * 100}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="card-human rounded-3xl p-6 sm:p-7 space-y-5">
-            <div>
-              <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-                {t('Rincian kesalahan sendiri', 'Unforced error breakdown')}
-              </h2>
-              <p className="text-xs text-[#68706A] mt-0.5">
-                {t(
-                  'Arah bola mati dan jenis pukulan error sesuai catatan asli pertandingan.',
-                  'Verbatim miss directions and error strokes from recorded match points.'
-                )}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {ERROR_DIRECTIONS.filter(
-                (dir, idx) => idx < 4 || (telemetry.errorDirs[dir] || 0) > 0
-              )
-                .slice(0, 4)
-                .map((dir) => {
-                  const count = telemetry.errorDirs[dir] || 0;
-                  const pct = Math.round((count / Math.max(1, telemetry.unforcedErrors)) * 100);
-                  return (
-                    <div
-                      key={dir}
-                      className="bg-[#FAF5F2] border border-[#EEDAD2] rounded-2xl p-3.5"
-                    >
-                      <div className="text-[11px] font-medium text-[#8C3B28] truncate">
-                        {formatErrorReason(dir)}
-                      </div>
-                      <div className="font-serif-display text-2xl font-semibold text-[#B84A32] mt-1">
-                        {count}
-                      </div>
-                      <div className="text-[11px] text-[#9E5B4B]">{pct}%</div>
-                    </div>
-                  );
-                })}
-            </div>
-
-            <div className="space-y-2.5 pt-1">
-              {telemetry.topErrorShots.map((item) => {
-                const max = Math.max(1, telemetry.topErrorShots[0]?.count || 1);
-                return (
-                  <div key={item.shot}>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="font-medium text-[#3E4640]">{item.shot}</span>
-                      <span className="font-mono-num font-semibold text-[#B84A32]">
-                        {item.count} {t('error', 'errors')}
-                      </span>
-                    </div>
-                    <div className="h-1.5 bg-[#EFEAE0] rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#C85A32] rounded-full"
-                        style={{ width: `${(item.count / max) * 100}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-      )}
-
-      {/* 10 Clubs Directory + Standout Players */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* 10 Clubs List */}
-        <section className="lg:col-span-7 card-human rounded-3xl p-6 sm:p-7">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-                {t('10 klub resmi peserta IPL (SkorApp)', '10 official IPL clubs (SkorApp)')}
-              </h2>
-              <p className="text-xs text-[#68706A] mt-0.5">
-                {t(
-                  'Klasemen resmi Squad Battle Divisi Putra beserta jumlah laga yang sudah dicatat.',
-                  'Official Men’s Squad Battle standings with the number of recorded matches.'
-                )}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenStandings}
-              className="text-xs font-semibold text-[#214232] hover:underline cursor-pointer"
-            >
-              {t('Lihat klasemen lengkap →', 'Full standings →')}
-            </button>
-          </div>
-
-          <div className="divide-y divide-[#EFEAE0]">
-            {standings.map((row, idx) => (
-              <div
-                key={row.team.id}
-                className="py-3 flex items-center justify-between gap-3 text-xs"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-6 text-center font-serif-display font-semibold text-sm text-[#68706A] shrink-0">
-                    {idx + 1}
+        <section className="panel rounded-3xl p-5 sm:p-8 grid lg:grid-cols-12 gap-x-12 gap-y-8 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            {([
+              [t('Winner', 'Winners'), telemetry.winners, 'text-win', 'bg-win'],
+              [t('Error sendiri', 'Unforced errors'), telemetry.unforcedErrors, 'text-loss', 'bg-loss'],
+            ] as const).map(([label, count, text, bar]) => (
+              <div key={label}>
+                <div className="flex items-baseline justify-between gap-4">
+                  <h2 className="text-lg">{label}</h2>
+                  <span className={`font-display text-6xl sm:text-7xl ${text}`}>
+                    {count.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US')}
                   </span>
-                  <div className="truncate">
-                    <div className="font-semibold text-sm text-[#1E2420] truncate">
-                      {row.team.name}
-                    </div>
-                    <div className="text-xs text-[#68706A]">
-                      {row.wins}W–{row.losses}L ·{' '}
-                      {row.recordedMatchesCount > 0 ? (
-                        <span className="text-[#216E4E] font-medium">
-                          {row.recordedMatchesCount}{' '}
-                          {t('laga tercatat', 'recorded')} ({t('Servis', 'Serve')}{' '}
-                          {row.avgServeWonPct}%)
-                        </span>
-                      ) : (
-                        <span>{t('Hanya data SkorApp', 'SkorApp data only')}</span>
-                      )}
-                    </div>
-                  </div>
                 </div>
-
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="px-2.5 py-1 rounded-full bg-[#F3EFE7] text-[#1E2420] font-mono-num font-semibold">
-                    {row.leaguePoints} {t('poin', 'pts')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOpenTeamScouting(row.team.id, rivalOf(row.team.id));
-                    }}
-                    className="px-3 py-1.5 rounded-full border border-[#DCD5C7] hover:bg-[#214232] hover:text-white hover:border-[#214232] font-semibold transition-colors cursor-pointer"
-                  >
-                    {t('Pelajari', 'Study')}
-                  </button>
+                <div className="mt-2 h-2 bg-line">
+                  <div className={`h-full ${bar}`} style={{ width: share(count) }} />
                 </div>
               </div>
             ))}
           </div>
+          <dl className="lg:col-span-5 divide-y divide-line">
+            {[
+              [t('Poin tercatat', 'Points recorded'), telemetry.totalPoints.toLocaleString(lang === 'id' ? 'id-ID' : 'en-US')],
+              [t('Poin menang saat servis', 'Points won on serve'), `${telemetry.serveWinPct}%`],
+              [t('Break point berhasil', 'Break points won'), telemetry.breakLabel],
+              ...(clubStandingRow
+                ? [[t('Menang dan kalah Putra (SkorApp)', 'Men’s wins and losses (SkorApp)'), `${clubStandingRow.wins}–${clubStandingRow.losses}`]]
+                : []),
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-sand">{label}</dt>
+                <dd className="font-display text-3xl">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
+      )}
 
-        {/* Recorded Players + Coach Notes */}
-        <section className="lg:col-span-5 card-human rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-5">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-serif-display text-lg font-semibold text-[#1E2420]">
-                {activeClub
-                  ? t(`Pemain ${activeClub.name}`, `${activeClub.name} players`)
-                  : t('Statistik pemain tercatat', 'Recorded player stats')}
-              </h2>
-              <button
-                type="button"
-                onClick={onOpenPlayersData}
-                className="text-xs font-semibold text-[#214232] hover:underline cursor-pointer"
-              >
-                {t('Semua pemain →', 'All players →')}
-              </button>
-            </div>
-
-            {scopedPlayers.length > 0 ? (
-              <div className="space-y-2.5">
-                {scopedPlayers.map((p, idx) => (
-                  <div
-                    key={`${p.name}-${p.clubId}`}
-                    className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-3.5 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono-num text-xs text-[#68706A]">{idx + 1}.</span>
-                        <span className="font-semibold text-xs sm:text-sm text-[#1E2420] truncate">
-                          {p.name}
-                        </span>
-                        {p.mvpCount > 0 && (
-                          <Star className="w-3.5 h-3.5 fill-[#C98A2C] text-[#C98A2C] shrink-0" />
-                        )}
-                      </div>
-                      <div className="text-xs text-[#68706A] truncate mt-0.5">
-                        {p.clubName}
-                        {p.signatureShot ? ` · ${p.signatureShot}` : ''}
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-mono-num font-semibold ${
-                          p.diff >= 0
-                            ? 'bg-[#DCE7DF] text-[#1D402E]'
-                            : 'bg-[#FBEAE5] text-[#B84A32]'
-                        }`}
-                      >
-                        {p.diff > 0 ? `+${p.diff}` : p.diff}
-                      </span>
-                      <div className="text-[11px] font-mono-num text-[#68706A] mt-0.5">
-                        {p.winners}W · {p.unforcedErrors}UE
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              activeClub ? (
-                <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-4 space-y-3 text-xs">
-                  <div className="text-[#525A54]">
-                    {t(
-                      'Belum ada statistik pukulan untuk pemain klub ini. Berikut daftar skuad resmi di SkorApp:',
-                      'No stroke stats recorded for this club yet. Official SkorApp squad roster:'
-                    )}
-                  </div>
-                  <div>
-                    <div className="font-semibold text-[#214232] mb-1.5">
-                      {t('Putra', 'Men')} ({activeClub.menRoster.length})
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {activeClub.menRoster.map((pl) => (
-                        <span
-                          key={pl}
-                          className="px-2.5 py-1 rounded-full bg-white border border-[#E5DFD3] text-[11px] text-[#1E2420]"
-                        >
-                          {pl}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-semibold text-[#9E532F] mb-1.5">
-                      {t('Putri', 'Women')} ({activeClub.womenRoster.length})
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {activeClub.womenRoster.map((pl) => (
-                        <span
-                          key={pl}
-                          className="px-2.5 py-1 rounded-full bg-white border border-[#E5DFD3] text-[11px] text-[#1E2420]"
-                        >
-                          {pl}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm text-[#68706A]">
-                  {t('Terisi setelah laga pertama dicatat.', 'Fills in once the first match is recorded.')}
-                </p>
-              )
+      <section>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-5">
+          <h2 className="font-display text-4xl">{t('Laga yang dicatat', 'Recorded matches')}</h2>
+          {activeClub && (
+            <button type="button" className={LINK} onClick={() => onOpenTeamScouting(activeClub.id, rivalOf(activeClub.id))}>
+              {t('Buka ruang studi klub', 'Open club study room')}
+            </button>
+          )}
+        </div>
+        {scopedMatches.length === 0 ? (
+          <p className="max-w-xl text-sand">
+            {activeClub
+              ? t(`Belum ada laga ${activeClub.name} yang dicatat.`, `No ${activeClub.name} match recorded yet.`)
+              : t('Belum ada laga yang dicatat.', 'No matches recorded yet.')}{' '}
+            {t(
+              'Catat laga lewat Input Skor, lalu statistiknya muncul di sini.',
+              'Record a match in the Scorer and its statistics appear here.'
             )}
+          </p>
+        ) : (
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {scopedMatches.map((m) => (
+              <MatchCard key={m.id} match={m} onOpen={() => onOpenMatchAnalysis(m.id)} />
+            ))}
           </div>
+        )}
+      </section>
 
-          {/* Coach Notes Summary */}
-          <div className="surface-warm rounded-2xl p-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <BookOpen className="w-5 h-5 text-[#214232] shrink-0" />
-              <div>
-                <div className="text-xs font-semibold text-[#1E2420]">
-                  {bookmarks.length}{' '}
-                  {t('catatan reli disimpan pelatih', 'rally notes bookmarked by coaches')}
-                </div>
-                <div className="text-xs text-[#68706A]">
-                  {t('Tandai poin dari halaman Catatan Laga', 'Bookmark points from Match Study')}
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                onOpenTeamScouting(activeClub?.id ?? teams[0].id, rivalOf(activeClub?.id ?? teams[0].id))
-              }
-              className="px-3.5 py-1.5 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold cursor-pointer shrink-0"
-            >
-              {t('Buka catatan', 'Open notes')}
+      {telemetry.hasPointData && (
+        <div className="grid lg:grid-cols-2 gap-x-12 gap-y-10">
+          <section>
+            <h2 className="font-display text-3xl mb-4">{t('Pukulan yang menghasilkan poin', 'Winning strokes')}</h2>
+            <ShotBars items={telemetry.topWinnerShots} bar="bg-win" />
+          </section>
+          <section>
+            <h2 className="font-display text-3xl mb-4">{t('Pukulan yang sering gagal', 'Strokes that miss')}</h2>
+            <ShotBars items={telemetry.topErrorShots} bar="bg-loss" />
+            <p className="mt-5 text-sand">
+              {t('Arah error', 'Where errors go')}:{' '}
+              {ERROR_DIRECTIONS.filter((d) => telemetry.errorDirs[d] > 0)
+                .sort((a, b) => telemetry.errorDirs[b] - telemetry.errorDirs[a])
+                .slice(0, 4)
+                .map((d) => `${formatErrorReason(d)} ${telemetry.errorDirs[d]}`)
+                .join(', ') || t('belum dicatat', 'not recorded')}
+              .
+            </p>
+          </section>
+        </div>
+      )}
+
+      {scopedSkorAppResults.length > 1 && (
+        <section>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-3">
+            <h2 className="font-display text-4xl">{t('Hasil resmi lainnya', 'More official results')}</h2>
+            <button type="button" onClick={onOpenStandings} className={LINK}>
+              {t('Semua hasil di Klasemen', 'All results in Standings')}
             </button>
           </div>
+          <OfficialResults results={scopedSkorAppResults.slice(1, 5)} />
+        </section>
+      )}
+
+      <div className="grid lg:grid-cols-12 gap-x-12 gap-y-12">
+        <section className="lg:col-span-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-3">
+            <h2 className="font-display text-3xl">{t('Klasemen Putra', 'Men’s standings')}</h2>
+            <button type="button" onClick={onOpenStandings} className={LINK}>
+              {t('Klasemen lengkap', 'Full standings')}
+            </button>
+          </div>
+          <ol className="divide-y divide-line border-t border-line">
+            {standings.map((row, idx) => (
+              <li key={row.team.id} className="py-2 flex items-center gap-4">
+                <span className="w-7 font-display text-3xl text-stone">{idx + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block font-semibold truncate">{row.team.name}</strong>
+                  <span className="text-sm text-stone">
+                    {t(`${row.wins} menang, ${row.losses} kalah`, `${row.wins} won, ${row.losses} lost`)}
+                  </span>
+                </span>
+                <span className="text-right">
+                  <strong className="font-display text-2xl">{row.leaguePoints}</strong>{' '}
+                  <span className="text-sm text-stone">{t('poin', 'pts')}</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label={t(`Pelajari ${row.team.name}`, `Study ${row.team.name}`)}
+                  onClick={() => onOpenTeamScouting(row.team.id, rivalOf(row.team.id))}
+                  className={LINK}
+                >
+                  {t('Pelajari', 'Study')}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="lg:col-span-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-3">
+            <h2 className="font-display text-3xl">
+              {activeClub ? t(`Pemain ${activeClub.name}`, `${activeClub.name} players`) : t('Pemain', 'Players')}
+            </h2>
+            <button type="button" onClick={onOpenPlayersData} className={LINK}>
+              {t('Semua pemain', 'All players')}
+            </button>
+          </div>
+          {scopedPlayers.length > 0 ? (
+            <ol className="divide-y divide-line border-t border-line">
+              {scopedPlayers.map((p) => (
+                <li key={`${p.name}-${p.clubId}`} className="py-2.5 flex items-center justify-between gap-4">
+                  <span className="min-w-0">
+                    <strong className="block font-semibold truncate">{p.name}</strong>
+                    <span className="block text-sm text-stone truncate">
+                      {[p.clubName, p.mvpCount > 0 && `${p.mvpCount}× MVP`].filter(Boolean).join(', ')}
+                    </span>
+                  </span>
+                  <span className="shrink-0 flex gap-4 text-right text-sm text-stone">
+                    <span><strong className="block font-display text-3xl text-win">{p.winners}</strong> winner</span>
+                    <span><strong className="block font-display text-3xl text-loss">{p.unforcedErrors}</strong> error</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : activeClub ? (
+            <div className="space-y-4 text-sand">
+              <p>
+                {t(
+                  'Belum ada statistik untuk pemain klub ini. Skuad resmi di SkorApp:',
+                  'No statistics for this club yet. The official squad on SkorApp:'
+                )}
+              </p>
+              <p><strong className="block text-ivory">{t('Putra', 'Men')}</strong>{activeClub.menRoster.join(', ')}</p>
+              <p><strong className="block text-ivory">{t('Putri', 'Women')}</strong>{activeClub.womenRoster.join(', ')}</p>
+            </div>
+          ) : (
+            <p className="text-sand">
+              {t('Terisi setelah laga pertama dicatat.', 'Fills in once the first match is recorded.')}
+            </p>
+          )}
+
+          <p className="mt-8 pt-4 border-t border-line text-sand">
+            {bookmarks.length > 0
+              ? t(`${bookmarks.length} reli ditandai pelatih.`, `${bookmarks.length} rallies marked by coaches.`)
+              : t('Belum ada reli yang ditandai. Tandai dari Catatan Laga.', 'No rallies marked yet. Mark them in Match Study.')}{' '}
+            {bookmarks.length > 0 && (
+              <button
+                type="button"
+                className={LINK}
+                onClick={() => {
+                  const club = activeClub?.id ?? teams[0].id;
+                  onOpenTeamScouting(club, rivalOf(club));
+                }}
+              >
+                {t('Buka catatan', 'Open notes')}
+              </button>
+            )}
+          </p>
         </section>
       </div>
     </div>
   );
 };
+
+function ShotBars({ items, bar }: { items: Array<{ shot: ShotType; count: number }>; bar: string }) {
+  return (
+    <ul className="space-y-3">
+      {items.map(({ shot, count }) => (
+        <li key={shot}>
+          <div className="flex items-baseline justify-between gap-4">
+            <span>{shot}</span>
+            <span className="font-display text-2xl">{count}</span>
+          </div>
+          <div className="mt-1 h-1.5 bg-line">
+            <div className={`h-full ${bar}`} style={{ width: `${(count / items[0].count) * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

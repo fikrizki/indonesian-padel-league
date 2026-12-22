@@ -21,9 +21,9 @@ export function ShareStats({ match, className }: { match: MatchRecord; className
 }
 
 const ACTION =
-  'inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-full text-sm font-semibold cursor-pointer transition-colors';
-const PRIMARY = `${ACTION} bg-[#214232] text-[#FAF8F4] hover:bg-[#183326]`;
-const PLAIN = `${ACTION} border border-[#DCD5C7] bg-white text-[#1E2420] hover:bg-[#F3EFE7]`;
+  'inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-md text-sm font-semibold cursor-pointer transition-colors';
+const PRIMARY = `${ACTION} bg-gold text-midnight hover:bg-gold-light`;
+const PLAIN = `${ACTION} border border-edge bg-night text-ivory hover:bg-line`;
 
 function Preview({ match, onClose }: { match: MatchRecord; onClose: () => void }) {
   const { t } = useLanguage();
@@ -52,26 +52,26 @@ function Preview({ match, onClose }: { match: MatchRecord; onClose: () => void }
         onClose();
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-auto w-[min(30rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] rounded-3xl bg-white p-0 text-left text-[#1E2420] backdrop:bg-black/45"
+      className="m-auto w-[min(30rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] rounded-3xl bg-night p-0 text-left text-ivory backdrop:bg-black/45"
     >
       <div className="p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-serif-display text-xl font-semibold">{t('Bagikan statistik', 'Share stats')}</h2>
+          <h2 className="font-display text-3xl">{t('Bagikan statistik', 'Share stats')}</h2>
           <button
             type="button"
             aria-label={t('Tutup', 'Close')}
             onClick={onClose}
-            className="grid place-items-center w-11 h-11 -mr-2 rounded-full hover:bg-[#F3EFE7] cursor-pointer"
+            className="grid place-items-center w-11 h-11 -mr-2 rounded-md hover:bg-line cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
         {failed ? (
-          <p role="alert" className="text-sm text-[#B84A32]">
+          <p role="alert" className="text-sm text-loss">
             {t('Gambar gagal dibuat. Tutup lalu coba lagi.', 'The picture could not be made. Close this and try again.')}
           </p>
         ) : (
-          <div className="mx-auto aspect-[4/5] max-h-[58dvh] rounded-lg overflow-hidden bg-[#10294a]">
+          <div className="mx-auto aspect-[4/5] max-h-[58dvh] rounded-lg overflow-hidden bg-midnight">
             {picture && (
               <img
                 src={picture.url}
@@ -100,7 +100,7 @@ function Preview({ match, onClose }: { match: MatchRecord; onClose: () => void }
           </div>
         )}
         {copied === 'no' && (
-          <p role="alert" className="text-sm text-center text-[#B84A32]">
+          <p role="alert" className="text-sm text-center text-loss">
             {t('Browser menolak menyalin. Pakai Unduh.', 'The browser refused to copy. Use Download.')}
           </p>
         )}

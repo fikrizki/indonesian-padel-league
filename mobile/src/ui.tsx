@@ -30,7 +30,7 @@ export const Icon = ({ name }: { name: keyof typeof PATHS }) => (
 export const Crest = ({ teamId, name }: { teamId: string; name?: string }) => {
   const team = teamById(teamId);
   return (
-    <span className="crest" style={{ background: team?.primaryColor ?? '#475569' }} aria-hidden="true">
+    <span className="crest" aria-hidden="true">
       {team?.monogram ?? (name ?? '?').slice(0, 2)}
     </span>
   );

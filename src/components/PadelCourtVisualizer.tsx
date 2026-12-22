@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { slotLine } from './SlotKey';
 import { Info, Play, RotateCcw, Target } from 'lucide-react';
 import type {
   CourtCoordinates,
@@ -131,11 +132,6 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
           }`}
         >
           <defs>
-            <linearGradient id="padelTurfHuman" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#244E3D" />
-              <stop offset="50%" stopColor="#2B5B47" />
-              <stop offset="100%" stopColor="#244E3D" />
-            </linearGradient>
             <marker
               id="arrowWinHuman"
               viewBox="0 0 10 10"
@@ -145,7 +141,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
               markerHeight="5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#86EFAC" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-win)" />
             </marker>
             <marker
               id="arrowErrHuman"
@@ -156,7 +152,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
               markerHeight="5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#F4A28C" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-loss)" />
             </marker>
           </defs>
 
@@ -166,9 +162,9 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             y="6"
             width="248"
             height="448"
-            rx="20"
-            fill="#1A3529"
-            stroke="#345646"
+            rx="6"
+            fill="var(--color-midnight)"
+            stroke="var(--color-line)"
             strokeWidth="1.5"
           />
 
@@ -176,7 +172,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             x="130"
             y="21"
             textAnchor="middle"
-            className="fill-[#D7E8DC] text-[8.5px] font-semibold tracking-wider"
+            className="fill-sand text-[12px] font-semibold"
           >
             {match.homeTeamName}
           </text>
@@ -184,7 +180,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             x="130"
             y="447"
             textAnchor="middle"
-            className="fill-[#D7E8DC] text-[8.5px] font-semibold tracking-wider"
+            className="fill-sand text-[12px] font-semibold"
           >
             {match.awayTeamName}
           </text>
@@ -195,8 +191,8 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             y={courtTop}
             width={courtW}
             height={courtH}
-            fill="url(#padelTurfHuman)"
-            stroke="#EAE6DD"
+            fill="var(--color-dusk)"
+            stroke="var(--color-ivory)"
             strokeWidth="1.8"
           />
 
@@ -204,14 +200,14 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
           <path
             d={`M ${courtLeft} ${courtTop + 80} L ${courtLeft} ${courtTop} L ${courtLeft + courtW} ${courtTop} L ${courtLeft + courtW} ${courtTop + 80}`}
             fill="none"
-            stroke="#93C5FD"
+            stroke="var(--color-gold-deep)"
             strokeWidth="4"
             strokeLinecap="square"
           />
           <path
             d={`M ${courtLeft} ${courtTop + courtH - 80} L ${courtLeft} ${courtTop + courtH} L ${courtLeft + courtW} ${courtTop + courtH} L ${courtLeft + courtW} ${courtTop + courtH - 80}`}
             fill="none"
-            stroke="#93C5FD"
+            stroke="var(--color-gold-deep)"
             strokeWidth="4"
             strokeLinecap="square"
           />
@@ -222,7 +218,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             y1={courtTop + 80}
             x2={courtLeft}
             y2={courtTop + courtH - 80}
-            stroke="#CBD5E1"
+            stroke="var(--color-edge)"
             strokeWidth="2.5"
             strokeDasharray="5 3"
           />
@@ -231,7 +227,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             y1={courtTop + 80}
             x2={courtLeft + courtW}
             y2={courtTop + courtH - 80}
-            stroke="#CBD5E1"
+            stroke="var(--color-edge)"
             strokeWidth="2.5"
             strokeDasharray="5 3"
           />
@@ -242,7 +238,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             y1={homeServiceY}
             x2={courtLeft + courtW}
             y2={homeServiceY}
-            stroke="#E5E7EB"
+            stroke="var(--color-stone)"
             strokeWidth="1.3"
             opacity="0.8"
           />
@@ -251,7 +247,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             y1={awayServiceY}
             x2={courtLeft + courtW}
             y2={awayServiceY}
-            stroke="#E5E7EB"
+            stroke="var(--color-stone)"
             strokeWidth="1.3"
             opacity="0.8"
           />
@@ -260,7 +256,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             y1={homeServiceY}
             x2={centerX}
             y2={awayServiceY}
-            stroke="#E5E7EB"
+            stroke="var(--color-stone)"
             strokeWidth="1.3"
             opacity="0.8"
           />
@@ -271,11 +267,11 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
             y1={netY}
             x2={courtLeft + courtW + 7}
             y2={netY}
-            stroke="#FAF8F4"
+            stroke="var(--color-ivory)"
             strokeWidth="3"
           />
-          <circle cx={courtLeft - 7} cy={netY} r="3" fill="#E5DFD3" />
-          <circle cx={courtLeft + courtW + 7} cy={netY} r="3" fill="#E5DFD3" />
+          <circle cx={courtLeft - 7} cy={netY} r="3" fill="var(--color-ivory)" />
+          <circle cx={courtLeft + courtW + 7} cy={netY} r="3" fill="var(--color-ivory)" />
 
           {/* Heatmap Mode ONLY when real coordinates exist */}
           {mode === 'HEATMAP' &&
@@ -291,16 +287,16 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                     width={cell.w - 4}
                     height={cell.h - 4}
                     rx="6"
-                    fill={winShare >= 50 ? '#86EFAC' : '#F4A28C'}
+                    fill={winShare >= 50 ? 'var(--color-win)' : 'var(--color-loss)'}
                     fillOpacity={0.14 + intensity * 0.4}
-                    stroke="#FFFFFF"
+                    stroke="var(--color-midnight)"
                     strokeOpacity="0.18"
                   />
                   <text
                     x={cell.x + cell.w / 2}
                     y={cell.y + cell.h / 2 - 3}
                     textAnchor="middle"
-                    className="fill-white font-mono-num text-[11.5px] font-semibold"
+                    className="fill-ivory font-num text-xs font-semibold"
                   >
                     {cell.count} {t('bola', 'balls')}
                   </text>
@@ -308,9 +304,9 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                     x={cell.x + cell.w / 2}
                     y={cell.y + cell.h / 2 + 11}
                     textAnchor="middle"
-                    className="fill-[#E2F1E8] text-[9px]"
+                    className="fill-sand text-xs"
                   >
-                    {cell.winners}W · {cell.errors}E
+                    {cell.winners}W, {cell.errors}E
                   </text>
                 </g>
               );
@@ -329,7 +325,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                     cy={pos.y}
                     r="16"
                     fill="none"
-                    stroke="#FDE68A"
+                    stroke="var(--color-gold-light)"
                     strokeWidth="2"
                   />
                 )}
@@ -337,16 +333,16 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                   cx={pos.x}
                   cy={pos.y}
                   r="11.5"
-                  fill={pl.color}
+                  fill={slotLine(slot).stroke}
                   fillOpacity="0.92"
-                  stroke="#FFFFFF"
+                  stroke="var(--color-midnight)"
                   strokeWidth="1.5"
                 />
                 <text
                   x={pos.x}
                   y={pos.y + 3.5}
                   textAnchor="middle"
-                  className="fill-white text-[8.5px] font-bold"
+                  className="fill-midnight text-[12px] font-bold"
                 >
                   {pl.shortName
                     .split(' ')
@@ -358,7 +354,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                   x={pos.x}
                   y={pos.y + 22}
                   textAnchor="middle"
-                  className="fill-[#E2F1E8] text-[7.5px] font-medium"
+                  className="fill-sand text-[12px] font-medium"
                 >
                   {pl.shortName}
                 </text>
@@ -391,7 +387,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                     y1={y1}
                     x2={x2}
                     y2={y2}
-                    stroke={isWin ? '#86EFAC' : '#F4A28C'}
+                    stroke={isWin ? 'var(--color-win)' : 'var(--color-loss)'}
                     strokeWidth={isSelected ? 2.6 : 1.5}
                     strokeDasharray={isWin ? undefined : '4 2.5'}
                     markerEnd={isWin ? 'url(#arrowWinHuman)' : 'url(#arrowErrHuman)'}
@@ -400,8 +396,8 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                     cx={x2}
                     cy={y2}
                     r={isSelected ? 5 : 3}
-                    fill={isWin ? '#86EFAC' : '#E87A5D'}
-                    stroke="#FFFFFF"
+                    fill={isWin ? 'var(--color-win)' : 'var(--color-loss)'}
+                    stroke="var(--color-midnight)"
                     strokeWidth={isSelected ? 1.6 : 0.8}
                   />
                 </g>
@@ -415,8 +411,8 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                 cx={mapX(selectedPoint.coords.fromX)}
                 cy={mapY(selectedPoint.coords.fromY)}
                 r="8"
-                fill={match.players[selectedPoint.actingSlot].color}
-                stroke="#FFFFFF"
+                fill={slotLine(selectedPoint.actingSlot).stroke}
+                stroke="var(--color-midnight)"
                 strokeWidth="2"
               />
               {replayStep !== 'ORIGIN' && (
@@ -425,7 +421,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                   y1={mapY(selectedPoint.coords.fromY)}
                   x2={mapX(selectedPoint.coords.toX)}
                   y2={mapY(selectedPoint.coords.toY)}
-                  stroke={selectedPoint.outcome === 'WINNER' ? '#86EFAC' : '#F4A28C'}
+                  stroke={selectedPoint.outcome === 'WINNER' ? 'var(--color-win)' : 'var(--color-loss)'}
                   strokeWidth="3"
                   strokeDasharray={selectedPoint.outcome === 'WINNER' ? undefined : '5 3'}
                   markerEnd={
@@ -441,15 +437,15 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                     cx={mapX(selectedPoint.coords.toX)}
                     cy={mapY(selectedPoint.coords.toY)}
                     r="11"
-                    fill={selectedPoint.outcome === 'WINNER' ? '#86EFAC' : '#F4A28C'}
+                    fill={selectedPoint.outcome === 'WINNER' ? 'var(--color-win)' : 'var(--color-loss)'}
                     fillOpacity="0.28"
                   />
                   <circle
                     cx={mapX(selectedPoint.coords.toX)}
                     cy={mapY(selectedPoint.coords.toY)}
                     r="5.5"
-                    fill={selectedPoint.outcome === 'WINNER' ? '#BBF7D0' : '#FBC4B5'}
-                    stroke="#FFFFFF"
+                    fill={selectedPoint.outcome === 'WINNER' ? 'var(--color-win)' : 'var(--color-loss)'}
+                    stroke="var(--color-midnight)"
                     strokeWidth="2"
                   />
                 </g>
@@ -465,7 +461,7 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                 y1={mapY(recorderCoords.fromY)}
                 x2={mapX(recorderCoords.toX)}
                 y2={mapY(recorderCoords.toY)}
-                stroke="#FDE68A"
+                stroke="var(--color-gold-light)"
                 strokeWidth="2.6"
                 markerEnd="url(#arrowWinHuman)"
               />
@@ -473,16 +469,16 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                 cx={mapX(recorderCoords.fromX)}
                 cy={mapY(recorderCoords.fromY)}
                 r="6"
-                fill="#93C5FD"
-                stroke="#FFFFFF"
+                fill="var(--color-gold-deep)"
+                stroke="var(--color-midnight)"
                 strokeWidth="2"
               />
               <circle
                 cx={mapX(recorderCoords.toX)}
                 cy={mapY(recorderCoords.toY)}
                 r="6"
-                fill="#86EFAC"
-                stroke="#FFFFFF"
+                fill="var(--color-win)"
+                stroke="var(--color-midnight)"
                 strokeWidth="2"
               />
             </g>
@@ -490,20 +486,20 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
         </svg>
 
         {/* Legend & Replay Controls */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#68706A] px-1">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-stone px-1">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#93C5FD] inline-block" />{' '}
+              <span className="w-2.5 h-2.5 rounded-full bg-gold-deep inline-block" />{' '}
               {t('Kaca 4m', '4m Glass')}
             </span>
             {hasPlottedCoordinates && (
               <>
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#4ADE80] inline-block" />{' '}
+                  <span className="w-2.5 h-2.5 rounded-full bg-win inline-block" />{' '}
                   {t('Winner', 'Winner')}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#E87A5D] inline-block" />{' '}
+                  <span className="w-2.5 h-2.5 rounded-full bg-loss inline-block" />{' '}
                   {t('Error', 'Error')}
                 </span>
               </>
@@ -518,14 +514,14 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
                 setTimeout(() => setReplayStep('FLIGHT'), 180);
                 setTimeout(() => setReplayStep('IMPACT'), 780);
               }}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#214232] text-white font-semibold text-xs hover:bg-[#183326] cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-gold text-midnight font-semibold text-xs hover:bg-gold-light cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" /> {t('Putar ulang', 'Replay')}
             </button>
           )}
 
           {mode === 'RECORDER' && (
-            <span className="inline-flex items-center gap-1 font-semibold text-[#214232]">
+            <span className="inline-flex items-center gap-1 font-semibold text-gold">
               <Target className="w-3.5 h-3.5" />
               {recorderClickStage === 'FROM' || !recorderCoords
                 ? t('1. Klik posisi memukul (opsional)', '1. Click hit position (optional)')
@@ -537,8 +533,8 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
 
       {/* Honest Data Availability Notice when source has no X/Y coordinates */}
       {mode !== 'RECORDER' && !hasPlottedCoordinates && (
-        <div className="mt-3 w-full bg-[#FDFBF6] border border-[#E5DEC9] rounded-2xl p-3 text-[11.5px] text-[#5C5749] flex items-start gap-2 leading-relaxed">
-          <Info className="w-4 h-4 text-[#8C7A4B] shrink-0 mt-0.5" />
+        <div className="mt-3 w-full bg-dusk border border-line rounded-2xl p-3 text-xs text-sand flex items-start gap-2 leading-relaxed">
+          <Info className="w-4 h-4 text-stone shrink-0 mt-0.5" />
           <span>
             {t(
               'Laga ini dicatat tanpa titik jatuh bola. Diagram menampilkan posisi keempat pemain di lapangan (lintasan bola hanya tampil bila diplot saat Input Skor).',
@@ -550,32 +546,34 @@ export const PadelCourtVisualizer: React.FC<PadelCourtVisualizerProps> = ({
 
       {/* Selected Point Context */}
       {selectedPoint && mode !== 'RECORDER' && (
-        <div className="mt-3 w-full bg-white border border-[#E6E0D4] rounded-2xl p-3.5 text-xs">
+        <div className="mt-3 w-full bg-night border border-line rounded-2xl p-3.5 text-xs">
           <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="font-semibold text-[#1E2420] flex items-center gap-1.5">
-              <Play className="w-3.5 h-3.5 text-[#214232]" />
-              #{selectedPoint.displayNumber} · {selectedPoint.timestamp}
+            <span className="font-semibold text-ivory flex items-center gap-1.5">
+              <Play className="w-3.5 h-3.5 text-gold" />
+              #{selectedPoint.displayNumber}, {selectedPoint.timestamp}
             </span>
             <span
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+              className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
                 selectedPoint.outcome === 'WINNER'
-                  ? 'bg-[#DCE7DF] text-[#1D402E]'
-                  : 'bg-[#FBEAE5] text-[#B84A32]'
+                  ? 'bg-win/12 text-win'
+                  : 'bg-loss/12 text-loss'
               }`}
             >
               {formatOutcome(selectedPoint.outcome)}
             </span>
           </div>
-          <div className="text-[#525A54]">
-            <strong className="text-[#1E2420]">
+          <div className="text-sand">
+            <strong className="text-ivory">
               {match.players[selectedPoint.actingSlot].name}
-            </strong>{' '}
-            · {selectedPoint.shotType}
-            {selectedPoint.errorDirection
-              ? ` · ${formatErrorReason(selectedPoint.errorDirection)}`
-              : ''}{' '}
-            · {selectedPoint.actingSide} → {selectedPoint.pointWinnerSide} · Set{' '}
-            {selectedPoint.setNumber} · Game {selectedPoint.gameNumber}
+            </strong>
+            {[
+              '',
+              selectedPoint.shotType,
+              selectedPoint.errorDirection && formatErrorReason(selectedPoint.errorDirection),
+              `${t('poin untuk', 'point to')} ${selectedPoint.pointWinnerSide === 'HOME' ? match.homeTeamName : match.awayTeamName}`,
+              `Set ${selectedPoint.setNumber}`,
+              `Game ${selectedPoint.gameNumber}`,
+            ].filter((part) => part !== undefined).join(', ')}
             {selectedPoint.rallyLength !== undefined
               ? ` (${selectedPoint.rallyLength} ${t('pukulan', 'shots')})`
               : ''}

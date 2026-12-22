@@ -6,8 +6,9 @@ const id = (text: string) => text;
 
 test('each home club gets its own court, and unknown clubs get none', () => {
   assert.equal(homeVenueOf('onic')?.name, 'Bandeja Padel Arena, Jakarta');
+  assert.equal(homeVenueOf('belio')?.name, 'Padel Cult, Tangerang Selatan');
   assert.equal(homeVenueOf('yasika')?.name, 'The Sphere, Bali');
-  for (const club of ['belio', 'rosiade', 'aas', 'asc', 'exodia', '']) assert.equal(homeVenueOf(club), undefined);
+  for (const club of ['rosiade', 'aas', 'asc', 'exodia', '']) assert.equal(homeVenueOf(club), undefined);
 });
 
 test('the hint tells a confirmed court from a likely one, and asks when none is known', () => {

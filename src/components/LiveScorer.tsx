@@ -49,11 +49,11 @@ type Panel = { kind: 'point'; slot: CourtSlot } | { kind: 'double' } | { kind: '
 type Entry = Omit<PointInput, 'serveAttempt' | 'elapsed'>;
 
 const BTN =
-  'inline-flex items-center justify-center gap-1.5 [&>svg]:shrink-0 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default';
-const SOFT = `${BTN} min-h-11 px-4 bg-[#F3EFE7] text-[#1E2420] hover:bg-[#E6E0D4]`;
-const SOLID = `${BTN} min-h-11 px-5 bg-[#214232] text-[#FAF8F4] hover:bg-[#183326]`;
+  'inline-flex items-center justify-center gap-1.5 [&>svg]:shrink-0 rounded-md text-sm font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default';
+const SOFT = `${BTN} min-h-11 px-4 bg-line text-ivory hover:bg-raise`;
+const SOLID = `${BTN} min-h-11 px-5 bg-gold text-midnight hover:bg-gold-light`;
 const LINK =
-  'inline-flex items-center gap-1.5 min-h-10 text-sm font-semibold text-[#214232] hover:underline cursor-pointer disabled:opacity-40';
+  'inline-flex items-center gap-1.5 min-h-11 text-sm font-semibold text-gold hover:underline cursor-pointer disabled:opacity-40';
 
 interface LiveScorerProps {
   match: MatchRecord;
@@ -126,10 +126,10 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onDiscard
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-serif-display text-lg sm:text-2xl font-semibold text-[#1E2420]">
+          <h1 className="font-display text-2xl sm:text-4xl text-ivory">
             {[match.round, match.fixture].filter(Boolean).join(', ')}
           </h1>
-          <p className="text-sm text-[#68706A]">
+          <p className="text-sm text-stone">
             {match.category}, {match.points.length} {t('poin', 'points')}
           </p>
         </div>
@@ -159,7 +159,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onDiscard
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <section className="relative lg:col-span-7 card-human rounded-3xl p-3 sm:p-5 space-y-3">
+        <section className="relative lg:col-span-7 panel rounded-3xl p-3 sm:p-5 space-y-3">
           <div inert={panel !== null} className="space-y-3">
             <Board match={match} pos={pos} server={ended ? null : server} />
 
@@ -184,10 +184,10 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onDiscard
                     server ? setPanel({ kind: 'point', slot }) : save(setServer(match, slot))
                   }
                 />
-                <p role="status" className="min-h-6 text-sm text-[#525A54]">
+                <p role="status" className="min-h-6 text-sm text-sand">
                   {last ? (
                     <>
-                      <strong className="text-[#1E2420]">{match.players[last.actingSlot].shortName}</strong>
+                      <strong className="text-ivory">{match.players[last.actingSlot].shortName}</strong>
                       {': '}
                       {describe(last)}
                     </>
@@ -207,7 +207,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onDiscard
                   </button>
                   <button
                     type="button"
-                    className={`${SOFT} min-h-13 px-2 ${attempt === 2 ? 'bg-[#FBEAE5] text-[#9E4731] hover:bg-[#F5D8CF]' : ''}`}
+                    className={`${SOFT} min-h-13 px-2 ${attempt === 2 ? 'bg-loss/12 text-loss hover:bg-loss/20' : ''}`}
                     disabled={!server}
                     onClick={() => (attempt === 1 ? setAttempt(2) : setPanel({ kind: 'double' }))}
                   >
@@ -283,7 +283,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onDiscard
           )}
           {panel?.kind === 'finish' && (
             <Sheet title={t('Akhiri laga sekarang?', 'End the match now?')} onClose={() => setPanel(null)}>
-              <p className="text-sm text-[#525A54]">
+              <p className="text-sm text-sand">
                 {t(
                   'Skor belum menentukan pemenang. Skor saat ini menjadi hasil akhir. Setelah itu Anda memilih untuk menyimpan atau membuangnya.',
                   'The score has not decided a winner yet. The current score becomes the final result. You then choose to save or discard it.'
@@ -313,17 +313,17 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({ match, onSave, onDiscard
           <LivePlayers match={match} setNumber={pos.sets.length} ended={ended} />
 
           {last && (
-            <section className="order-1 card-human rounded-3xl p-5">
-              <h2 className="font-serif-display font-semibold text-base mb-1">
+            <section className="order-1 panel rounded-3xl p-5">
+              <h2 className="font-display text-xl mb-1">
                 {t('Poin terakhir', 'Latest points')}
               </h2>
-              <ol className="divide-y divide-[#F0EBE1] text-sm">
+              <ol className="divide-y divide-line text-sm">
                 {match.points.slice(-5).reverse().map((p) => (
                   <li key={p.id} className="py-2 flex items-baseline justify-between gap-3">
                     <span>
                       <strong>{match.players[p.actingSlot].shortName}</strong> {describe(p)}
                     </span>
-                    <span className="shrink-0 text-[#68706A] font-mono-num text-xs">
+                    <span className="shrink-0 text-stone font-num text-xs">
                       {p.homeGamesBefore}–{p.awayGamesBefore}, {p.homePointScoreBefore}–{p.awayPointScoreBefore}
                     </span>
                   </li>
@@ -357,7 +357,7 @@ function Board({ match, pos, server }: { match: MatchRecord; pos: Position; serv
         {(['HOME', 'AWAY'] as const).map((side) => {
           const home = side === 'HOME';
           return (
-            <tr key={side} className="border-b border-[#F0EBE1] last:border-0">
+            <tr key={side} className="border-b border-line last:border-0">
               <th scope="row" className="py-2 pr-2 text-left align-middle font-normal">
                 <span className="flex items-center gap-2 text-sm sm:text-base font-semibold leading-tight">
                   {home ? match.homeTeamName : match.awayTeamName}
@@ -365,11 +365,11 @@ function Board({ match, pos, server }: { match: MatchRecord; pos: Position; serv
                     <i
                       role="img"
                       aria-label={t('sedang servis', 'serving')}
-                      className="shrink-0 w-3 h-3 rounded-full bg-[#DDEB4F] ring-1 ring-[#1E2420]"
+                      className="shrink-0 w-3 h-3 rounded-full bg-gold-light ring-1 ring-ivory"
                     />
                   )}
                 </span>
-                <span className="block text-xs text-[#68706A]">
+                <span className="block text-xs text-stone">
                   {slotsOf(side).map((s) => match.players[s].shortName).join(' / ')}
                 </span>
               </th>
@@ -380,8 +380,8 @@ function Board({ match, pos, server }: { match: MatchRecord; pos: Position; serv
                 return (
                   <td
                     key={i}
-                    className={`w-9 sm:w-11 text-center font-serif-display text-2xl ${
-                      live || mine > theirs ? 'text-[#1E2420] font-semibold' : 'text-[#88908A]'
+                    className={`w-9 sm:w-11 text-center font-display text-4xl ${
+                      live || mine > theirs ? 'text-ivory font-semibold' : 'text-stone'
                     }`}
                   >
                     {mine}
@@ -390,7 +390,7 @@ function Board({ match, pos, server }: { match: MatchRecord; pos: Position; serv
                 );
               })}
               {!pos.finished && (
-                <td className="w-16 sm:w-20 text-center font-serif-display text-3xl sm:text-4xl font-semibold text-[#214232]">
+                <td className="w-16 sm:w-20 text-center font-display text-5xl sm:text-6xl text-gold">
                   {home ? points.home : points.away}
                 </td>
               )}
@@ -448,7 +448,7 @@ function Court({
     <div
       role="group"
       aria-label={t('Lapangan', 'Court')}
-      className="relative grid grid-cols-2 grid-rows-2 h-[clamp(300px,calc(100dvh-480px),560px)] rounded-lg overflow-hidden bg-[#2B5B47] text-white select-none"
+      className="relative grid grid-cols-2 grid-rows-2 h-[clamp(300px,calc(100dvh-480px),560px)] rounded-lg overflow-hidden bg-dusk border border-stone text-ivory select-none"
     >
       <svg
         viewBox="0 0 100 200"
@@ -456,7 +456,7 @@ function Court({
         aria-hidden="true"
         className="absolute inset-0 w-full h-full pointer-events-none"
         fill="none"
-        stroke="#fff"
+        stroke="var(--color-stone)"
         strokeWidth="2"
       >
         <path vectorEffect="non-scaling-stroke" d="M0 30.5H100M0 169.5H100M50 27.5V172.5" />
@@ -465,20 +465,20 @@ function Court({
         <>
           <i
             aria-hidden="true"
-            className={`absolute w-1/2 h-[34.75%] bg-white/15 pointer-events-none ${
+            className={`absolute w-1/2 h-[34.75%] bg-gold/20 pointer-events-none ${
               servesNear ? 'top-[15.25%]' : 'bottom-[15.25%]'
             } ${ballRight ? 'left-0' : 'right-0'}`}
           />
           <i
             aria-hidden="true"
-            className="absolute w-5 h-5 -ml-2.5 rounded-full bg-[#DDEB4F] pointer-events-none transition-[left,top] duration-200 motion-reduce:transition-none"
+            className="absolute w-5 h-5 -ml-2.5 rounded-full bg-gold-light pointer-events-none transition-[left,top] duration-200 motion-reduce:transition-none"
             style={{ top: servesNear ? 'calc(100% - 30px)' : 10, left: ballRight ? '58%' : '42%' }}
           />
         </>
       )}
-      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-10 h-1 bg-[#1E2420] grid place-items-center pointer-events-none">
+      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-10 h-1 bg-ivory grid place-items-center pointer-events-none">
         {note && (
-          <span role="status" className="px-4 py-1 rounded-md bg-[#DDEB4F] text-[#1E2420] text-sm font-bold">
+          <span role="status" className="px-4 py-1 rounded-md bg-gold-light text-midnight text-sm font-bold">
             {note}
           </span>
         )}
@@ -491,12 +491,12 @@ function Court({
             type="button"
             disabled={!server && !choices.includes(slot)}
             onClick={() => onTap(slot)}
-            className={`relative min-w-0 px-2 ${sideOf(slot) === near ? 'pb-10' : 'pt-10'} flex flex-col items-center justify-center leading-tight cursor-pointer hover:bg-white/10 active:bg-white/25 disabled:opacity-40 disabled:cursor-default focus-visible:outline-3 focus-visible:-outline-offset-6 focus-visible:outline-[#DDEB4F]`}
+            className={`relative min-w-0 px-2 ${sideOf(slot) === near ? 'pb-10' : 'pt-10'} flex flex-col items-center justify-center leading-tight cursor-pointer hover:bg-ivory/5 active:bg-ivory/15 disabled:opacity-40 disabled:cursor-default focus-visible:outline-3 focus-visible:-outline-offset-6 focus-visible:outline-gold-light`}
           >
-            <b className="max-w-full truncate text-2xl sm:text-3xl font-bold">{given}</b>
+            <b className="max-w-full truncate font-display text-4xl sm:text-5xl">{given}</b>
             {rest.length > 0 && <span className="max-w-full truncate text-base">{rest.join(' ')}</span>}
             {slot === server && (
-              <em className="mt-1 not-italic text-sm font-semibold text-[#DDEB4F]">
+              <em className="mt-1 not-italic text-sm font-semibold text-gold-light">
                 {attempt === 2 ? t('servis kedua', 'second serve') : t('servis', 'serving')}
               </em>
             )}
@@ -533,15 +533,15 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
         role="dialog"
         aria-label={title}
         tabIndex={-1}
-        className="fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 outline-none lg:absolute lg:inset-0 lg:z-20 lg:max-h-none lg:rounded-3xl lg:p-6"
+        className="fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-night p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 outline-none lg:absolute lg:inset-0 lg:z-20 lg:max-h-none lg:rounded-3xl lg:p-6"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">{title}</h2>
+          <h2 className="font-display text-3xl text-ivory">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('Tutup', 'Close')}
-            className="grid place-items-center w-11 h-11 -mr-2 rounded-full hover:bg-[#F3EFE7] cursor-pointer"
+            className="grid place-items-center w-11 h-11 -mr-2 rounded-md hover:bg-line cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -563,7 +563,7 @@ function Choices<T extends string>({
 }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-medium text-[#525A54]">{label}</legend>
+      <legend className="mb-1.5 text-sm font-medium text-sand">{label}</legend>
       <div className="flex flex-wrap gap-1.5">
         {options.map(([key, text]) => (
           <button
@@ -571,10 +571,10 @@ function Choices<T extends string>({
             type="button"
             aria-pressed={value === key}
             onClick={() => onChange(value === key ? undefined : key)}
-            className={`min-h-10 px-3 rounded-lg border text-sm font-medium cursor-pointer ${
+            className={`min-h-11 px-3 rounded-lg border text-sm font-medium cursor-pointer ${
               value === key
-                ? 'bg-[#1E2420] border-[#1E2420] text-white'
-                : 'bg-white border-[#DCD5C7] text-[#1E2420] hover:bg-[#FAF8F4]'
+                ? 'bg-ivory border-ivory text-midnight'
+                : 'bg-night border-edge text-ivory hover:bg-line'
             }`}
           >
             {text}
@@ -615,10 +615,10 @@ function PointForm({
   };
 
   const outcomes: Array<[PointOutcome, string, string]> = [
-    ['WINNER', 'Winner', 'bg-[#216E4E]'],
-    ['UNFORCED_ERROR', t('Error sendiri', 'Unforced'), 'bg-[#B84A32]'],
-    ['FORCED_ERROR', t('Error dipaksa', 'Forced'), 'bg-[#2B6CB0]'],
-    ['RULE_FAULT', t('Pelanggaran', 'Fault'), 'bg-[#6B4683]'],
+    ['WINNER', 'Winner', 'bg-win'],
+    ['UNFORCED_ERROR', t('Error sendiri', 'Unforced'), 'bg-loss'],
+    ['FORCED_ERROR', t('Error dipaksa', 'Forced'), 'bg-gold'],
+    ['RULE_FAULT', t('Pelanggaran', 'Fault'), 'bg-gold'],
   ];
 
   return (
@@ -631,7 +631,7 @@ function PointForm({
             aria-pressed={outcome === key}
             onClick={() => setOutcome(key)}
             className={`min-h-12 px-2 rounded-xl text-sm font-semibold cursor-pointer ${
-              outcome === key ? `${color} text-white` : 'bg-[#F3EFE7] text-[#1E2420] hover:bg-[#E6E0D4]'
+              outcome === key ? `${color} text-midnight` : 'bg-line text-ivory hover:bg-raise'
             }`}
           >
             {text}
@@ -674,7 +674,7 @@ function PointForm({
           : t('Tambah detail: servis, area, arah bola', 'Add details: serve, zone, ball path')}
       </button>
       {showDetails && (
-        <div className="grid sm:grid-cols-2 gap-5 rounded-2xl bg-[#FAF8F4] border border-[#EAE4D9] p-4">
+        <div className="grid sm:grid-cols-2 gap-5 rounded-2xl bg-dusk border border-line p-4">
           <div className="space-y-4">
             <Choices<CourtTacticalZone>
               label={t('Area pukul', 'Court zone')}
@@ -732,7 +732,7 @@ function PointForm({
               <button
                 key={e}
                 type="button"
-                className="min-h-12 px-3 rounded-xl bg-[#6B4683] text-white text-sm font-semibold hover:bg-[#583A6C] cursor-pointer"
+                className="min-h-12 px-3 rounded-xl bg-raise text-ivory text-sm font-semibold hover:bg-line active:bg-gold active:text-midnight cursor-pointer"
                 onClick={() => submit({ shot: 'Serve Fault / Technical', error: e })}
               >
                 {formatErrorReason(e)}
@@ -758,7 +758,7 @@ function PointForm({
                     forcedBy: outcome === 'FORCED_ERROR' ? forcedBy : undefined,
                   })
                 }
-                className="min-h-14 px-1.5 rounded-xl bg-[#214232] text-white text-sm font-semibold leading-tight hover:bg-[#183326] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+                className="min-h-14 px-1.5 rounded-xl bg-raise text-ivory text-sm font-semibold leading-tight enabled:hover:bg-line enabled:active:bg-gold enabled:active:text-midnight disabled:opacity-40 cursor-pointer disabled:cursor-default"
               >
                 {shot}
               </button>
@@ -776,10 +776,10 @@ function PointForm({
 }
 
 function Counter({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
-  const step = 'grid place-items-center w-10 h-10 rounded-lg border border-[#DCD5C7] bg-white text-lg font-semibold cursor-pointer disabled:opacity-40';
+  const step = 'grid place-items-center w-10 h-10 rounded-lg border border-edge bg-night text-lg font-semibold cursor-pointer disabled:opacity-40';
   return (
     <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="font-medium text-[#525A54]">{label}</span>
+      <span className="font-medium text-sand">{label}</span>
       <span className="flex items-center gap-2">
         <button type="button" className={step} aria-label={`${label} −1`} disabled={value === 0} onClick={() => onChange(value - 1)}>−</button>
         <output className="w-7 text-center font-semibold tabular-nums">{value || '–'}</output>
@@ -803,12 +803,12 @@ function Finished({
   const [asking, setAsking] = useState(false);
   const won = setsWon(pos.sets);
   const winner = won.home > won.away ? match.homeTeamName : match.awayTeamName;
-  const light = `${BTN} min-h-11 px-5 bg-white text-[#1E2420] hover:bg-[#F3EFE7]`;
-  const outline = `${BTN} min-h-11 px-5 border border-white/50 hover:bg-white/10`;
+  const light = `${BTN} min-h-11 px-5 bg-midnight text-ivory hover:bg-line`;
+  const outline = `${BTN} min-h-11 px-5 border border-midnight hover:bg-gold-light`;
   const count = match.points.length;
   return (
-    <div className="rounded-2xl bg-[#214232] text-[#FAF8F4] px-5 py-10 text-center space-y-5">
-      <h2 className="font-serif-display text-2xl sm:text-3xl font-semibold">
+    <div className="rounded-2xl bg-gold text-midnight px-5 py-10 text-center space-y-5">
+      <h2 className="font-display text-4xl sm:text-5xl">
         {pos.finished ? t(`${winner} menang`, `${winner} win`) : t('Laga diakhiri', 'Match ended')}
       </h2>
       {!match.undecided ? (
@@ -830,7 +830,7 @@ function Finished({
             )}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" className={`${BTN} min-h-11 px-5 bg-[#B84A32] text-white hover:bg-[#9E3D28]`} onClick={onDiscard}>
+            <button type="button" className={`${BTN} min-h-11 px-5 bg-midnight text-loss hover:bg-line`} onClick={onDiscard}>
               <Trash2 className="w-4 h-4" />
               {t('Ya, buang', 'Yes, discard')}
             </button>
@@ -854,7 +854,7 @@ function Finished({
               {t('Buang', 'Discard')}
             </button>
           </div>
-          <button type="button" className="inline-flex items-center gap-1.5 min-h-10 text-sm font-semibold hover:underline cursor-pointer" onClick={onUndo}>
+          <button type="button" className="inline-flex items-center gap-1.5 min-h-11 text-sm font-semibold hover:underline cursor-pointer" onClick={onUndo}>
             <RotateCcw className="w-4 h-4" />
             {pos.finished ? t('Batalkan poin terakhir', 'Undo last point') : t('Lanjut mencatat', 'Keep scoring')}
           </button>
@@ -882,10 +882,10 @@ function VideoCard({
   }, [file]);
 
   return (
-    <section className="card-human rounded-3xl p-5 space-y-3">
+    <section className="panel rounded-3xl p-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-serif-display font-semibold text-base flex items-center gap-2">
-          <Tv className="w-4 h-4 text-[#B84A32]" />
+        <h2 className="font-display text-xl flex items-center gap-2">
+          <Tv className="w-4 h-4 text-stone" />
           {t('Video (opsional)', 'Video (optional)')}
         </h2>
         <label className={`${SOFT} focus-within:outline-2`}>
@@ -921,7 +921,7 @@ function VideoCard({
           </a>
         </>
       ) : (
-        <p className="text-sm text-[#68706A] flex gap-2">
+        <p className="text-sm text-stone flex gap-2">
           <Film className="w-4 h-4 shrink-0 mt-0.5" />
           {t(
             'Tempel tautan YouTube atau pilih file untuk menonton sambil mencatat.',
@@ -938,7 +938,7 @@ function VideoCard({
         }}
       >
         <div className="relative flex-1 min-w-0">
-          <Link2 className="w-4 h-4 text-[#68706A] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Link2 className="w-4 h-4 text-stone absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             inputMode="url"
@@ -946,7 +946,7 @@ function VideoCard({
             onChange={(e) => setDraft(e.target.value)}
             aria-label={t('Tautan YouTube', 'YouTube link')}
             placeholder={t('Tautan YouTube', 'YouTube link')}
-            className="w-full min-h-11 bg-[#FAF8F4] border border-[#DCD5C7] rounded-xl pl-9 pr-3 text-base sm:text-sm"
+            className="w-full min-h-11 bg-dusk border border-edge rounded-xl pl-9 pr-3 text-base sm:text-sm"
           />
         </div>
         <button type="submit" className={SOLID} disabled={invalid || draft.trim() === (match.videoUrl ?? '')}>
@@ -954,7 +954,7 @@ function VideoCard({
         </button>
       </form>
       {invalid && (
-        <p className="text-sm text-[#9A6B19] flex gap-1.5">
+        <p className="text-sm text-gold flex gap-1.5">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           {t('Gunakan tautan dari youtube.com atau youtu.be.', 'Use a link from youtube.com or youtu.be.')}
         </p>
@@ -986,13 +986,13 @@ function RefereeCard({
   };
 
   return (
-    <section className="card-human rounded-3xl p-5 space-y-3">
-      <h2 className="font-serif-display font-semibold text-base">
+    <section className="panel rounded-3xl p-5 space-y-3">
+      <h2 className="font-display text-xl">
         {t('Catatan wasit', 'Referee notes')}
       </h2>
       {(['HOME', 'AWAY'] as const).map((side) => (
         <div key={side} className="space-y-1.5">
-          <div className="text-sm text-[#525A54]">
+          <div className="text-sm text-sand">
             {side === 'HOME' ? match.homeTeamName : match.awayTeamName}
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -1006,11 +1006,11 @@ function RefereeCard({
         </div>
       ))}
       {match.incidents && match.incidents.length > 0 && (
-        <ul className="divide-y divide-[#F0EBE1] text-sm">
+        <ul className="divide-y divide-line text-sm">
           {match.incidents.map((inc) => (
             <li key={inc.id} className="py-2 flex justify-between gap-3">
               <span>{inc.description}</span>
-              <span className="shrink-0 text-[#68706A]">Set {inc.setNumber}, game {inc.gameNumber}</span>
+              <span className="shrink-0 text-stone">Set {inc.setNumber}, game {inc.gameNumber}</span>
             </li>
           ))}
         </ul>

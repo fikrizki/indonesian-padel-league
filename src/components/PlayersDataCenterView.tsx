@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Info, RotateCcw, Search, Star, Upload } from 'lucide-react';
+import { Download, RotateCcw, Search, Upload } from 'lucide-react';
 import type { ClubTeam, MatchRecord } from '../types/padel';
 import { computeLeaguePlayerLeaderboard } from '../utils/analyticsEngine';
 import { isMatchRecord } from '../data/matchStore';
@@ -52,7 +52,7 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
     const blob = new Blob([payload], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `indonesian-padel-league-2026-dataset.json`;
+    a.download = `midnightstats-ipl-2026.json`;
     a.click();
   };
 
@@ -107,7 +107,7 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
     const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `ipl-2026-all-recorded-points.csv`;
+    a.download = `midnightstats-ipl-2026-points.csv`;
     a.click();
   };
 
@@ -144,34 +144,29 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
   };
 
   return (
-    <div className="space-y-8">
-      {/* Player Individual Notebook */}
-      <section className="card-human rounded-3xl p-6 sm:p-7">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+    <div className="space-y-14">
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 mb-6">
           <div>
-            <h1 className="font-serif-display text-2xl font-semibold text-[#1E2420]">
+            <h1 className="font-display text-6xl sm:text-8xl">{t('Pemain', 'Players')}</h1>
+            <p className="mt-3 max-w-xl text-sand">
               {t(
-                `Statistik pukulan pemain tercatat (${leaderboard.length})`,
-                `Recorded player stroke statistics (${leaderboard.length})`
-              )}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#68706A] mt-0.5">
-              {t(
-                'Hanya memuat pemain dari laga yang dicatat poin per poin (tanpa estimasi untuk pemain yang belum direkam).',
-                'Only players from matches scored point by point (no estimates for unrecorded players).'
+                'Winner dan error tiap pemain, dihitung dari laga yang dicatat poin per poin.',
+                'Every player’s winners and errors, counted from matches recorded point by point.'
               )}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#68706A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full">
+            <div className="relative max-sm:w-full sm:w-72">
+              <Search className="w-3.5 h-3.5 text-stone absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
+                type="search"
+                aria-label={t('Cari pemain atau klub', 'Search player or club')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('Cari pemain atau klub...', 'Search player or club...')}
-                className="bg-[#FAF8F4] border border-[#DCD5C7] rounded-full pl-9 pr-4 py-2 font-medium text-[#1E2420]"
+                placeholder={t('Cari pemain atau klub', 'Search player or club')}
+                className="w-full min-h-11 bg-night border border-edge rounded-md pl-9 pr-4 py-2 font-medium text-ivory"
               />
             </div>
 
@@ -179,7 +174,7 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
               aria-label={t('Filter klub', 'Filter by club')}
               value={clubFilter}
               onChange={(e) => setClubFilter(e.target.value)}
-              className="bg-[#FAF8F4] border border-[#DCD5C7] rounded-full px-4 py-2 font-semibold text-[#1E2420]"
+              className="max-sm:w-full min-h-11 bg-night border border-edge rounded-md px-3 py-2 text-ivory"
             >
               <option value="ALL">{t('Semua klub peserta', 'All clubs')}</option>
               {teams.map((tm) => (
@@ -192,11 +187,10 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
         </div>
 
         {filteredPlayers.length === 0 ? (
-          <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-6 space-y-4 text-xs">
-            <div className="flex items-start gap-2.5 text-[#525A54]">
-              <Info className="w-4 h-4 text-[#8C7A4B] shrink-0 mt-0.5" />
+          <div className="border-t border-line pt-5 space-y-4">
+            <div className="text-sand">
               <div>
-                <strong className="text-[#1E2420] block mb-0.5">
+                <strong className="text-ivory block mb-0.5">
                   {t(
                     'Belum ada statistik pukulan untuk filter ini',
                     'No stroke statistics recorded for this filter yet'
@@ -210,100 +204,84 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
             </div>
 
             {selectedClubObj && (
-              <div className="pt-3 border-t border-[#E5DFD3] space-y-2.5">
-                <div className="font-semibold text-[#1E2420]">
+              <div className="pt-3 border-t border-line space-y-2.5">
+                <div className="font-semibold text-ivory">
                   {t(
                     `Daftar skuad resmi ${selectedClubObj.name} di SkorApp:`,
                     `Official SkorApp squad roster for ${selectedClubObj.name}:`
                   )}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {[...selectedClubObj.menRoster, ...selectedClubObj.womenRoster].map((pl) => (
-                    <span
-                      key={pl}
-                      className="px-3 py-1 rounded-full bg-white border border-[#E5DFD3] text-[#1E2420] font-medium"
-                    >
-                      {pl}
-                    </span>
-                  ))}
-                </div>
+                <p className="text-sand">
+                  {[...selectedClubObj.menRoster, ...selectedClubObj.womenRoster].join(', ')}
+                </p>
               </div>
             )}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E8E2D8] text-[#68706A] font-semibold">
-                  <th className="py-3 px-3 text-center w-10">#</th>
-                  <th className="py-3 px-4">{t('Pemain & posisi tercatat', 'Player & logged slot')}</th>
-                  <th className="py-3 px-3">{t('Klub', 'Club')}</th>
-                  <th className="py-3 px-3 text-center">{t('Laga', 'Matches')}</th>
-                  <th className="py-3 px-3 text-center">MVP</th>
-                  <th className="py-3 px-3 text-center">{t('Winner', 'Winners')}</th>
-                  <th className="py-3 px-3 text-center">{t('Salah sendiri', 'Unforced err')}</th>
-                  <th className="py-3 px-3 text-center">{t('Selisih', 'Net diff')}</th>
-                  <th className="py-3 px-3">{t('Winner terbanyak', 'Top winner shot')}</th>
-                  <th className="py-3 px-3">{t('Arah error tersering', 'Common miss')}</th>
+                <tr className="border-b border-line text-sm text-stone">
+                  <th scope="col" className="py-3 px-1 sm:px-3 text-center w-8 sm:w-10 font-normal">#</th>
+                  <th scope="col" className="py-3 px-2 sm:px-4 font-normal">{t('Pemain & posisi tercatat', 'Player & logged slot')}</th>
+                  <th scope="col" className="hidden md:table-cell py-3 px-3 font-normal">{t('Klub', 'Club')}</th>
+                  <th scope="col" className="hidden md:table-cell py-3 px-3 text-center font-normal">{t('Laga', 'Matches')}</th>
+                  <th scope="col" className="hidden md:table-cell py-3 px-3 text-center font-normal">MVP</th>
+                  <th scope="col" className="py-3 px-3 text-center font-normal">{t('Winner', 'Winners')}</th>
+                  <th scope="col" className="py-3 px-3 text-center font-normal">{t('Salah sendiri', 'Unforced err')}</th>
+                  <th scope="col" className="hidden sm:table-cell py-3 px-3 text-center font-normal">{t('Selisih', 'Net diff')}</th>
+                  <th scope="col" className="hidden lg:table-cell py-3 px-3 font-normal">{t('Winner terbanyak', 'Top winner shot')}</th>
+                  <th scope="col" className="hidden lg:table-cell py-3 px-3 font-normal">{t('Arah error tersering', 'Common miss')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0EBE1]">
+              <tbody className="divide-y divide-line">
                 {filteredPlayers.map((p, idx) => (
-                  <tr key={`${p.name}-${p.clubId}`} className="hover:bg-[#FAF8F4]">
-                    <td className="py-3.5 px-3 text-center font-serif-display text-sm font-semibold">
+                  <tr key={`${p.name}-${p.clubId}`} className="hover:bg-line">
+                    <td className="py-3.5 px-1 sm:px-3 text-center font-display text-3xl text-stone">
                       {idx + 1}
                     </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-sm text-[#1E2420]">{p.name}</div>
-                      <div className="text-xs text-[#68706A]">{p.courtSideLabel}</div>
+                    <td className="py-3.5 px-2 sm:px-4">
+                      <div className="font-semibold text-lg text-ivory">{p.name}</div>
+                      <div className="text-xs text-stone">{p.courtSideLabel.endsWith('LEFT') ? t('kiri', 'left') : t('kanan', 'right')}<span className="md:hidden">, {p.clubName}</span></div>
                     </td>
-                    <td className="py-3.5 px-3 text-[#3E4640] font-medium">{p.clubName}</td>
-                    <td className="py-3.5 px-3 text-center font-mono-num">{p.matchesPlayed}</td>
-                    <td className="py-3.5 px-3 text-center">
+                    <td className="hidden md:table-cell py-3.5 px-3 text-sand font-medium">{p.clubName}</td>
+                    <td className="hidden md:table-cell py-3.5 px-3 text-center font-num">{p.matchesPlayed}</td>
+                    <td className="hidden md:table-cell py-3.5 px-3 text-center">
                       {p.mvpCount > 0 ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDF4E3] text-[#9A6B19] text-xs font-semibold">
-                          <Star className="w-3 h-3 fill-[#C98A2C] text-[#C98A2C]" />
-                          {p.mvpCount}×
-                        </span>
+                        <span className="font-display text-2xl text-gold">{p.mvpCount}</span>
                       ) : (
-                        <span className="text-[#9A9F9B]">—</span>
+                        <span className="text-stone">0</span>
                       )}
                     </td>
-                    <td className="py-3.5 px-3 text-center font-mono-num text-[#216E4E] font-semibold">
+                    <td className="py-3.5 px-3 text-center font-display text-4xl text-win">
                       {p.winners}
                     </td>
-                    <td className="py-3.5 px-3 text-center font-mono-num text-[#B84A32] font-semibold">
+                    <td className="py-3.5 px-3 text-center font-display text-4xl text-loss">
                       {p.unforcedErrors}
                     </td>
-                    <td className="py-3.5 px-3 text-center font-mono-num">
+                    <td className="hidden sm:table-cell py-3.5 px-3 text-center font-num">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full font-semibold ${
-                          p.diff > 0
-                            ? 'bg-[#DCE7DF] text-[#1D402E]'
-                            : p.diff < 0
-                              ? 'bg-[#FBEAE5] text-[#B84A32]'
-                              : 'bg-[#EFEAE0] text-[#525A54]'
-                        }`}
+                        className="font-display text-2xl text-ivory"
                       >
                         {p.diff > 0 ? `+${p.diff}` : p.diff}
                       </span>
                     </td>
-                    <td className="py-3.5 px-3">
+                    <td className="hidden lg:table-cell py-3.5 px-3">
                       {p.signatureShot ? (
-                        <span className="px-2.5 py-1 rounded-full bg-[#EFF5F1] text-[#214232] text-xs font-medium">
+                        <span className="text-sand">
                           {p.signatureShot} ({p.signatureShotCount})
                         </span>
                       ) : (
-                        <span className="text-[#9A9F9B]">—</span>
+                        <span className="text-stone">-</span>
                       )}
                     </td>
-                    <td className="py-3.5 px-3">
+                    <td className="hidden lg:table-cell py-3.5 px-3">
                       {p.mostCommonErrorDir ? (
-                        <span className="px-2.5 py-1 rounded-full bg-[#FAF2EE] text-[#9E4731] text-xs font-medium">
+                        <span className="text-sand">
                           {formatErrorReason(p.mostCommonErrorDir)}
                         </span>
                       ) : (
-                        <span className="text-[#9A9F9B]">—</span>
+                        <span className="text-stone">-</span>
                       )}
                     </td>
                   </tr>
@@ -315,20 +293,20 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
       </section>
 
       {/* Open Data & Backup Shelf */}
-      <section className="surface-warm rounded-3xl p-6 sm:p-8">
+      <section className="panel-plain rounded-3xl p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="max-w-xl">
-            <h2 className="font-serif-display text-xl font-semibold text-[#1E2420]">
+            <h2 className="font-display text-3xl text-ivory">
               {t('Berbagi & cadangkan data pertandingan', 'Share & back up match data')}
             </h2>
-            <p className="text-xs sm:text-sm text-[#5B635D] mt-1 leading-relaxed">
+            <p className="text-xs sm:text-sm text-sand mt-1 leading-relaxed">
               {t(
                 'Staf analis setiap klub dapat mengunduh seluruh tabel poin tercatat ke Excel/CSV atau memuat file rekaman JSON resmi antar perangkat.',
                 'Club analysts can export all recorded points to CSV/Excel or import verified JSON match files across devices.'
               )}
             </p>
             {importFeedback && (
-              <div className="mt-3 px-3.5 py-2 rounded-xl bg-white border border-[#DCD5C7] text-[#1E2420] text-xs font-semibold inline-block">
+              <div className="mt-3 px-3.5 py-2 rounded-xl bg-night border border-edge text-ivory text-xs font-semibold inline-block">
                 {importFeedback}
               </div>
             )}
@@ -338,7 +316,7 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
             <button
               type="button"
               onClick={handleExportAllPointsCsv}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#214232] text-[#FAF8F4] text-xs font-semibold hover:bg-[#183326] cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-11 px-4 focus-within:outline-2 focus-within:outline-gold-light rounded-md bg-gold text-midnight text-xs font-semibold hover:bg-gold-light cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{t('Unduh semua poin (.CSV)', 'Download all points (.CSV)')}</span>
@@ -347,27 +325,27 @@ export const PlayersDataCenterView: React.FC<PlayersDataCenterViewProps> = ({
             <button
               type="button"
               onClick={handleExportFullLeagueJson}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-[#DCD5C7] hover:bg-[#FAF8F4] text-[#1E2420] text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-11 px-4 focus-within:outline-2 focus-within:outline-gold-light rounded-md bg-night border border-edge hover:bg-line text-ivory text-xs font-semibold cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{t('Cadangkan (.JSON)', 'Backup (.JSON)')}</span>
             </button>
 
-            <label className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-[#DCD5C7] hover:bg-[#FAF8F4] text-[#1E2420] text-xs font-semibold cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 min-h-11 px-4 focus-within:outline-2 focus-within:outline-gold-light rounded-md bg-night border border-edge hover:bg-line text-ivory text-xs font-semibold cursor-pointer">
               <Upload className="w-3.5 h-3.5" />
               <span>{t('Muat file (.JSON)', 'Import (.JSON)')}</span>
               <input
                 type="file"
                 accept=".json,application/json"
                 onChange={handleImportJsonFile}
-                className="hidden"
+                className="sr-only"
               />
             </label>
 
             <button
               type="button"
               onClick={onResetSeedData}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-[#68706A] hover:text-[#1E2420] text-xs font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-11 px-4 focus-within:outline-2 focus-within:outline-gold-light rounded-md text-stone hover:text-ivory text-xs font-medium cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{t('Kosongkan data di perangkat ini', 'Clear data on this device')}</span>

@@ -147,12 +147,12 @@ export function MatchDetail({ match, store }: { match: MatchRecord; store: Store
                       {newGame && (
                         <h3>{t(`Set ${p.setNumber}, game ${p.gameNumber}`, `Set ${p.setNumber}, game ${p.gameNumber}`)} ({p.homeGamesBefore}–{p.awayGamesBefore})</h3>
                       )}
-                      <div className={`log-row ${p.pointWinnerSide === 'HOME' ? 'to-home' : 'to-away'}`}>
+                      <div className="log-row">
                         <span>
                           <b>{match.players[p.actingSlot].shortName}</b>{' '}
                           {p.outcome === 'WINNER' ? 'winner' : p.outcome === 'FORCED_ERROR' ? t('error dipaksa', 'forced error') : 'error'}
                           <small>
-                            {[p.shotType !== 'Serve Fault / Technical' && p.shotType, formatErrorReason(p.errorDirection)].filter(Boolean).join(', ')}
+                            {[p.shotType !== 'Serve Fault / Technical' && p.shotType, formatErrorReason(p.errorDirection), t('poin untuk ', 'point to ') + shortTeam(p.pointWinnerSide === 'HOME' ? match.homeTeamName : match.awayTeamName)].filter(Boolean).join(', ')}
                           </small>
                         </span>
                         {p.isGoldenPoint ? <mark>{match.scoringRule === 'GOLDEN_POINT' ? 'Golden point' : 'Star point'}</mark> : p.isBreakPoint && <mark>Break point</mark>}

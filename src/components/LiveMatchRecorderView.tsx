@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Tv } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { ClubTeam, CourtSlot, MatchRecord, UpcomingLeagueFixture } from '../types/padel';
 import { parseClockInputToSeconds, parseYouTubeUrl } from '../utils/youtubeUtils';
 import { positionOf } from '../utils/padelScoring';
@@ -132,7 +132,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
       venue: venue.trim(),
       session: 'Live Scorer Session',
       date: new Date().toLocaleDateString('sv-SE'),
-      officialScorer: 'IPL Match Scorer',
+      officialScorer: 'MidnightStats',
       status: 'LIVE',
       scoringRule: 'STAR_POINT', // The league plays FIP star point only.
       bestOf: maxSetsFormat,
@@ -212,27 +212,27 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
       {liveMatches.length > 0 && (
-        <section className="card-human rounded-3xl p-5 sm:p-6">
-          <h2 className="font-serif-display text-lg font-semibold mb-2">
+        <section className="panel rounded-3xl p-5 sm:p-6">
+          <h2 className="font-display text-2xl mb-2">
             {t('Lanjutkan mencatat', 'Continue scoring')}
           </h2>
-          <ul className="divide-y divide-[#F0EBE1]">
+          <ul className="divide-y divide-line">
             {liveMatches.map((m) => (
               <li key={m.id} className="py-2 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-sm">
                   <strong className="block">
                     {m.homeTeamName} vs {m.awayTeamName}
                   </strong>
-                  <span className="text-[#68706A]">
+                  <span className="text-stone">
                     {m.round && `${m.round}, `}{positionOf(m).sets.map((s) => `${s.homeGames}–${s.awayGames}`).join(' ')}
                   </span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveId(m.id)}
-                  className="min-h-11 px-5 rounded-full bg-[#214232] text-[#FAF8F4] text-sm font-semibold hover:bg-[#183326] cursor-pointer"
+                  className="min-h-11 px-5 rounded-md bg-gold text-midnight text-sm font-semibold hover:bg-gold-light cursor-pointer"
                 >
                   {m.undecided ? t('Simpan atau buang', 'Save or discard') : t('Lanjutkan', 'Continue')}
                 </button>
@@ -242,18 +242,15 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
         </section>
       )}
 
-      <section className="card-human rounded-3xl p-6 sm:p-9 space-y-7">
+      <section className="space-y-8">
         <div className="max-w-2xl space-y-2">
-          <div className="text-xs font-semibold text-[#214232]">
-            {t('Lembar pencatatan pertandingan baru', 'New match recording sheet')}
-          </div>
-          <h1 className="font-serif-display text-2xl sm:text-3xl font-semibold text-[#1E2420]">
+          <h1 className="font-display text-6xl sm:text-8xl">
             {t(
-              'Siapkan pasangan pemain & aturan pertandingan',
-              'Set up player pairs & match rules'
+              'Laga baru',
+              'New match'
             )}
           </h1>
-          <p className="text-sm text-[#525A54] leading-relaxed">
+          <p className="text-sm text-sand leading-relaxed">
             {t(
               'Pilih kedua klub, tentukan siapa yang melakukan servis pertama (Serve 1), dan tempelkan link siaran YouTube bila pertandingan ini ditayangkan secara live.',
               'Choose both clubs, pick who serves first (Serve 1), and optionally paste the YouTube Live link if the match is being streamed.'
@@ -263,22 +260,23 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Home Pair */}
-          <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-4">
-            <div className="text-xs font-semibold text-[#B84A32]">
+          <div role="group" aria-labelledby="setup-home-title" className="bg-dusk border border-line rounded-2xl p-5 space-y-4">
+            <div id="setup-home-title" className="font-display text-2xl text-gold">
               {t('Pasangan tuan rumah (Home)', 'Home pair')}
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#525A54] mb-1">
+              <label htmlFor="setup-home-club" className="block text-xs font-medium text-sand mb-1">
                 {t('Klub', 'Club')}
               </label>
               <select
+                id="setup-home-club"
                 value={homeTeamId}
                 onChange={(e) => {
                   setHomeTeamId(e.target.value);
                   setTypedVenue(null);
                   syncTeamDefaults(e.target.value, awayTeamId, category);
                 }}
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3.5 py-2.5 text-sm font-semibold"
+                className="w-full bg-night border border-edge rounded-xl px-3.5 py-2.5 text-sm font-semibold"
               >
                 {teams.map((tm) => (
                   <option key={tm.id} value={tm.id}>
@@ -289,13 +287,14 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#525A54] mb-1">
+                <label htmlFor="setup-home-left" className="block text-xs font-medium text-sand mb-1">
                   {t('Pemain sisi kiri (Revés)', 'Left player (Revés)')}
                 </label>
                 <select
+                  id="setup-home-left"
                   value={homeLeftName}
                   onChange={(e) => setHomeLeftName(e.target.value)}
-                  className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 text-xs font-medium"
+                  className="w-full bg-night border border-edge rounded-xl px-3 py-2 text-xs font-medium"
                 >
                   {homeRosterOptions.map((p) => (
                     <option key={p} value={p}>
@@ -305,13 +304,14 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#525A54] mb-1">
+                <label htmlFor="setup-home-right" className="block text-xs font-medium text-sand mb-1">
                   {t('Pemain sisi kanan (Drive)', 'Right player (Drive)')}
                 </label>
                 <select
+                  id="setup-home-right"
                   value={homeRightName}
                   onChange={(e) => setHomeRightName(e.target.value)}
-                  className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 text-xs font-medium"
+                  className="w-full bg-night border border-edge rounded-xl px-3 py-2 text-xs font-medium"
                 >
                   {homeRosterOptions.map((p) => (
                     <option key={p} value={p}>
@@ -324,21 +324,22 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
           </div>
 
           {/* Away Pair */}
-          <div className="bg-[#FAF8F4] border border-[#EAE4D9] rounded-2xl p-5 space-y-4">
-            <div className="text-xs font-semibold text-[#216E4E]">
+          <div role="group" aria-labelledby="setup-away-title" className="bg-dusk border border-line rounded-2xl p-5 space-y-4">
+            <div id="setup-away-title" className="font-display text-2xl text-ivory">
               {t('Pasangan tamu (Away)', 'Away pair')}
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#525A54] mb-1">
+              <label htmlFor="setup-away-club" className="block text-xs font-medium text-sand mb-1">
                 {t('Klub', 'Club')}
               </label>
               <select
+                id="setup-away-club"
                 value={awayTeamId}
                 onChange={(e) => {
                   setAwayTeamId(e.target.value);
                   syncTeamDefaults(homeTeamId, e.target.value, category);
                 }}
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3.5 py-2.5 text-sm font-semibold"
+                className="w-full bg-night border border-edge rounded-xl px-3.5 py-2.5 text-sm font-semibold"
               >
                 {teams.map((tm) => (
                   <option key={tm.id} value={tm.id}>
@@ -349,13 +350,14 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#525A54] mb-1">
+                <label htmlFor="setup-away-left" className="block text-xs font-medium text-sand mb-1">
                   {t('Pemain sisi kiri (Revés)', 'Left player (Revés)')}
                 </label>
                 <select
+                  id="setup-away-left"
                   value={awayLeftName}
                   onChange={(e) => setAwayLeftName(e.target.value)}
-                  className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 text-xs font-medium"
+                  className="w-full bg-night border border-edge rounded-xl px-3 py-2 text-xs font-medium"
                 >
                   {awayRosterOptions.map((p) => (
                     <option key={p} value={p}>
@@ -365,13 +367,14 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#525A54] mb-1">
+                <label htmlFor="setup-away-right" className="block text-xs font-medium text-sand mb-1">
                   {t('Pemain sisi kanan (Drive)', 'Right player (Drive)')}
                 </label>
                 <select
+                  id="setup-away-right"
                   value={awayRightName}
                   onChange={(e) => setAwayRightName(e.target.value)}
-                  className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 text-xs font-medium"
+                  className="w-full bg-night border border-edge rounded-xl px-3 py-2 text-xs font-medium"
                 >
                   {awayRosterOptions.map((p) => (
                     <option key={p} value={p}>
@@ -385,8 +388,8 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
         </div>
 
         {/* Rules & Optional YouTube Live Stream */}
-        <div className="surface-warm rounded-2xl p-5 sm:p-6 space-y-5">
-          <div className="text-xs font-semibold text-[#1E2420]">
+        <div className="panel-plain rounded-2xl p-5 sm:p-6 space-y-5">
+          <div className="font-display text-2xl text-ivory">
             {t(
               'Aturan FIP, pemilihan Serve 1 & siaran YouTube',
               'FIP rules, first server & YouTube broadcast'
@@ -395,13 +398,14 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
             <div>
-              <label className="block font-medium text-[#525A54] mb-1">
+              <label htmlFor="setup-first-server" className="block font-medium text-sand mb-1">
                 {t('Pemegang Serve 1 (manual)', 'First server (Serve 1)')}
               </label>
               <select
+                id="setup-first-server"
                 value={initialFirstServer}
                 onChange={(e) => setInitialFirstServer(e.target.value as CourtSlot)}
-                className="w-full bg-white border border-[#214232] rounded-xl px-3 py-2 font-semibold text-[#1E2420]"
+                className="w-full bg-night border border-gold rounded-xl px-3 py-2 font-semibold text-ivory"
               >
                 <option value="HOME_LEFT">Home Left: {homeLeftName}</option>
                 <option value="HOME_RIGHT">Home Right: {homeRightName}</option>
@@ -411,13 +415,14 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
             </div>
 
             <div>
-              <label className="block font-medium text-[#525A54] mb-1">
+              <label htmlFor="setup-set-format" className="block font-medium text-sand mb-1">
                 {t('Jumlah set', 'Match format')}
               </label>
               <select
+                id="setup-set-format"
                 value={maxSetsFormat}
                 onChange={(e) => setMaxSetsFormat(Number(e.target.value) as 3 | 5)}
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-medium"
+                className="w-full bg-night border border-edge rounded-xl px-3 py-2 font-medium"
               >
                 <option value={3}>Best of 3 Sets</option>
                 <option value={5}>Best of 5 Sets</option>
@@ -425,13 +430,14 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
             </div>
 
             <div>
-              <label className="block font-medium text-[#525A54] mb-1">
+              <label htmlFor="setup-out-of-court" className="block font-medium text-sand mb-1">
                 {t('Aksi keluar pintu (Rule 16)', 'Out-of-court play (Rule 16)')}
               </label>
               <select
+                id="setup-out-of-court"
                 value={outOfCourtAllowed ? 'YES' : 'NO'}
                 onChange={(e) => setOutOfCourtAllowed(e.target.value === 'YES')}
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-medium"
+                className="w-full bg-night border border-edge rounded-xl px-3 py-2 font-medium"
               >
                 <option value="YES">{t('Diizinkan', 'Authorized')}</option>
                 <option value="NO">{t('Tidak diizinkan', 'Not allowed')}</option>
@@ -439,17 +445,18 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
             </div>
 
             <div>
-              <label className="block font-medium text-[#525A54] mb-1">
+              <label htmlFor="setup-division" className="block font-medium text-sand mb-1">
                 {t('Divisi', 'Division')}
               </label>
               <select
+                id="setup-division"
                 value={category}
                 onChange={(e) => {
                   const nextCat = e.target.value as MatchRecord['category'];
                   setCategory(nextCat);
                   syncTeamDefaults(homeTeamId, awayTeamId, nextCat);
                 }}
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-medium"
+                className="w-full bg-night border border-edge rounded-xl px-3 py-2 font-medium"
               >
                 <option value="IPL - Men">IPL - Men</option>
                 <option value="IPL - Women">IPL - Women</option>
@@ -461,49 +468,51 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
             <div>
-              <label className="block font-medium text-[#525A54] mb-1">
+              <label htmlFor="setup-round" className="block font-medium text-sand mb-1">
                 {t('Putaran (Round)', 'Round')}
               </label>
               <input
+                id="setup-round"
                 type="text"
                 value={roundLabel}
                 onChange={(e) => setRoundLabel(e.target.value)}
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-medium"
+                className="w-full bg-night border border-edge rounded-xl px-3 py-2 font-medium"
               />
             </div>
             <div>
-              <label className="block font-medium text-[#525A54] mb-1">
+              <label htmlFor="setup-tie" className="block font-medium text-sand mb-1">
                 {t('Nomor partai / Tie', 'Tie / Fixture')}
               </label>
               <input
+                id="setup-tie"
                 type="text"
                 value={fixtureLabel}
                 onChange={(e) => setFixtureLabel(e.target.value)}
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-medium"
+                className="w-full bg-night border border-edge rounded-xl px-3 py-2 font-medium"
               />
             </div>
             <div>
-              <label className="block font-medium text-[#525A54] mb-1">
+              <label htmlFor="setup-venue" className="block font-medium text-sand mb-1">
                 {t('Lokasi lapangan', 'Court venue')}
               </label>
               <input
+                id="setup-venue"
                 type="text"
                 value={venue}
                 onChange={(e) => setTypedVenue(e.target.value)}
                 aria-describedby="venue-hint"
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-medium"
+                className="w-full bg-night border border-edge rounded-xl px-3 py-2 font-medium"
               />
-              <p id="venue-hint" className="mt-1 text-[#68706A]">
+              <p id="venue-hint" className="mt-1 text-stone">
                 {venueHint(t, homeTeamId, venue)}
               </p>
             </div>
           </div>
 
           {/* Optional YouTube Live Streaming Link */}
-          <div className="pt-4 border-t border-[#E4DECFE0] grid grid-cols-1 md:grid-cols-12 gap-3.5 text-xs">
+          <div className="pt-4 border-t border-line grid grid-cols-1 md:grid-cols-12 gap-3.5 text-xs">
             <div className="md:col-span-8">
-              <label className="flex items-center gap-1.5 font-semibold text-[#1E2420] mb-1">
-                <Tv className="w-3.5 h-3.5 text-[#B84A32]" />
+              <label htmlFor="setup-youtube-url" className="flex items-center gap-1.5 font-semibold text-ivory mb-1">
                 <span>
                   {t(
                     'Tautan live streaming atau video YouTube (opsional)',
@@ -512,23 +521,24 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
                 </span>
               </label>
               <input
+                id="setup-youtube-url"
                 type="url"
                 value={youtubeSetupUrl}
                 onChange={(e) => setYoutubeSetupUrl(e.target.value)}
                 placeholder="https://www.youtube.com/live/... atau https://youtu.be/..."
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3.5 py-2 text-[#1E2420]"
+                className="w-full bg-night border border-edge rounded-xl px-3.5 py-2 text-ivory"
               />
               {youtubeSetupUrl.trim() && (
-                <div className="mt-1.5 text-[11px]">
+                <div className="mt-1.5 text-xs">
                   {parseYouTubeUrl(youtubeSetupUrl) ? (
-                    <span className="text-[#216E4E] font-semibold">
+                    <span className="text-win font-semibold">
                       {t(
                         `Tautan YouTube dikenali (ID: ${parseYouTubeUrl(youtubeSetupUrl)?.videoId}). Video otomatis tampil di meja skor dan halaman analisa.`,
                         `YouTube link recognized (ID: ${parseYouTubeUrl(youtubeSetupUrl)?.videoId}). Player will embed automatically.`
                       )}
                     </span>
                   ) : (
-                    <span className="text-[#9A6B19]">
+                    <span className="text-gold">
                       {t(
                         'Pastikan alamat berasal dari youtube.com atau youtu.be.',
                         'Please check that the address is a valid youtube.com or youtu.be URL.'
@@ -540,15 +550,16 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
             </div>
 
             <div className="md:col-span-4">
-              <label className="block font-medium text-[#525A54] mb-1">
+              <label htmlFor="setup-youtube-offset" className="block font-medium text-sand mb-1">
                 {t('Waktu mulai di tayangan (opsional)', 'Stream start offset (optional)')}
               </label>
               <input
+                id="setup-youtube-offset"
                 type="text"
                 value={youtubeStreamOffset}
                 onChange={(e) => setYoutubeStreamOffset(e.target.value)}
                 placeholder="00:00:00"
-                className="w-full bg-white border border-[#DCD5C7] rounded-xl px-3 py-2 font-mono-num"
+                className="w-full bg-night border border-edge rounded-xl px-3 py-2 font-num"
               />
             </div>
           </div>
@@ -556,7 +567,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
 
         <div className="flex flex-wrap items-center justify-end gap-4">
           {setupProblem && (
-            <p role="alert" className="text-sm font-medium text-[#B84A32]">
+            <p role="alert" className="text-sm font-medium text-loss">
               {setupProblem}
             </p>
           )}
@@ -564,7 +575,7 @@ export const LiveMatchRecorderView: React.FC<LiveMatchRecorderViewProps> = ({
             type="button"
             onClick={handleStartNewMatch}
             disabled={Boolean(setupProblem)}
-            className="disabled:opacity-40 inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#214232] text-[#FAF8F4] font-semibold text-sm hover:bg-[#183326] shadow-xs cursor-pointer"
+            className="disabled:opacity-40 inline-flex items-center gap-2 px-6 py-3.5 rounded-md bg-gold text-midnight font-semibold text-sm hover:bg-gold-light cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/big-shoulders-display';
+import '@fontsource-variable/jost/wght.css';
 import './app.css';
 import { LanguageProvider } from '../../src/i18n/LanguageContext';
 import { App } from './App';

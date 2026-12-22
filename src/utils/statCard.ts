@@ -98,17 +98,19 @@ export function statCard(match: MatchRecord, t: T): StatCard {
     ],
     players: { home: players('HOME'), away: players('AWAY') },
     foot: [match.venue, match.date].filter(Boolean).join(', '),
-    fileName: `ipl-${slug(home)}-vs-${slug(away)}.png`,
+    fileName: `midnightstats-${slug(home)}-vs-${slug(away)}.png`,
   };
 }
 
 const W = 1080;
 const H = 1350;
-const INK = '#10294a';
-const COURT = '#1a5ca8';
-const WHITE = '#ffffff';
-const BALL = '#dcf04a';
-const SOFT = '#b9cbe2';
+const MIDNIGHT = '#121110';
+const COURT = '#26231f';
+const LINE = '#7d7262';
+const IVORY = '#f5f0e6';
+const GOLD = '#c89b6c';
+const STONE = '#a39e94';
+const DISPLAY = "'Big Shoulders Display Variable', Impact, sans-serif";
 
 /**
  * The comparison is laid out on a court seen from above: the net is the axis,
@@ -116,7 +118,9 @@ const SOFT = '#b9cbe2';
  */
 export async function drawStatCard(card: StatCard): Promise<File> {
   const family = getComputedStyle(document.body).fontFamily;
-  await Promise.all([500, 700].map((w) => document.fonts.load(`${w} 40px ${family}`).catch(() => [])));
+  await Promise.all(
+    [`500 40px ${family}`, `700 40px ${family}`, `800 40px ${DISPLAY}`].map((f) => document.fonts.load(f).catch(() => []))
+  );
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -124,12 +128,13 @@ export async function drawStatCard(card: StatCard): Promise<File> {
 
   const text = (
     s: string, x: number, y: number, size: number,
-    { weight = 500, color = WHITE, align = 'left', max = W }:
-      { weight?: number; color?: string; align?: CanvasTextAlign; max?: number } = {}
+    { weight = 500, display = false, color = IVORY, align = 'left', max = W }:
+      { weight?: number; display?: boolean; color?: string; align?: CanvasTextAlign; max?: number } = {}
   ) => {
     c.fillStyle = color;
     c.textAlign = align;
-    const font = (px: number) => (c.font = `${weight} ${px}px ${family}`);
+    const font = (px: number) => (c.font = display ? `800 ${px}px ${DISPLAY}` : `${weight} ${px}px ${family}`);
+    if (display) s = s.toUpperCase();
     font(size);
     let px = size;
     while (c.measureText(s).width > max && px > size * 0.7) font((px -= 1));
@@ -139,7 +144,7 @@ export async function drawStatCard(card: StatCard): Promise<File> {
     return c.measureText(out).width;
   };
   const line = (x1: number, y1: number, x2: number, y2: number, width: number) => {
-    c.strokeStyle = WHITE;
+    c.strokeStyle = LINE;
     c.lineWidth = width;
     c.beginPath();
     c.moveTo(x1, y1);
@@ -147,25 +152,23 @@ export async function drawStatCard(card: StatCard): Promise<File> {
     c.stroke();
   };
 
-  c.fillStyle = INK;
+  c.fillStyle = MIDNIGHT;
   c.fillRect(0, 0, W, H);
   const L = 60;
   const R = W - L;
 
-  text(card.title, L, 92, 32, { weight: 700, max: 560 });
-  text(card.live ?? card.stage, R, 92, 32, { color: card.live ? BALL : SOFT, align: 'right', max: 380 });
+  text(card.title, L, 92, 44, { display: true, max: 560 });
+  text(card.live ?? card.stage, R, 92, 32, { color: card.live ? GOLD : STONE, align: 'right', max: 380 });
 
   const setX = (i: number) => R - 26 - (card.sets.length - 1 - i) * 92;
   const nameMax = setX(0) - 60 - (L + 28);
   ([['HOME', card.home, 190], ['AWAY', card.away, 324]] as const).forEach(([side, team, y]) => {
-    c.fillStyle = side === 'HOME' ? WHITE : BALL;
-    c.fillRect(L, y - 42, 10, 92);
-    text(team.name, L + 32, y, 54, { weight: 700, max: nameMax });
-    text(team.pair, L + 32, y + 46, 32, { color: SOFT, max: nameMax });
+    text(team.name, L, y, 74, { display: true, color: side === 'HOME' ? GOLD : IVORY, max: nameMax + 32 });
+    text(team.pair, L, y + 46, 32, { color: STONE, max: nameMax + 32 });
     card.sets.forEach((s, i) => {
       const won = s.wonBy === side;
-      text(String(side === 'HOME' ? s.home : s.away), setX(i), y + 26, 78, {
-        weight: won ? 700 : 500, color: won ? WHITE : SOFT, align: 'center',
+      text(String(side === 'HOME' ? s.home : s.away), setX(i), y + 34, 116, {
+        display: true, color: won ? IVORY : STONE, align: 'center',
       });
     });
   });
@@ -177,8 +180,8 @@ export async function drawStatCard(card: StatCard): Promise<File> {
   const service = 318;
   c.fillStyle = COURT;
   c.fillRect(L, top, R - L, bottom - top);
-  c.strokeStyle = WHITE;
-  c.lineWidth = 5;
+  c.strokeStyle = LINE;
+  c.lineWidth = 3;
   c.strokeRect(L, top, R - L, bottom - top);
   line(mid - service, top, mid - service, bottom, 3);
   line(mid + service, top, mid + service, bottom, 3);
@@ -192,30 +195,31 @@ export async function drawStatCard(card: StatCard): Promise<File> {
     c.fillRect(mid - half, y + 12, half * 2, 42);
     text(r.label, mid, y + 44, 31, { align: 'center' });
     const full = service - 26;
-    c.fillStyle = WHITE;
+    c.fillStyle = GOLD;
     c.fillRect(mid - 4 - r.homeBar * full, y + 62, r.homeBar * full, 20);
-    c.fillStyle = BALL;
+    c.fillStyle = IVORY;
     c.fillRect(mid + 4, y + 62, r.awayBar * full, 20);
     const numbers = (L + mid - service) / 2;
-    text(r.home, numbers, y + 67, 46, { weight: 700, align: 'center', max: 138 });
-    text(r.away, W - numbers, y + 67, 46, { weight: 700, color: BALL, align: 'center', max: 138 });
+    text(r.home, numbers, y + 74, 62, { display: true, color: GOLD, align: 'center', max: 138 });
+    text(r.away, W - numbers, y + 74, 62, { display: true, align: 'center', max: 138 });
   });
 
   const people = bottom + 70;
   ([['home', L], ['away', mid + 24]] as const).forEach(([side, x]) => {
     card.players[side].forEach((p, i) => {
       const y = people + i * 100;
-      text(p.name, x, y, 36, { weight: 700, color: side === 'home' ? WHITE : BALL, max: 440 });
-      const w = text(p.line, x, y + 42, 31, { color: SOFT, max: 340 });
+      text(p.name, x, y, 36, { weight: 700, color: side === 'home' ? GOLD : IVORY, max: 440 });
+      const w = text(p.line, x, y + 42, 31, { color: STONE, max: 340 });
       if (p.mvp) {
-        c.fillStyle = WHITE;
+        c.fillStyle = GOLD;
         c.fillRect(x + w + 16, y + 12, 80, 38);
-        text('MVP', x + w + 56, y + 41, 28, { weight: 700, color: INK, align: 'center' });
+        text('MVP', x + w + 56, y + 41, 28, { weight: 700, color: MIDNIGHT, align: 'center' });
       }
     });
   });
 
-  text(card.foot, L, H - 48, 29, { color: SOFT, max: R - L });
+  text(card.foot, L, H - 48, 29, { color: STONE, max: 620 });
+  text('MidnightStats', R, H - 48, 40, { display: true, align: 'right', max: 300 });
 
   const blob = await new Promise<Blob>((ok, fail) =>
     canvas.toBlob((b) => (b ? ok(b) : fail(new Error('No image'))), 'image/png')
