@@ -34,6 +34,12 @@ Cek kapan terakhir berhasil: `select checked_at, changed_at from public.skorapp;
 
 Nama singkat, warna dan pemain yang belum pernah main ada di tabel `teams`. Tabel `fixtures` dan `results` dari versi lama tidak dipakai lagi. Sebelum database pernah terbaca, aplikasi memakai salinan di `src/data/skorappSnapshot.json`.
 
+## Cek rutin
+
+Proyek Supabase gratis di-pause kalau seminggu terlalu sepi. Enam kali sehari GitHub menjalankan `supabase/check.sh` (lihat `.github/workflows/database-check.yml`): database harus menjawab, dan tamu tidak boleh bisa membaca `matches` atau `scorers`. Kalau gagal, GitHub mengirim email. Jalankan sendiri: `bash supabase/check.sh`.
+
+GitHub mematikan jadwal ini kalau repo 60 hari tanpa commit. Nyalakan lagi di tab **Actions > Database check > Enable workflow**.
+
 ## Yang perlu diketahui
 
 - Pertandingan disimpan dulu di perangkat, lalu dikirim. Tanpa sinyal, poin menunggu dan terkirim otomatis. Perangkat lain melihat perubahan dalam sekitar 10 detik.
