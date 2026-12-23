@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { CourtSlot, MatchRecord, TeamSide } from '../../src/types/padel';
 import {
-  addPoint, askServer, canSwapServer, gameScore, positionOf, replay, serverChoices, serverOf, setServer,
+  addPoint, askServer, canSwapServer, gameScore, positionOf, replay, serverChoices, serverOf, serviceTurns, setServer,
   undoPoint, confirmResult, endEarly, reopen,
 } from '../../src/utils/padelScoring.ts';
 
@@ -169,6 +169,16 @@ test('optional details are stored only when given, and never replace scored fact
 });
 
 const allServe = (): MatchRecord => ({ ...match(), serviceOrder: ['HOME_LEFT', 'AWAY_LEFT', 'HOME_RIGHT', 'AWAY_RIGHT'] });
+
+test('the service rotation names all four servers once both pairs have chosen', () => {
+  const started = match();
+  assert.deepEqual(serviceTurns(started), ['HOME_LEFT', null, 'HOME_RIGHT', null]);
+  const chosen = setServer(play(started, game(H)), 'AWAY_RIGHT');
+  const turns = serviceTurns(chosen);
+  assert.deepEqual(turns, ['HOME_LEFT', 'AWAY_RIGHT', 'HOME_RIGHT', 'AWAY_LEFT']);
+  const served = play(chosen, games(H, H, H)).points.map((p) => p.serverSlot);
+  assert.deepEqual([...new Set(served)], turns);
+});
 
 test('a decided match waits for save or discard, and taking back the last point reopens it', () => {
   const done = play(allServe(), rep(H, 48));

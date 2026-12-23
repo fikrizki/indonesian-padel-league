@@ -44,6 +44,7 @@ import {
   buildYouTubeTimestampWatchUrl,
   parseYouTubeUrl,
 } from '../utils/youtubeUtils';
+import { serviceTurns } from '../utils/padelScoring';
 import { livePlayers } from '../utils/livePlayers';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -1074,7 +1075,7 @@ export const MatchAnalyzerView: React.FC<MatchAnalyzerViewProps> = ({
                     {t('Urutan siklus servis (Serve 1 – 4)', 'Service rotation order (Serve 1 – 4)')}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    {match.serviceOrder.map((sl, idx) => (
+                    {serviceTurns(match).map((sl, idx) => (
                       <span
                         key={idx}
                         className="px-2.5 py-0.5 rounded-md bg-line text-sand font-medium"

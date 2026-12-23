@@ -154,12 +154,19 @@ const turnOf = (pos: Position) => {
   return (pos.games + tb) % 4;
 };
 
+/**
+ * The four service turns. Setup stores only the first server, so a turn without one of its own
+ * goes to the partner of whoever has the pair's other turn; null while a pair has not chosen.
+ */
+export function serviceTurns(match: MatchRecord): Array<CourtSlot | null> {
+  const order = match.serviceOrder ?? [match.currentServerSlot];
+  const partner = (slot?: CourtSlot | null) => (slot ? partnerOf(slot) : null);
+  return [0, 1, 2, 3].map((turn) => order[turn] ?? partner(order[(turn + 2) % 4]));
+}
+
 /** The server for the next point, or null while the second pair has not chosen yet. */
 export function serverOf(match: MatchRecord, pos = positionOf(match)): CourtSlot | null {
-  const order = match.serviceOrder ?? [match.currentServerSlot];
-  const turn = turnOf(pos);
-  const partnerTurn = order[(turn + 2) % 4];
-  return order[turn] ?? (partnerTurn ? partnerOf(partnerTurn) : null);
+  return serviceTurns(match)[turnOf(pos)];
 }
 
 /** Side that must choose its first server (only happens once, before game two). */
